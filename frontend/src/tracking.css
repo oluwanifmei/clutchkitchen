@@ -1,0 +1,68 @@
+.tracking .find-order{max-width:540px;margin:44px auto 72px}
+.tracking .find-order p{margin:14px 0}
+.tracking .find-order form{margin-bottom:24px}
+.tracking .find-order input{text-transform:uppercase}
+.tracking .panel a{font-weight:800;color:#015959;text-decoration:underline;text-underline-offset:4px}
+.timeline .now{display:flex;gap:16px;background:#015959;color:white;padding:24px;border-radius:16px;font-size:15px;font-weight:450;line-height:1.45}
+.timeline .now svg{flex:none;color:#f9bc09}
+.timeline .now small,.receipt>small{letter-spacing:.13em;font-weight:850;font-size:12px}
+.timeline .now small{color:#f9bc09}
+.timeline .now h3{margin:5px 0 8px}
+.timeline ol{padding:24px 12px}
+.timeline li{display:flex;gap:16px;align-items:center;color:#57716f;font-weight:650;position:relative}
+.timeline li+li{margin-top:18px}
+.timeline li>div{background:#eef5f2;border-radius:50%;width:38px;height:38px;display:grid;place-items:center}
+.timeline li:not(:last-child):after{content:"";position:absolute;top:100%;height:18px;width:2px;left:18px;background:#d9e6df}
+.timeline li.done>div,.timeline li.done:after{background:#015959;color:white}
+.timeline li[aria-current]{font-weight:850;color:#003f40}
+.timeline li[aria-current]>div{background:#f9bc09;box-shadow:0 0 0 5px #f9bc092b}
+.receipt .bill:nth-child(2){margin:6px 0}
+.receipt button{padding:9px;border:0}
+.receipt .bank{background:#f1f6f3;padding:12px;border-radius:12px;margin:16px 0 0}
+.receipt [role=status]{font-size:13px}
+@media(max-width:960px){header .links{gap:12px;font-size:14px}}
+@media(max-width:810px){
+.tracking .checkout-head section div{max-width:80%}
+.timeline .now{padding:16px;gap:10px;font-size:14px}
+.timeline .now svg{width:24px}
+.timeline ol{padding:18px 6px}
+.timeline li+li{margin-top:12px}
+.timeline li:not(:last-child):after{height:12px}
+.timeline li{font-size:15px}
+.tracking .checkout-grid{padding-bottom:36px}
+}
+
+.tracking .track-label{display:flex;gap:12px;align-items:center;color:#ffce52;text-transform:uppercase;letter-spacing:.19em;font-size:11px}
+.track-label:before{content:"";width:30px;height:2px;background:#f9bc09}
+.tracking .checkout-head h1{margin-bottom:0;font-size:clamp(40px,6vw,84px)}
+.tracking .find-order{width:min(90%,540px)}
+.tracking .find-order label{display:grid;gap:9px;font-size:14px}
+.tracking .find-order input{padding:14px;border:1px solid #92bab3;background:#fffdf6;border-radius:12px;width:100%;min-width:0;font-size:16px}
+.tracking .find-order p,.tracking .preview-guide{font-weight:450;line-height:1.55}
+.tracking .find-order button{margin-top:16px}
+.tracking .find-order [role=alert]{display:block;color:#982d19;margin-top:10px}
+.tracking .receipt a{color:#ffcf49}
+.tracking .receipt .bank{background:#ffffff14;color:white;justify-content:flex-start}
+.tracking .receipt button{background:#f9bc09;color:#003f40;min-width:44px;height:44px;justify-content:center}
+.tracking .track-ref{font-size:clamp(17px,2vw,24px);overflow-wrap:anywhere;line-height:1.25}
+.tracking .receipt .bill b{text-transform:capitalize}
+.tracking .receipt .bill .track-ref{text-transform:none}
+.tracking .now{background:linear-gradient(120deg,#003f40,#006561)}
+.tracking .now h3{letter-spacing:-.035em}
+.tracking .timeline ol{padding-bottom:10px}
+.tracking .timeline li.done{color:#005854}
+@media(max-width:810px){
+.tracking .checkout-head h1{font-size:10vw}
+.tracking .checkout-head{background-image:linear-gradient(90deg,#003f40 42%,#003f4099 65%,transparent),url('/5.jpg')}
+.tracking .now{flex-direction:column;gap:3px}
+.tracking .now h3{font-size:26px}
+.tracking .checkout-grid{width:92%}
+}
+@media(prefers-reduced-motion:no-preference){
+.tracking .now svg,.tracking li[aria-current] svg{animation:track-pop .6s ease-out}
+.tracking li[aria-current]>div{animation:track-ring 1.8s ease-out 3}
+.tracking li.done:after{transform-origin:top;animation:track-link .45s ease-out}
+}
+@keyframes track-pop{from{opacity:0;transform:scale(.6) rotate(-18deg)}}
+@keyframes track-ring{to{box-shadow:0 0 0 12px #f9bc0900}}
+@keyframes track-link{from{transform:scaleY(0)}}

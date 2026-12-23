@@ -1,0 +1,176 @@
+.admin{display:grid;grid-template-columns:232px minmax(0,1fr);background:#f6f7f2;min-height:100vh;font-size:14px}
+.rail{position:sticky;top:0;height:100vh;background:#015959;color:white;padding:32px 16px;display:flex;flex-direction:column}
+.rail img{width:182px;margin:auto}
+.tabs{display:grid;gap:8px;margin-top:46px}
+.tabs button,.admin .plain{background:none;border:none}
+.tabs button{padding:15px;border-radius:12px}
+.tabs button:hover,.tabs button[aria-pressed=true]{background:#f9bc09;color:#003f40}
+.tabs b{margin-left:auto;background:white;color:#015959;border-radius:24px;padding:1px 8px}
+.store,.ad-line,.ad-top,.rank,.tools{display:flex;align-items:center;gap:12px}
+.store{margin-top:auto;padding:12px}
+.admin main{padding:36px 4%;width:100%;max-width:1480px;margin:auto;margin-top:0}
+.admin h1,.admin h2{font:800 22px/1.2 "DM Sans Variable",sans-serif;letter-spacing:-.04em}
+.admin h1{font-size:42px;margin-top:5px}
+.ad-top,.ad-line{justify-content:space-between}
+.ad-top small{font-size:11px;letter-spacing:.16em;font-weight:800}
+.ad-top b,.record em{background:#e2f4e9;padding:6px 11px;border-radius:20px;font:inherit;font-size:12px;white-space:nowrap}
+.ad-top b,.record .amber{background:#ffebae;color:#694500}
+.ad-note,.admin small{color:#55726e;font-weight:500;font-size:13px}
+.ad-note{margin-top:7px}
+.metrics,.charts{display:grid;gap:18px;margin:24px 0;grid-template-columns:repeat(4,minmax(0,1fr))}
+.charts{grid-template-columns:1.5fr 1fr}
+.admin .box,.metrics button{background:white;border:1px solid #dfe8df;padding:22px;border-radius:20px;color:#003f40;box-shadow:0 5px 18px #003f4005;min-width:0}
+.metrics button{display:grid;text-align:left;position:relative;gap:6px}
+.metrics button:first-child{background:#015959;color:white}
+.metrics svg:first-child{background:#ffedb6;color:#015959;border-radius:11px;padding:8px;width:37px;height:37px;margin-bottom:6px}
+.metrics svg:last-child{position:absolute;right:18px;top:18px}
+.metrics span{color:inherit;font-size:13px}
+.metrics strong{margin:0;font-size:clamp(21px,2vw,32px);letter-spacing:-.04em}
+.metrics button:hover{border-color:#f9bc09}
+.admin select,.admin input,.admin textarea{background:white;border:1px solid #cddcd8;border-radius:10px;color:#003f40;padding:10px;min-width:0}
+.bars{display:flex;justify-content:space-around;align-items:end;height:182px;gap:3px}
+.bars>div{display:grid;justify-items:center;gap:7px;font-size:11px}
+.bars small{font-size:11px}
+.bars>div>div{background:#07817a;border-radius:7px 7px 2px 2px;width:clamp(16px,2vw,36px)}
+.bars>div:last-child>div{background:#f9bc09}
+.rank{margin-top:14px}
+.rank img,.record img{width:38px;height:38px;border-radius:10px;object-fit:cover}
+.rank b{margin-left:auto}
+.ad-line button,.ad-line select{font-size:13px;padding:8px 12px}
+.admin .record{width:100%;display:grid;grid-template-columns:90px 1fr 160px 100px 18px;text-align:left;border:0;border-top:1px solid #e8ede7;border-radius:0;background:none;color:#003f40;padding:14px 0;overflow-wrap:anywhere}
+.record small{display:block;margin-top:3px}
+.record em{justify-self:start}
+.record b:last-of-type{text-align:right}
+.admin .record:hover{transform:none;background:#f4faf7}
+.ad-line{margin-bottom:14px}
+.tools{margin-bottom:18px}
+.admin dialog{padding:26px;color:#003f40;background:white}
+.admin dialog form{margin-top:24px}
+.admin dialog p{font-size:16px;margin:16px 0}
+.admin input[type=checkbox]{width:20px;height:20px;accent-color:#015959}
+.verify label,.admin .check{display:flex;align-items:center;gap:10px}
+.verify{background:#fff8e4;padding:18px;border-radius:14px}
+.verify label{margin:16px 0}
+.admin .plain{color:#803900;margin-top:6px}
+@media(max-width:1150px){
+.admin{grid-template-columns:190px minmax(0,1fr)}
+.metrics{grid-template-columns:1fr 1fr}
+.admin .record{grid-template-columns:72px 1fr 135px 82px 16px}
+.charts{grid-template-columns:1fr}
+}
+@media(max-width:850px){
+.admin{display:block}
+.rail{height:auto;position:static;padding:16px}
+.rail img{width:146px;margin:0}
+.store{position:absolute;top:14px;right:10px;font-size:12px}
+.tabs{grid-template-columns:repeat(3,1fr);gap:4px;margin-top:16px}
+.tabs button{font-size:12px;justify-content:center;flex-direction:column;gap:4px;padding:8px}
+.tabs b{display:none}
+.admin main{padding:24px 4%}
+.admin h1{font-size:30px}
+.admin h2{font-size:19px}
+.metrics,.charts{gap:10px;margin:16px 0}
+.admin .box,.metrics button{padding:14px}
+.metrics span{font-size:12px}
+.admin .record{grid-template-columns:1fr auto;gap:6px}
+.record>div{grid-column:1;grid-row:2}
+.record b:last-of-type{grid-column:2;grid-row:2}
+.record>b:first-child{grid-column:1;grid-row:1;text-align:left}
+.record em{grid-column:2;grid-row:1;justify-self:end}
+.record svg{display:none}
+.bars small,.bars>div{font-size:10px}
+.ad-top b{font-size:10px}
+.tools select{max-width:46%}
+}
+.admin-login{min-height:100dvh;display:grid;place-items:center;background:linear-gradient(120deg,#003f40 15%,#003f40bb),url('/5.jpg') center/cover;padding:22px}
+.admin-login form{background:#fffdf5;border-radius:22px;width:min(420px,100%);padding:30px;gap:18px}
+.admin-login img{width:220px;padding:12px;background:#015959;border-radius:10px}
+.admin-login h2{font:800 32px 'DM Sans Variable',sans-serif}
+.admin-login small{letter-spacing:.16em;color:#015959;margin-bottom:-14px;font-size:11px}
+.admin-login button{background:#f9bc09;color:#003f40;justify-content:center;border:none}
+.admin-login [role=alert]{color:#873319}
+.admin .record{overflow-wrap:anywhere}
+@media(min-width:851px){.admin .record{grid-template-columns:minmax(96px,1fr) 2fr 140px 90px 16px}}
+.owner-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.admin .password-action{background:#f9bc09;color:#003f40;border-color:transparent}
+.admin [role=alert]{color:#993219}
+.admin .owner-controls dialog{max-width:min(92vw,460px)}
+.admin .owner-controls input{font-size:16px}
+@media(max-width:700px){.admin .ad-top{align-items:flex-start;flex-direction:column}.owner-controls>button{padding:10px 14px;font-size:13px}}
+.business{max-width:760px}.business p{max-width:620px;font-size:16px}
+.business form{margin:22px 0}.business a{text-decoration:underline}
+.admin .rail{overflow-y:auto}
+@media(max-width:850px){.admin .tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.admin .tabs button{font-size:11px;padding:8px 1px}}
+.admin-login{background:linear-gradient(90deg,#003f40 12%,#003f40db 45%,#003f4040),url('/kitchen.jpg') center 52%/cover}
+.admin-login form{width:min(100%,440px);padding:clamp(22px,4vw,40px);border-top:5px solid #f9bc09;box-shadow:0 24px 64px #001a2266}
+.admin-login label,.admin-login input,.admin-login form{min-width:0}
+.admin-login input{background:white;padding:13px;border-color:#aecac4}
+.admin-login button{min-height:50px}
+.admin-login h2,.admin h1,.admin .box h2,.admin dialog h2{font:normal clamp(26px,2.1vw,34px)/1.12 Georgia,serif;letter-spacing:-.05em}
+.admin-login h2,.admin h1{font-size:clamp(37px,4.4vw,62px)}
+.admin-login h2 em{color:#006861}
+.admin{background:#faf8ef}
+.admin .rail{background:linear-gradient(165deg,#015959,#003637);color:#fffdf6}
+.admin .tabs button{color:#fffdf6}
+.admin .tabs button:is(:hover,[aria-pressed=true]){color:#003f40}
+.admin .rail .store{color:#ffcf49}
+.admin .ad-top small{letter-spacing:.19em;font-size:11px;color:#006461;font-weight:850}
+.admin .owner-controls>button{font-size:13px;min-height:42px}
+.ad-mode{margin:16px 0 22px;display:flex;align-items:center;flex-wrap:wrap;gap:10px;color:#49615d;font-weight:500;font-size:13px}
+.ad-mode b{background:#ffedb6;padding:6px 12px;border-radius:24px;color:#594306}
+.admin .box,.admin .metrics button{border-color:#e9e5d8;box-shadow:0 6px 22px #003f4007}
+.admin .metrics button:first-child{background:radial-gradient(circle at top right,#057672,#003f40 80%);border-color:#003f40}
+.admin .metrics button:first-child strong{color:#ffce46}
+.admin .metrics button:hover{border-color:#dbab16}
+.admin .metrics strong{overflow-wrap:anywhere;line-height:1.12}
+.admin .metrics span{font-weight:650}
+.admin .metrics svg:first-child{border-radius:50%}
+.admin .charts{align-items:stretch}
+.admin .bars{background:repeating-linear-gradient(to top,transparent 0 44px,#edf1ec 44px 45px)}
+.admin .bars>div{min-width:0;text-align:center}
+.admin .bars>div>div{border-radius:10px 10px 3px 3px}
+.admin .bars small{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.admin .rank img,.admin .record img{width:46px;height:46px;border-radius:13px}
+.admin .rank b{background:#f4f5ed;padding:6px 10px;border-radius:20px}
+.admin .ad-empty{font-size:15px;color:#526965;padding:20px;background:#faf9f3;border-radius:16px;max-width:none}
+.admin .tools input{flex:1}
+.admin .ad-line{flex-wrap:wrap}
+.admin dialog{background:#fffdf6;overflow-wrap:anywhere;border-top:5px solid #f9bc09}
+.admin dialog h2{padding-right:42px}
+.admin .record>div,.admin .record>b,.admin .business label,.admin .rank{min-width:0;overflow-wrap:anywhere}
+.admin :is(input,textarea,select):focus,.admin-login input:focus{outline:2px solid #007876;outline-offset:2px}
+@media(max-width:850px){
+.admin .rail{padding:14px 10px}
+.admin .rail img{width:135px}
+.admin .store{top:11px;padding:9px 3px;gap:4px}
+.admin .tabs{margin-top:12px}
+.admin .tabs button{min-height:54px}
+.admin .tabs button svg{width:17px;height:17px}
+.admin .ad-mode{margin:12px 0;font-size:12px}
+.admin .metrics,.admin .charts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.admin .charts{grid-template-columns:minmax(0,1fr)}
+.admin .metrics button{grid-template-columns:minmax(0,1fr);padding:14px 12px}
+.admin .metrics span{min-height:34px}
+.admin .ad-top{gap:12px}
+.admin .owner-controls{gap:8px}
+.admin .owner-controls>button{padding:9px 12px}
+.admin .box h2,.admin dialog h2{font-size:24px}
+.admin .record{grid-template-columns:minmax(0,1fr) auto}
+.admin .record em{white-space:normal;text-align:center;max-width:118px}
+.admin .bars small{font-size:10px}
+.admin .ad-line{gap:8px}
+.admin .ad-line button{gap:4px;padding:9px}
+.admin dialog{padding:20px}
+.admin .tools{gap:6px}
+.admin input,.admin textarea{font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference){
+.admin-login form,.admin .metrics button,.admin .box,.admin dialog[open]{animation:owner-rise .45s ease-out backwards}
+.admin .metrics button:nth-child(2){animation-delay:.05s}
+.admin .metrics button:nth-child(3){animation-delay:.1s}
+.admin .metrics button:nth-child(4){animation-delay:.15s}
+.admin .bars>div>div{animation:bar-rise .65s ease-out backwards;transform-origin:bottom;transition:height .35s ease}
+}
+@keyframes owner-rise{from{opacity:0;translate:0 12px}}
+@keyframes bar-rise{from{transform:scaleY(0)}}
+@media(prefers-reduced-motion:reduce){.admin button,.admin-login button{transition:none;transform:none}}
