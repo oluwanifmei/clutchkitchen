@@ -1,0 +1,143 @@
+import {Router} from 'express'
+import {session,browserWrite,logout} from './accounts.js'
+import {rateLimit} from 'express-rate-limit'
+import bcrypt from 'bcryptjs'
+import jwt from 'jsonwebtoken'
+import {database} from './db.js'
+
+const status=['New','Quoted','Accepted','Deposit paid','Completed','Declined']
+const values=['new','quote_sent','accepted','deposit_paid','completed','declined']
+const stages=['received','confirmed','preparing','out_for_delivery','completed','cancelled']
+const valid=s=>typeof s==='string'&&s.trim().length>0
+const admin=Router()
+const jwtOptions={audience:'ck-admin',issuer:'ck-api'}
+const dummy=bcrypt.hashSync('unavailable account',12)
+admin.use((req,res,next)=>{res.set('Cache-Control','no-store');next()})
+admin.post('/login',rateLimit({windowMs:900000,limit:10,skipSuccessfulRequests:true}),async(req,res)=>{
+  const {email,password}=req.body||{}
+  if(!valid(email)||!valid(password)||Buffer.byteLength(password)>72)return res.sendStatus(401)
+  if(!(process.env.JWT_SECRET?.length>=32))return res.sendStatus(503)
+  const {rows:[user]}=await database().query('select id,password_hash,session_version from admins where email=$1',[email.trim().toLowerCase()])
+  if(!await bcrypt.compare(password,user?.password_hash||dummy)||!user)return res.sendStatus(401)
+  res.json({token:jwt.sign({version:user.session_version},process.env.JWT_SECRET,{...jwtOptions,subject:String(user.id),expiresIn:'30m',algorithm:'HS256'})})
+})
+admin.use(async(req,res,next)=>{
+  if(!req.get('authorization')){
+    if(req.method!=='GET'&&!browserWrite(req))return res.sendStatus(403)
+    const user=await session(req)
+    if(user?.role!=='admin')return res.sendStatus(401)
+    req.owner=user
+    return next()
+  }
+  let claims
+  try{claims=jwt.verify(req.get('authorization')?.match(/^Bearer (.+)$/)?.[1],process.env.JWT_SECRET,{...jwtOptions,algorithms:['HS256']})}
+  catch{return res.sendStatus(401)}
+  const {rowCount}=await database().query('select id from admins where id=$1 and session_version=$2',[claims.sub,claims.version??0])
+  if(!rowCount)return res.sendStatus(401)
+  req.owner={id:claims.sub,version:claims.version??0}
+  next()
+})
+admin.post('/password',rateLimit({windowMs:900000,limit:5,skipSuccessfulRequests:true}),async(req,res)=>{
+  const {current,password,confirm}=req.body||{}
+  if(!valid(current)||Buffer.byteLength(current)>72||!valid(password)||
+     Array.from(password).length<15||Buffer.byteLength(password)>72||
+     password!==confirm||password===current)return res.sendStatus(400)
+  const {id,version}=req.owner
+  const db=database()
+  const {rows:[owner]}=await db.query('select password_hash from admins where id=$1 and session_version=$2',[id,version])
+  if(!owner)return res.sendStatus(401)
+  if(!await bcrypt.compare(current,owner.password_hash))return res.sendStatus(403)
+  const hash=await bcrypt.hash(password,12)
+  const result=await db.query('update admins set password_hash=$1,session_version=session_version+1 where id=$2 and session_version=$3',[hash,id,version])
+  if(!result.rowCount)return res.sendStatus(401)
+  if(!req.get('authorization'))await logout(req,res)
+  res.json({changed:true})
+})
+admin.get('/dashboard',async(req,res)=>{
+  const db=database()
+  const {rows:orders}=await db.query(`
+    select o.order_number id, c.name buyer,c.phone,o.address,o.notes,o.total amount,o.type='pickup' pickup,
+    o.status,o.payment_status, (now() at time zone 'Africa/Lagos')::date-(o.created_at at time zone 'Africa/Lagos')::date as day,
+    json_agg(json_build_object('name',coalesce(i.product_name,p.name),'quantity',i.quantity,'options',i.selection)) as lines
+    from orders o join customers c on c.id=o.customer_id join order_items i on i.order_id=o.id
+    join products p on p.id=i.product_id group by o.id,c.id order by o.created_at desc`)
+  for(const o of orders){
+    o.step=o.status==='ready_for_pickup'?3:stages.indexOf(o.status)
+    o.dish=o.lines.map(l=>l.quantity+' × '+l.name+' '+[l.options.choice,...(l.options.extras||[])].filter(Boolean).join(', ')).join(' · ')
+  }
+  const {rows:products}=await db.query('select p.id,p.name,p.description as "desc",p.image_url image,p.price,p.is_available available,c.name category from products p join categories c on c.id=p.category_id order by p.id')
+  const {rows:catering}=await db.query(`select r.id,c.name buyer,c.phone,concat_ws(' · ',r.event_type,p.name) name,
+    r.event_date::text date,r.guests,r.location venue,r.notes request,r.kitchen_notes notes,r.quote_amount quote,r.status
+    from catering_requests r join customers c on r.customer_id=c.id left join catering_packages p on p.id=r.package_id order by r.created_at desc`)
+  for(const r of catering)r.status=status[values.indexOf(r.status)]
+  const {rows:packages}=await db.query('select id,name,description,guests_min guests,is_active available from catering_packages order by id')
+  res.json({orders,products,catering,packages,profile:await readProfile()})
+})
+admin.post('/orders',async(req,res)=>{
+  const {id,step}=req.body
+  if(![2,3,4].includes(step))return res.sendStatus(400)
+  const {rowCount}=await database().query(`update orders set status=case when $2='out_for_delivery' and type='pickup' then 'ready_for_pickup' else $2 end
+    where order_number=$1 and payment_status='paid' and (status=$3 or (status='ready_for_pickup' and $3='out_for_delivery'))`,[id,stages[step],stages[step-1]])
+  res.status(rowCount?200:409).json({updated:rowCount})
+})
+admin.post('/products',async(req,res)=>{
+  const {name,category,price,image,available,id}=req.body
+  if(!valid(name)||!valid(category)||!Number.isSafeInteger(price)||price<1||typeof available!=='boolean'||!/^\/(10|22|3|33|5|indomie|stir-fry)\.jpg$/.test(image))return res.sendStatus(400)
+  const db=database()
+  const {rows:[c]}=await db.query('select id from categories where lower(name)=lower($1) limit 1',[category.trim()])
+  const categoryId=c?.id??(await db.query('insert into categories(name) values($1) returning id',[category.trim()])).rows[0].id
+  const args=[name.trim(),categoryId,price,image,available,req.body.desc||'']
+  const result=id?await db.query('update products set name=$1,category_id=$2,price=$3,image_url=$4,is_available=$5,description=$6 where id=$7',[...args,id]):
+    await db.query('insert into products(name,category_id,price,image_url,is_available,description,options) values($1,$2,$3,$4,$5,$6,$7)',[...args,{choices:['Regular'],extras:{}}])
+  res.status(result.rowCount?200:404).json({updated:result.rowCount})
+})
+admin.post('/catering',async(req,res)=>{
+  const {id,quote,notes}=req.body
+  const state=values[status.indexOf(req.body.status)]
+  const amount=quote?Number(quote):null
+  if(!state||(!amount&&!['new','declined'].includes(state))||(amount!==null&&(!Number.isSafeInteger(amount)||amount<1)))return res.sendStatus(400)
+  const result=await database().query('update catering_requests set status=$1,quote_amount=$2,kitchen_notes=$3 where id=$4',[state,amount,notes,id])
+  res.status(result.rowCount?200:404).json({updated:result.rowCount})
+})
+export async function catering(req,res){
+  const {Name,Phone,Location,Guests,Date:day,Event,Package,Notes}=req.body||{}
+  if(![Name,Phone,Location,day,Event,Package].every(valid)||!/^(0|\+234)[789]\d{9}$/.test(Phone.replaceAll(' ',''))||
+    !Number.isInteger(+Guests)||+Guests<1||!/^\d{4}-\d{2}-\d{2}$/.test(day)||day<new Date().toLocaleDateString('sv-SE',{timeZone:'Africa/Lagos'}))return res.sendStatus(400)
+  const {rows:[r]}=await database().query(`with buyer as (insert into customers(name,phone) values($1,$2) returning id)
+    insert into catering_requests(customer_id,event_date,guests,location,event_type,package_id,notes)
+    select id,$3,$4,$5,$6,(select id from catering_packages where name=$7 and is_active limit 1),$8 from buyer returning id`,
+    [Name,Phone,day,Guests,Location,Event,Package,Notes])
+  res.status(201).json({reference:'EV-'+r.id})
+}
+export default admin
+
+const profileKeys=['public_phone','public_whatsapp','location','opening_hours','service_areas','story','public_email']
+async function readProfile(){
+  const {rows}=await database().query('select key,value from settings where key=any($1::text[])',[profileKeys])
+  return Object.fromEntries(rows.map(r=>[r.key,r.value]))
+}
+export async function profile(req,res){res.json(await readProfile())}
+admin.post('/profile',async(req,res)=>{
+  const values=profileKeys.map(k=>{
+    const value=req.body[k]
+    if(typeof value!=='string')return value
+    return ['public_phone','public_whatsapp'].includes(k)?value.replace(/[ ()-]/g,''):value.trim()
+  })
+  if(values.some(v=>typeof v!=='string'||v.length>600)||
+    (values[6]&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values[6]))||
+    values.slice(0,2).some(v=>v&&!/^\+?[0-9]{10,15}$/.test(v)))return res.sendStatus(400)
+  await database().query('update settings s set value=p.v from unnest($1::text[],$2::text[]) as p(k,v) where s.key=p.k',[profileKeys,values])
+  res.json({updated:true})
+})
+admin.post('/packages',async(req,res)=>{
+  const {id,name,description,guests,available}=req.body
+  if(!valid(name)||!valid(description)||!Number.isInteger(guests)||guests<1||typeof available!=='boolean'||name.trim()==='Build your own')return res.sendStatus(400)
+  const db=database()
+  const duplicate=await db.query('select 1 from catering_packages where lower(name)=lower($1) and id is distinct from $2',[name.trim(),id])
+  if(duplicate.rowCount)return res.sendStatus(409)
+  const args=[name.trim(),description.trim(),guests,available]
+  const result=id?await db.query('update catering_packages set name=$1,description=$2,guests_min=$3,is_active=$4 where id=$5',[...args,id]):
+    await db.query('insert into catering_packages(name,description,guests_min,is_active) values($1,$2,$3,$4)',args)
+  res.status(result.rowCount?200:404).json({updated:result.rowCount})
+})
+

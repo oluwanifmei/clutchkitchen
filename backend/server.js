@@ -1,0 +1,48 @@
+import {storefront} from './lib/storefront.js'
+import accounts from './lib/accounts.js'
+import admin,{catering,profile} from './lib/admin.js'
+import {rateLimit} from 'express-rate-limit'
+import express from 'express'
+import cors from 'cors'
+import {createServer} from 'node:http'
+import products from './api/products.js'
+import health from './api/health.js'
+import {initialize,webhook,ready,orderStatus} from './lib/payments.js'
+
+const app=express()
+app.disable('x-powered-by')
+app.use(cors({origin:process.env.FRONTEND_URL||'http://127.0.0.1:5173',credentials:true}))
+app.post('/api/payments/webhook',express.raw({type:'application/json'}),webhook)
+app.use(express.json({limit:'24kb'}))
+app.use('/api/account',accounts)
+app.use('/api/admin',admin)
+app.get('/api/profile',profile)
+app.get('/api/storefront',storefront)
+const writes=rateLimit({windowMs:60000,limit:15})
+app.post('/api/catering-requests',writes,catering)
+app.get('/api/payments/config',(_,res)=>res.json({test:ready()}))
+app.post('/api/payments/initialize',writes,initialize)
+app.get('/api/orders/:reference',orderStatus)
+
+async function catalog(path){
+  const response=await fetch(process.env.SUPABASE_URL+'/rest/v1/'+path,{
+    headers:{apikey:process.env.SUPABASE_PUBLISHABLE_KEY},signal:AbortSignal.timeout(8000)})
+  if(!response.ok)throw Error('Catalog unavailable')
+  return response.json()
+}
+app.all('/api/health',async(req,res)=>{
+  if(!process.env.SUPABASE_URL||req.method!=='GET')return health(req,res)
+  await catalog('products?select=id&limit=1')
+  res.json({ok:true})
+})
+app.all('/api/products',async(req,res)=>{
+  if(!process.env.SUPABASE_URL||req.method!=='GET')return products(req,res)
+  const rows=await catalog('products?select=id,name,price,image_url,description,is_featured,options,categories(name)&is_available=eq.true&order=id')
+  res.json({products:rows.map(({categories,...p})=>({...p,category:categories?.name}))})
+})
+app.get('/api/catering-packages',async(req,res)=>res.json(await catalog('catering_packages?select=*&is_active=eq.true&order=id')))
+app.use((err,req,res,next)=>res.status(err.status===400?400:503).json({error:'Request unavailable'}))
+export const server=createServer(app)
+if(process.argv[1]===import.meta.filename)server.listen(process.env.PORT||3001,process.env.RENDER?'0.0.0.0':'127.0.0.1')
+
+
