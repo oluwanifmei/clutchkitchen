@@ -1,0 +1,19 @@
+# Dependencies and builds
+node_modules/
+dist/
+.vercel/
+
+# Secrets and local environment configuration (never commit these)
+.env*
+!.env.example
+*.pem
+*.crt
+*.xml
+
+# Supabase CLI temp files
+supabase/.temp/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db

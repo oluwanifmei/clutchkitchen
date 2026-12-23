@@ -1,0 +1,13 @@
+{
+  "name": "clutch-kitchen",
+  "private": true,
+  "description": "Clutch Kitchen monorepo (frontend, backend, database migrations, and docs)",
+  "scripts": {
+    "setup": "npm ci --prefix backend && npm ci --prefix frontend",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "build:frontend": "npm run build --prefix frontend",
+    "test:backend": "npm test --prefix backend",
+    "db:check": "npm run db:check --prefix backend"
+  }
+}

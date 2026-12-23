@@ -1,6 +1,7 @@
 services:
   - type: web
     name: clutch-kitchen-backend
+    rootDir: backend
     runtime: node
     plan: free
     buildCommand: npm ci
