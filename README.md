@@ -26,15 +26,15 @@ The **live database** runs on **Supabase (PostgreSQL)**. GitHub stores the SQL f
    npm run setup
    ```
 2. Copy `backend/.env.example` to `backend/.env.local` and fill in your local Supabase credentials (never commit `.env.local`).
-3. Start the backend and frontend in two terminals:
+3. Start both backend and frontend together with one command:
    ```bash
-   npm run dev:backend
-   ```
-   ```bash
-   npm run dev:frontend
+   npm run dev
    ```
    - Frontend: `http://127.0.0.1:5173` (Vite proxies `/api` to the backend)
-   - Backend API: `http://127.0.0.1:3001`
+   - Owner dashboard: `http://127.0.0.1:5173/admin#orders`
+   - Backend API: `http://127.0.0.1:3001/api/health`
+   - (Or run separately with `npm run dev:backend` and `npm run dev:frontend`.)
+   - You can also double-click `clutchkitchen.code-workspace` to open the project in VS Code / Antigravity.
 4. Run isolated backend tests (no external database needed):
    ```bash
    npm run test:backend
