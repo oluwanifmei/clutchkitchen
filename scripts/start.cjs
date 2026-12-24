@@ -93,10 +93,23 @@ async function main() {
   }
   if (!frontendPort) throw new Error('Ports 5173–5176 are busy with other apps.')
 
-  if (apiStatus === 'free') launch('backend', ['--env-file-if-exists=.env.local', 'server.js'])
-  if (frontendStatus === 'free') {
-    launch('frontend', ['node_modules/vite/bin/vite.js', '--host', host, '--port', String(frontendPort), '--strictPort'])
+  if (apiStatus === 'free') {
+    launch('backend', ['--env-file-if-exists=.env.local', 'server.js'])
+    let apiReady = false
+    for (let i = 0; i < 40 && !stopping; i++) {
+      try {
+        const result = await fetch(`http://${host}:3001/api/storefront`, { signal: AbortSignal.timeout(5000) })
+        const data = result.ok ? await result.json() : null
+        if (Array.isArray(data?.products) && Array.isArray(data?.packages) && data.profile) {
+          apiReady = true
+          break
+        }
+      } catch {}
+      await new Promise(resolve => setTimeout(resolve, 500))
+    }
+    if (!apiReady) throw new Error('Backend did not become ready. Check backend/.env.local and the API logs.')
   }
+  if (frontendStatus === 'free') launch('frontend', ['node_modules/vite/bin/vite.js', '--host', host, '--port', String(frontendPort), '--strictPort'])
 
   for (let i = 0; i < 40 && !stopping; i++) {
     try {
