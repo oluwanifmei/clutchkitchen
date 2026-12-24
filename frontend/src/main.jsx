@@ -8,6 +8,7 @@ import Admin from './Admin'
 import CateringPage from './CateringPage'
 import Tracking from './Tracking'
 import Checkout from './Checkout'
+import ChatWidget from './ChatWidget'
 import {useState,useRef,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {ShoppingBag, ArrowDownRight, Plus, Minus, X, ArrowUp, Menu} from 'lucide-react'
@@ -87,6 +88,7 @@ function App(){
       <details id="privacy"><summary>How we use your information</summary><p>We use your contact details, order and delivery information to fulfil orders and respond to enquiries. Your bag is stored in this browser tab. Demo items and status are stored in this browser for up to 24 hours, without your contact details. Test checkout sends your email and payment amount to Paystack. Please use sample data during testing.</p></details>
       <div className="base">© {new Date().getFullYear()} Clutch Kitchen<a href="#top">Back to top <ArrowUp size={16}/></a></div>
     </footer>
+    {!architecture&&<ChatWidget items={items} packages={packages} cartCount={count} add={change}/>}
     <dialog className="cart-drawer" ref={bag} aria-label="Your bag">
       <div className="cart-heading"><h2>Your <em>bag</em></h2>
         <button aria-label="Close" onClick={()=>bag.current.close()}><X/></button></div>

@@ -36,7 +36,7 @@ process.on('SIGTERM', () => stop(0))
 function launch(folder, args) {
   const child = spawn(process.execPath, args, {
     cwd: path.join(root, folder),
-    env: { ...process.env, PORT: '3001', RENDER: '' },
+    env: { ...process.env, ...(folder === 'backend' ? { PORT: '3001', RENDER: '' } : {}) },
     stdio: 'inherit'
   })
   children.push(child)
@@ -49,42 +49,63 @@ function launch(folder, args) {
   })
 }
 
-function available(port) {
+async function existingService(port, kind) {
+  try {
+    const url = kind === 'api'
+      ? `http://${host}:${port}/api/storefront`
+      : `http://${host}:${port}/src/ChatWidget.jsx`
+    const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(5000) })
+    if (!response.ok) return false
+    if (kind === 'api') {
+      const data = await response.json()
+      return Array.isArray(data.products) && Array.isArray(data.packages) && Boolean(data.profile)
+    }
+    return (await response.text()).includes('ck-chat-launcher')
+  } catch {
+    return false
+  }
+}
+
+function portStatus(port, kind) {
   return new Promise((resolve, reject) => {
     const socket = net.createServer()
-    socket.once('error', async err => {
+    socket.once('error', err => {
       if (err.code !== 'EADDRINUSE') return reject(err)
-      try {
-        const res = await fetch(`http://${host}:${port}${port === 3001 ? '/api/storefront' : '/'}`, {
-          redirect: 'error',
-          signal: AbortSignal.timeout(10000)
-        })
-        if (port === 3001) {
-          const data = await res.json()
-          if (Array.isArray(data.products) && Array.isArray(data.packages) && data.profile) return resolve(false)
-        } else if ((await res.text()).includes('<title>Clutch Kitchen')) {
-          return resolve(false)
-        }
-      } catch {}
-      reject(new Error(`Port ${port} is busy and Clutch Kitchen could not be verified.`))
+      existingService(port, kind).then(ready => resolve(ready ? 'running' : 'occupied'), reject)
     })
-    socket.listen(port, host, () => socket.close(() => resolve(true)))
+    socket.listen(port, host, () => socket.close(() => resolve('free')))
   })
 }
 
 async function main() {
-  const [api, web] = await Promise.all([available(3001), available(5173)])
-  if (api) launch('backend', ['--env-file-if-exists=.env.local', 'server.js'])
-  if (web) launch('frontend', ['node_modules/vite/bin/vite.js', '--host', host, '--port', '5173', '--strictPort'])
+  const apiStatus = await portStatus(3001, 'api')
+  if (apiStatus === 'occupied') throw new Error('Port 3001 is busy with an unrecognized API.')
+  const webPorts = [5173, 5174, 5175, 5176]
+  let frontendPort
+  let frontendStatus
+  for (const port of webPorts) {
+    const status = await portStatus(port, 'frontend')
+    if (status !== 'occupied') {
+      frontendPort = port
+      frontendStatus = status
+      break
+    }
+  }
+  if (!frontendPort) throw new Error('Ports 5173–5176 are busy with other apps.')
+
+  if (apiStatus === 'free') launch('backend', ['--env-file-if-exists=.env.local', 'server.js'])
+  if (frontendStatus === 'free') {
+    launch('frontend', ['node_modules/vite/bin/vite.js', '--host', host, '--port', String(frontendPort), '--strictPort'])
+  }
 
   for (let i = 0; i < 40 && !stopping; i++) {
     try {
-      const result = await fetch(`http://${host}:5173/api/storefront`, { signal: AbortSignal.timeout(5000) })
+      const result = await fetch(`http://${host}:${frontendPort}/api/storefront`, { signal: AbortSignal.timeout(5000) })
       const data = result.ok ? await result.json() : null
       if (Array.isArray(data?.products)) {
         console.log('\nClutch Kitchen is ready.')
-        console.log(`Customer site   http://${host}:5173/`)
-        console.log(`Owner orders    http://${host}:5173/admin#orders`)
+        console.log(`Customer site   http://${host}:${frontendPort}/`)
+        console.log(`Owner orders    http://${host}:${frontendPort}/admin#orders`)
         console.log(`Backend health  http://${host}:3001/api/health`)
         const names = new Set(data.products.map(product => product.name))
         const missing = officialMenu.filter(name => !names.has(name))
