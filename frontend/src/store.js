@@ -67,7 +67,7 @@ async function refresh(items,packages,timeout=10000){
   }
   packages.splice(0,packages.length,...data.packages.map(p=>[
     p.name,'Catering',p.description,p.guests_min||1,
-    ({1:'/risky-burger.svg',2:'/10.jpg',3:'/indomie.jpg'})[p.id]||'/10.jpg',p.id
+    ({1:'/risky-burger.jpg',2:'/5.jpg',3:'/noodles.jpg'})[p.id]||'/5.jpg',p.id
   ]))
   return true
 }

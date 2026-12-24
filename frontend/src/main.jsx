@@ -11,12 +11,12 @@ import Checkout from './Checkout'
 import ChatWidget from './ChatWidget'
 import {useState,useRef,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
-import {ShoppingBag, ArrowDownRight, Plus, Minus, X, ArrowUp, Menu} from 'lucide-react'
+import {ShoppingBag, ArrowDownRight, Plus, Minus, X, ArrowUp, Menu, Trash2} from 'lucide-react'
 import '@fontsource/anton/latin-400.css'
 import '@fontsource-variable/dm-sans'
 import './style.css'
 
-import MenuPage,{items,line,money} from './MenuPage'
+import MenuPage,{items,line,cartSummary,money} from './MenuPage'
 const payment=new URLSearchParams(location.search).get('payment')
 const architecture=location.pathname==='/architecture'
 const isTrack=location.pathname.replace(/\/$/,'')==='/track'
@@ -30,6 +30,7 @@ function App(){
   const [user,setUser]=useAccount()
 
   const [open,setOpen]=useState(false)
+  const [confirmClear,setConfirmClear]=useState(false)
   const bag=useRef(null)
   function readCart(){
     try {
@@ -53,20 +54,31 @@ function App(){
       render(v=>v+1)
     })
   },[])
-  const count=Object.values(cart).reduce((a,b)=>a+b,0)
-  const total=Object.entries(cart).reduce((sum,[key,n])=>sum+line(key).price*n,0)
+  const summary=cartSummary(cart)
+  const count=summary.itemCount
+  const total=summary.subtotal
   function change(i,n){
-    if(line(i).available===false && n>0)return
+    const info=line(i)
+    if(!info)return
+    if(info.available===false && n>0)return
     const next={...cart,[i]:Math.max(0,(cart[i]||0)+n)}
     if(!next[i]) delete next[i]
     setCart(next)
+    setConfirmClear(false)
     try {sessionStorage.setItem('ck-bag',JSON.stringify(next))} catch {}
   }
+  function clearBag(){
+    setCart({})
+    setConfirmClear(false)
+    try {sessionStorage.removeItem('ck-bag')} catch {}
+  }
   function controls(i){
-    const name=line(i).name
-    return <div className="flex items-center gap-3">
-      {cart[i]>0 && <><button aria-label={'Remove '+name} onClick={()=>change(i,-1)}><Minus/></button>{cart[i]}</>}
-      <button aria-label={'Add '+name} onClick={()=>change(i,1)}><Plus/></button>
+    const info=line(i)
+    if(!info)return null
+    const name=info.name
+    return <div className="ck-stepper">
+      {cart[i]>0 && <><button type="button" aria-label={'Remove '+name} onClick={()=>change(i,-1)}><Minus size={16}/></button><span>{cart[i]}</span></>}
+      <button type="button" aria-label={'Add '+name} onClick={()=>change(i,1)}><Plus size={16}/></button>
     </div>
   }
   return <>
@@ -75,10 +87,10 @@ function App(){
       <div className={'links '+(open?'expanded':'')} onClick={()=>setOpen(false)}>{links}</div>
       <button className="toggle" aria-label="Navigation" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button>
       <AccountMenu user={user} setUser={setUser}/>
-      <button onClick={()=>bag.current.showModal()}><ShoppingBag size={19}/> Bag ({count})</button>
+      <button className="bag-btn" onClick={()=>{setConfirmClear(false);bag.current.showModal()}}><ShoppingBag size={19}/> <span>Bag</span> <b className="bag-badge">{count}</b></button>
     </nav></header>
     {!config.online&&!architecture&&<div className="sync-note" role="status">{staticPreview?'Static design preview on GitHub Pages — live ordering, accounts and database sync require the backend API.':'Store updates unavailable. Retrying automatically.'}</div>}
-    {/^\/about\/?$/.test(location.pathname)?<AboutPage/>:architecture?<Architecture/>:isTrack&&payment?<PaymentResult reference={payment}/>: /^\/catering\/?$/.test(location.pathname)?<CateringPage/>:isTrack?<Tracking/>:isCheckout?<Checkout user={user} cart={cart} total={total} edit={()=>bag.current.showModal()}/>:isMenu?<MenuPage add={change} showBag={()=>bag.current.showModal()}/>:<Home controls={controls}/> }
+    {/^\/about\/?$/.test(location.pathname)?<AboutPage/>:architecture?<Architecture/>:isTrack&&payment?<PaymentResult reference={payment}/>: /^\/catering\/?$/.test(location.pathname)?<CateringPage/>:isTrack?<Tracking/>:isCheckout?<Checkout user={user} cart={cart} total={total} edit={()=>bag.current.showModal()}/>:isMenu?<MenuPage add={change} showBag={()=>{setConfirmClear(false);bag.current.showModal()}}/>:<Home controls={controls}/> }
     <footer>
       <div className="foot">
         <div>{logo}<p>Risky Burger, Shawarma, Noodles and chilled Zobo for one or a crowd.</p></div>
@@ -90,23 +102,62 @@ function App(){
     </footer>
     {!architecture&&<ChatWidget items={items} packages={packages} cartCount={count} add={change}/>}
     <dialog className="cart-drawer" ref={bag} aria-label="Your bag">
-      <div className="cart-heading"><h2>Your <em>bag</em></h2>
-        <button aria-label="Close" onClick={()=>bag.current.close()}><X/></button></div>
+      <div className="cart-heading">
+        <div><h2>Your <em>bag</em></h2><small>{count===0?'Nothing added yet':`${count} ${count===1?'item':'items'} ready to order`}</small></div>
+        <div className="cart-head-actions">
+          {count>0&&!confirmClear&&<button type="button" className="clear-bag" onClick={()=>setConfirmClear(true)}><Trash2 size={15}/> Clear</button>}
+          {confirmClear&&<span className="clear-confirm">Clear all? <button type="button" onClick={clearBag}>Yes</button> <button type="button" onClick={()=>setConfirmClear(false)}>No</button></span>}
+          <button type="button" className="cart-close" aria-label="Close" onClick={()=>bag.current.close()}><X size={19}/></button>
+        </div>
+      </div>
       <div className="cart-lines">
-      {!count && <p>Your bag is empty.</p>}
-      {Object.keys(cart).map(i=> <article key={i}>
-        <img src={line(i).image} alt=""/>
-        <div className="bag-info">{line(i).name}<small>{line(i).details}</small></div>
-        <b>{money(line(i).price*cart[i])}</b>
-        {controls(i)}
-        <button className="delete-line" aria-label={'Remove all '+line(i).name} onClick={()=>change(i,-cart[i])}>Remove</button>
-      </article>)}
+        {!count && <div className="cart-empty">
+          <ShoppingBag size={42}/>
+          <h3>Your bag is empty</h3>
+          <p>Pick a Risky Burger, Shawarma, Noodles or chilled Zobo to start your order.</p>
+          <a className="cta" href="/menu" onClick={()=>bag.current.close()}>Explore the menu <ArrowDownRight size={18}/></a>
+        </div>}
+        {Object.keys(cart).map(i=>{
+          const info=line(i)
+          if(!info)return null
+          const qty=cart[i]
+          return <article className="cart-item" key={i}>
+            <img src={info.image} alt={info.name}/>
+            <div className="bag-info">
+              <span className="bag-cat">{info.category}</span>
+              <h4>{info.name}</h4>
+              {info.freeChoice&&<div className="bag-meta">Free request: <b>{info.freeChoice}</b></div>}
+              {info.extrasList.length>0&&<ul className="bag-extras">
+                {info.extrasList.map(ex=><li key={ex.name}>+ {ex.name} <span>{money(ex.price)}</span></li>)}
+              </ul>}
+              <div className="bag-calc">
+                {info.extrasTotal>0
+                  ? `${money(info.basePrice)} base + ${money(info.extrasTotal)} extras = ${money(info.price)} each`
+                  : `${money(info.basePrice)} each`}
+              </div>
+              <div className="bag-row">
+                {controls(i)}
+                <b className="bag-line-total">{money(info.price*qty)}</b>
+                <button type="button" className="delete-line" aria-label={'Remove all '+info.name} onClick={()=>change(i,-qty)}>Remove</button>
+              </div>
+            </div>
+          </article>
+        })}
       </div>
-      <div className="bag-actions">
-      {count>0&&<><p aria-live="polite">Subtotal <b>{money(total)}</b></p><small>Delivery is calculated at checkout. Pickup is free.</small></>}
-      {count>0&&(isCheckout?<button className="cta" onClick={()=>bag.current.close()}>Continue checkout</button>:<a className="cta" href="/checkout">Checkout <ArrowDownRight/></a>)}
-      {isMenu?<button className="continue" onClick={()=>bag.current.close()}>Continue shopping</button>:<a href="/menu">Browse menu</a>}
-      </div>
+      {count>0&&<div className="bag-actions">
+        <div className="bag-summary">
+          <div><span>Base items ({count})</span><b>{money(summary.baseSubtotal)}</b></div>
+          {summary.extrasSubtotal>0&&<div><span>Add-ons &amp; extras</span><b>{money(summary.extrasSubtotal)}</b></div>}
+          <div className="bag-grand" aria-live="polite"><span>Subtotal</span><b>{money(total)}</b></div>
+        </div>
+        <small className="bag-delivery-note">Delivery is chosen at checkout (Zone A ₦800 · B ₦1,500 · C ₦2,200). Pickup is free.</small>
+        {isCheckout
+          ?<button type="button" className="cta bag-cta" onClick={()=>bag.current.close()}>Continue checkout</button>
+          :<a className="cta bag-cta" href="/checkout">Proceed to checkout <ArrowDownRight size={19}/></a>}
+        {isMenu
+          ?<button type="button" className="continue" onClick={()=>bag.current.close()}>Add more items</button>
+          :<a className="bag-browse" href="/menu">Browse full menu →</a>}
+      </div>}
     </dialog>
   </>
 }

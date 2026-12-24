@@ -29,7 +29,7 @@ function Spotlight({available,controls}){
   }
   return <div className="ck-spotlight">
     <div className="hero-plate">
-      <img key={dish?.id??'hero'} src={dish?.image||'/10.jpg'} alt={dish?.name||'Fresh Clutch Kitchen shawarma'} fetchPriority="high"/>
+      <img key={dish?.id??'hero'} src={dish?.image||'/5.jpg'} alt={dish?.name||'Two freshly grilled Clutch Kitchen shawarma wraps'} fetchPriority="high"/>
       {!dish&&<svg className="ck-steam" aria-hidden="true" viewBox="0 0 100 70">
         <path d="M25 65C45 40 4 39 25 15"/>
         <path d="M49 61C72 38 29 27 53 3"/>
@@ -131,7 +131,7 @@ export default function Home({controls}){
       <small>{config.online?'Prices in naira':'Prices may be out of date'} · Photos for illustration</small>
     </section>
     {available.some(p=>p.category==='Noodles'||p.category==='Indomie')&&<section className="noodle-feature">
-      <img src="/indomie.jpg" alt="Noodles with egg" loading="lazy"/>
+      <img src="/noodles.jpg" alt="Nigerian spiced noodles with boiled egg and vegetables" loading="lazy"/>
       <div><div className="eyebrow">Spicy Noodles</div>
         <h2>Turn up <em>the heat.</em></h2>
         <p>Start with 1 pack (₦600) or 2 packs + 1 egg (₦1,500). Veggies, onions &amp; extra spice are free — add chicken, turkey, prawn, beef or plantain.</p>

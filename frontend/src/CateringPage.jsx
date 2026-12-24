@@ -4,11 +4,11 @@ import {ArrowRight,ArrowDownRight,ChevronLeft,ChevronRight,Copy,X,Minus,Plus,Use
 import './catering.css'
 
 export const packages=[
-  ['The lunch break','Office lunches','A lunch spread built around Risky Burger and Noodles, with chilled Zobo.',10,'/risky-burger.svg'],
-  ['The birthday spread','Birthday parties','Choose Risky Burger, Shawarma and Noodles, with chilled Zobo for your guests.',25,'/10.jpg'],
-  ['The big gathering','Large celebrations','Build a crowd-sized spread from Risky Burger, Shawarma, Noodles and Zobo.',50,'/indomie.jpg']
+  ['The lunch break','Office lunches','A lunch spread built around Risky Burger and Noodles, with chilled Zobo.',10,'/risky-burger.jpg'],
+  ['The birthday spread','Birthday parties','Choose Risky Burger, Shawarma and Noodles, with chilled Zobo for your guests.',25,'/5.jpg'],
+  ['The big gathering','Large celebrations','Build a crowd-sized spread from Risky Burger, Shawarma, Noodles and Zobo.',50,'/noodles.jpg']
 ]
-const photos=[['/risky-burger.svg','Risky Burger'],['/10.jpg','Shawarma'],['/indomie.jpg','Noodles'],['/zobo.svg','Chilled Zobo']]
+const photos=[['/risky-burger.jpg','Risky Burger'],['/5.jpg','Shawarma'],['/noodles.jpg','Noodles'],['/zobo.jpg','Chilled Zobo'],['/10.jpg','Loaded Shawarma'],['/22.jpg','Toast Bread']]
 const custom='Build your own'
 function today(){
   return new Date().toLocaleDateString('sv-SE',{timeZone:'Africa/Lagos'})

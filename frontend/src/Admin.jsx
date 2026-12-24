@@ -17,10 +17,16 @@ const date=offset=>{
 const sum=list=>list.reduce((n,o)=>n+Number(o.amount),0)
 const paid=o=>o.payment_status==='paid'
 const officialPhotos=[
-  ['/risky-burger.svg','Risky Burger'],
-  ['/10.jpg','Shawarma'],
-  ['/indomie.jpg','Noodles'],
-  ['/zobo.svg','Zobo']
+  ['/risky-burger.jpg','Risky Burger (toast & egg)'],
+  ['/22.jpg','Risky Burger / Toast (alt)'],
+  ['/5.jpg','Shawarma (two wraps)'],
+  ['/10.jpg','Shawarma (loaded wrap)'],
+  ['/3.jpg','Shawarma (extra filling)'],
+  ['/noodles.jpg','Noodles (Nigerian & egg)'],
+  ['/indomie.jpg','Indomie (fried egg)'],
+  ['/zobo.jpg','Zobo (chilled hibiscus)'],
+  ['/stir-fry.jpg','Stir-fried spaghetti'],
+  ['/33.jpg','Puff-puff']
 ]
 
 function PasswordSettings({request}){

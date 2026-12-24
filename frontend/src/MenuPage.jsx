@@ -2,7 +2,7 @@ import {useState,useRef,useEffect} from 'react'
 import {Plus,Minus,X,SlidersHorizontal} from 'lucide-react'
 import './menu.css'
 
-export const money = n => '₦'+n.toLocaleString('en-NG')
+export const money = n => '₦'+Number(n||0).toLocaleString('en-NG')
 
 const burgerOpts = {
   category:'Risky Burger',
@@ -28,44 +28,72 @@ const noodleOpts = {
 }
 
 export const items=[
-  // Risky Burger
-  {...burgerOpts,name:'Risky Burger — Small Bread (¼) · 1 Egg',price:1100,image:'/risky-burger.svg',featured:false,sortOrder:1,
+  // Risky Burger (real toasted bread photos)
+  {...burgerOpts,name:'Risky Burger — Small Bread (¼) · 1 Egg',price:1100,image:'/22.jpg',featured:false,sortOrder:1,
     desc:'Small bread (¼) with 1 egg included. Add extra egg (₦1,500 total), sausage or protein fillings. Extra cream & spice free on request.'},
-  {...burgerOpts,name:'Risky Burger — Medium Bread (⅓) · 2 Eggs',price:1600,image:'/risky-burger.svg',featured:true,sortOrder:2,
+  {...burgerOpts,name:'Risky Burger — Medium Bread (⅓) · 2 Eggs',price:1600,image:'/risky-burger.jpg',featured:true,sortOrder:2,
     desc:'Medium bread (⅓) with 2 eggs included. Add extra egg (₦2,000 total), sausage or protein fillings. Extra cream & spice free on request.'},
-  {...burgerOpts,name:'Risky Burger — Big Bread (½) · 2 Eggs',price:1800,image:'/risky-burger.svg',featured:false,sortOrder:3,
+  {...burgerOpts,name:'Risky Burger — Big Bread (½) · 2 Eggs',price:1800,image:'/risky-burger.jpg',featured:false,sortOrder:3,
     desc:'Big bread (½) with 2 eggs included. Add extra egg (₦2,200 total), sausage or protein fillings. Extra cream & spice free on request.'},
 
-  // Shawarma
-  {...shawarmaOpts,name:'Shawarma — No Sausage',price:2000,image:'/10.jpg',featured:false,sortOrder:1,
+  // Shawarma (distinct real wrap photos per tier)
+  {...shawarmaOpts,name:'Shawarma — No Sausage',price:2000,image:'/5.jpg',featured:false,sortOrder:1,
     desc:'Classic grilled shawarma wrap, no sausage. Extra cream is free on request.'},
   {...shawarmaOpts,name:'Shawarma — 1 Sausage',price:2500,image:'/10.jpg',featured:false,sortOrder:2,
     desc:'Grilled shawarma wrap with 1 juicy sausage. Extra cream is free on request.'},
-  {...shawarmaOpts,name:'Shawarma — 2 Sausages',price:3000,image:'/10.jpg',featured:true,sortOrder:3,
+  {...shawarmaOpts,name:'Shawarma — 2 Sausages',price:3000,image:'/5.jpg',featured:true,sortOrder:3,
     desc:'Grilled shawarma wrap loaded with 2 sausages. Extra cream is free on request.'},
-    {...shawarmaOpts,name:'Shawarma — Extra Filling',price:4000,image:'/10.jpg',featured:false,sortOrder:4,
+  {...shawarmaOpts,name:'Shawarma — Extra Filling',price:4000,image:'/3.jpg',featured:false,sortOrder:4,
     desc:'Loaded shawarma wrap packed with extra filling. Extra cream is free on request.'},
 
-  // Noodles
+  // Noodles (real Nigerian Indomie & egg photos)
   {...noodleOpts,name:'Noodles — 1 Pack',price:600,image:'/indomie.jpg',featured:false,sortOrder:1,
     desc:'One pack of freshly cooked noodles. Veggies, onions & extra spicy are FREE on request. Add eggs, proteins or plantain below.'},
-  {...noodleOpts,name:'Noodles — 2 Packs + 1 Egg',price:1500,image:'/indomie.jpg',featured:true,sortOrder:2,
+  {...noodleOpts,name:'Noodles — 2 Packs + 1 Egg',price:1500,image:'/noodles.jpg',featured:true,sortOrder:2,
     desc:'Two packs of noodles with 1 egg included. Veggies, onions & extra spicy are FREE on request. Customize with proteins & sides.'},
   {category:'Noodles',option:'Preparation',choices:['Fried','Boiled'],extras:{},name:'Single Egg',price:500,image:'/indomie.jpg',featured:false,sortOrder:3,
     desc:'One egg prepared fried or boiled — great on its own or alongside noodles.'},
 
-  // Drinks (Zobo) — Medium intentionally omitted until price is confirmed
-  {category:'Zobo',option:'Serving',choices:['Chilled'],extras:{},name:'Zobo — Small',price:250,image:'/zobo.svg',featured:false,sortOrder:1,
+  // Zobo (real chilled hibiscus drink photo) — Medium omitted until price is confirmed
+  {category:'Zobo',option:'Serving',choices:['Chilled'],extras:{},name:'Zobo — Small',price:250,image:'/zobo.jpg',featured:false,sortOrder:1,
     desc:'Chilled homemade spiced hibiscus drink (small bottle).'},
-  {category:'Zobo',option:'Serving',choices:['Chilled'],extras:{},name:'Zobo — Big',price:500,image:'/zobo.svg',featured:false,sortOrder:2,
+  {category:'Zobo',option:'Serving',choices:['Chilled'],extras:{},name:'Zobo — Big',price:500,image:'/zobo.jpg',featured:false,sortOrder:2,
     desc:'Chilled homemade spiced hibiscus drink (big bottle).'}
 ]
 
 export function line(key){
   const [i,c=0,...extras]=String(key).split(':')
   const item=items[i]
-  return {...item,details:[item.choices[c],...extras].join(' · '),
-    price:extras.reduce((sum,x)=>sum+(item.extras[x]||0),item.price)}
+  if(!item)return null
+  const basePrice=Number(item.price)||0
+  const freeChoice=item.choices?.[c]??item.choices?.[0]??''
+  const extrasList=extras
+    .filter(x=>x&&Object.hasOwn(item.extras||{},x))
+    .map(name=>({name,price:Number(item.extras[name])||0}))
+  const extrasTotal=extrasList.reduce((sum,e)=>sum+e.price,0)
+  const unitPrice=basePrice+extrasTotal
+  return {
+    ...item,
+    basePrice,
+    freeChoice,
+    extrasList,
+    extrasTotal,
+    price:unitPrice,
+    details:[freeChoice,...extrasList.map(e=>e.name)].filter(Boolean).join(' · ')
+  }
+}
+
+export function cartSummary(cart){
+  let itemCount=0,baseSubtotal=0,extrasSubtotal=0
+  for(const [key,qty] of Object.entries(cart||{})){
+    const info=line(key)
+    const n=Number(qty)||0
+    if(!info||n<=0)continue
+    itemCount+=n
+    baseSubtotal+=info.basePrice*n
+    extrasSubtotal+=info.extrasTotal*n
+  }
+  return {itemCount,baseSubtotal,extrasSubtotal,subtotal:baseSubtotal+extrasSubtotal}
 }
 
 function Customize({index,add,close}){
@@ -74,15 +102,17 @@ function Customize({index,add,close}){
   const [extras,setExtras]=useState([])
   const [quantity,setQuantity]=useState(1)
   const key=choice||extras.length?[index,choice,...extras].join(':'):String(index)
+  const preview=line(key)
+  const grandTotal=(preview?.price||item.price)*quantity
   return <>
     <img className="dish-photo" src={item.image} alt={item.name}/>
     <button className="dismiss" onClick={close} aria-label="Close customization"><X/></button>
     <div className="options">
       <h3 id="dish-title">{item.name}</h3>
       <small>{item.desc}</small>
-      {item.choices.length>1&&<fieldset><legend>{item.option}</legend>
+      {item.choices.length>1&&<fieldset><legend>{item.option} <em className="free-tag">Free</em></legend>
         <div className="choices">{item.choices.map((label,i)=>
-          <button key={label} aria-pressed={choice===i} onClick={()=>choose(i)}>{label}</button>)}</div>
+          <button type="button" key={label} aria-pressed={choice===i} onClick={()=>choose(i)}>{label}</button>)}</div>
       </fieldset>}
       {item.portions?.map(({label,base,options})=>{
         const value=extras.find(x=>options.includes(x))||''
@@ -93,18 +123,22 @@ function Customize({index,add,close}){
           </select>
         </label>
       })}
-      {!item.portions&&Object.keys(item.extras).length>0&&<fieldset><legend>Add-ons &amp; extras</legend>
+      {!item.portions&&Object.keys(item.extras).length>0&&<fieldset><legend>Add-ons &amp; extras <small>(optional)</small></legend>
         {Object.entries(item.extras).map(([name,price])=>
           <label key={name}><input type="checkbox" checked={extras.includes(name)}
             onChange={e=>setExtras(e.target.checked?[...extras,name].sort():extras.filter(x=>x!==name))}/>
             {name}<b>+{money(price)}</b></label>)}
       </fieldset>}
+      <div className="custom-calc" aria-live="polite">
+        <span>Base {money(preview.basePrice)}{preview.extrasTotal>0?` + Extras ${money(preview.extrasTotal)}`:''}</span>
+        <b>{quantity} × {money(preview.price)} = {money(grandTotal)}</b>
+      </div>
     </div>
     <div className="order-row">
-      <button aria-label="Decrease quantity" disabled={quantity===1} onClick={()=>setQuantity(quantity-1)}><Minus size={18}/></button>
-      {quantity}
-      <button aria-label="Increase quantity" onClick={()=>setQuantity(quantity+1)}><Plus size={18}/></button>
-      <button className="confirm" onClick={()=>{add(key,quantity);close()}}>Add to bag · {money(line(key).price*quantity)}</button>
+      <button type="button" aria-label="Decrease quantity" disabled={quantity===1} onClick={()=>setQuantity(quantity-1)}><Minus size={18}/></button>
+      <span className="qty-val" aria-live="polite">{quantity}</span>
+      <button type="button" aria-label="Increase quantity" onClick={()=>setQuantity(quantity+1)}><Plus size={18}/></button>
+      <button type="button" className="confirm" onClick={()=>{add(key,quantity);close()}}>Add to bag · {money(grandTotal)}</button>
     </div>
   </>
 }
@@ -136,9 +170,9 @@ export default function MenuPage({add,showBag}){
   const hashFor=name=>({Noodles:'#noodles',Shawarma:'#shawarma','Risky Burger':'#risky-burger',Zobo:'#zobo'})[name]||location.pathname
   return <main id="top" className="catalog">
     <div className="menu-intro"><section>
-      <div className="menu-kicker">Clutch Kitchen · The official menu</div>
+      <div className="menu-kicker">Clutch Kitchen · Official Menu</div>
       <h1>Make it <em>your clutch.</em></h1>
-      <p>Start with a favourite, add your extras, then review everything in your bag.</p>
+      <p>Risky Burger, grilled Shawarma, spicy Noodles &amp; chilled Zobo — transparent prices, live totals, made fresh.</p>
       <a className="menu-order-link" href="#menu-items">Browse the menu <span aria-hidden="true">↓</span></a>
     </section></div>
     <section className="selection" id="menu-items">
@@ -150,7 +184,7 @@ export default function MenuPage({add,showBag}){
           }}>{name}<small>{countIn(name)}</small></button>)}
       </nav>
       <div className="menu-meta"><p className="menu-count" role="status">
-        {filter==='All'?`${items.filter(item=>item&&item.available!==false).length} menu choices`:`${visible.length} ${visible.length===1?'choice':'choices'} in ${filter}`}
+        {filter==='All'?`${availableItems.length} menu choices`:`${visible.length} ${visible.length===1?'choice':'choices'} in ${filter}`}
       </p><a href="/catering">Planning for a group? Explore catering packages →</a></div>
       <div className="dishes" key={filter}>
         {visible.map(({item,i})=>{
@@ -162,13 +196,13 @@ export default function MenuPage({add,showBag}){
               <p>{item.desc}</p><strong>{money(item.price)}</strong>
               <button aria-label={(hasOptions?'Choose options for ':'Add ')+item.name}
                 onClick={()=>{select(i);modal.current.showModal();modal.current.scrollTop=0}}>
-                <SlidersHorizontal size={17}/>{hasOptions?'Choose options':'Add to bag'}
+                <SlidersHorizontal size={17}/>{hasOptions?'Customize & add':'Add to bag'}
               </button>
             </div>
           </article>
         })}
       </div>
-      <p className="menu-footnote">All prices are in Nigerian naira (₦). Add-on prices are shown before you add an item. Extra cream, spice, vegetables and onions are free where noted.</p>
+      <p className="menu-footnote">All prices are in Nigerian naira (₦). Every add-on is itemized in your bag before checkout. Extra cream, spice, vegetables and onions are free where noted.</p>
     </section>
     <dialog className="custom" ref={modal} aria-labelledby="dish-title" onClose={()=>select(null)}>
       {selected!==null && items[selected]?.available && <Customize index={selected} close={()=>modal.current.close()}

@@ -96,6 +96,19 @@ test('payment proof rejects non-https URLs and updates valid bank transfer order
   assert.equal(tapRes.body.payment_status,'proof_uploaded')
 })
 
+test('official menu combo calculations match approved menu card prices',()=>{
+  const burgerSmall={price:1100,options:{choices:['Regular','Extra cream','Extra spice','Cream & spice'],extras:{'Extra Egg':400,Sausage:400,'Chicken Filling':1500,'Beef Suya Filling':1500}}}
+  const burgerMed={price:1600,options:burgerSmall.options}
+  const burgerBig={price:1800,options:burgerSmall.options}
+  const noodles2={price:1500,options:{choices:['Regular','Extra spicy','Veggies & onions','Spicy + veggies & onions'],extras:{'Extra Noodle':500,'Extra Egg':400,Sausage:400,'Shredded Chicken':1200,'Drumstick / Thigh':1500,Plantain:500,'Smoked Fish':500,Ponmo:500,Turkey:3000,Prawn:1000,Beef:1000}}}
+
+  assert.equal(priceItem(burgerSmall,{choice:'Regular',extras:['Extra Egg'],quantity:1}),1500)
+  assert.equal(priceItem(burgerMed,{choice:'Extra spice',extras:['Extra Egg'],quantity:1}),2000)
+  assert.equal(priceItem(burgerBig,{choice:'Cream & spice',extras:['Extra Egg'],quantity:1}),2200)
+  assert.equal(priceItem(burgerBig,{choice:'Regular',extras:['Extra Egg','Chicken Filling'],quantity:2}),3700)
+  assert.equal(priceItem(noodles2,{choice:'Spicy + veggies & onions',extras:['Plantain','Sausage','Beef'],quantity:1}),3400)
+})
+
 test('server prices override browser prices',()=>{
   const product={price:3500,options:{choices:['Hot'],extras:{Cheese:400}}}
   const item={price:1,quantity:2,choice:'Hot',extras:['Cheese']}

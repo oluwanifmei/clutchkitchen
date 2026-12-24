@@ -2,7 +2,7 @@ import {startPreview} from './Tracking'
 import {useEffect,useState} from 'react'
 import {Bike,Store,Landmark,CreditCard,ArrowRight,ArrowLeft,ShoppingBag} from 'lucide-react'
 import {api,config} from './store'
-import {line,money,items} from './MenuPage'
+import {line,cartSummary,money,items} from './MenuPage'
 import './checkout.css'
 
 const fees={'Zone A':800,'Zone B':1500,'Zone C':2200}
@@ -131,11 +131,20 @@ export default function Checkout({cart,total,edit,user}){
         <div className="bill"><h3>Order <em>summary</em></h3><button className="back" onClick={()=>{setReview(null);edit()}}>Edit bag</button></div>
         {Object.entries(cart).map(([key,n])=>{
           const item=line(key)
+          if(!item)return null
           return <div className="order-item" key={key}>
-            <img src={item.image} alt=""/><div>{n} × {item.name}<br/><small>{item.details}</small></div>
+            <img src={item.image} alt={item.name}/>
+            <div><b>{n} × {item.name}</b><br/>
+              <small>{item.freeChoice}{item.extrasList.length>0?` · +${item.extrasList.map(e=>`${e.name} (${money(e.price)})`).join(', ')}`:''}</small><br/>
+              <small>{money(item.price)} each{item.extrasTotal>0?` (base ${money(item.basePrice)} + extras ${money(item.extrasTotal)})`:''}</small>
+            </div>
             <b>{money(item.price*n)}</b>
           </div>
         })}
+        {(()=>{const s=cartSummary(cart);return <>
+          <div className="bill">Items ({s.itemCount})<b>{money(s.baseSubtotal)}</b></div>
+          {s.extrasSubtotal>0&&<div className="bill">Add-ons &amp; extras<b>{money(s.extrasSubtotal)}</b></div>}
+        </>})()}
         <div className="bill">Subtotal<b>{money(total)}</b></div>
         <div className="bill">{delivery?'Delivery fee':'Pickup'}<b>{delivery?fee===undefined?'Select zone':money(fee):'Free'}</b></div>
         <div className="bill grand" aria-live="polite">Total<b>{amount}</b></div>
