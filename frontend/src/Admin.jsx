@@ -203,7 +203,7 @@ export default function Admin(){
           {page===0&&<button onClick={()=>go(1)}>All orders <ChevronRight size={16}/></button>}
           {(page===1||page===2)&&<button disabled={busy} onClick={runExpiry}><Clock size={16}/> Expire unpaid</button>}
           {page===6&&<button onClick={()=>open('packages',{id:null,available:true,guests:10})}><Plus size={16}/> Add package</button>}
-          {page===3&&<button onClick={()=>open('products',{id:null,available:true,image:'/risky-burger.svg'})}><Plus size={16}/> Add menu item</button>}
+          {page===3&&<button onClick={()=>open('products',{id:null,available:true,image:'/risky-burger.jpg'})}><Plus size={16}/> Add menu item</button>}
         </div>
         {(page===1||page===2)&&expiryNote&&<p className="ad-note" role="status">{expiryNote}</p>}
         {page!==0&&<div className="tools">
