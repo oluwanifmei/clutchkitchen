@@ -123,11 +123,24 @@ export default function Admin(){
       setError(type==='packages'&&e.message==='409'?'That package name is already in use.':'Could not save. Reopen this record and check the values.')
     }finally{setBusy(false)}
   }
+  const [expiryNote,setExpiryNote]=useState('')
+  async function runExpiry(){
+    if(busy)return
+    setBusy(true)
+    setExpiryNote('')
+    try{
+      const res=await request('orders/expire',{})
+      setExpiryNote(res.expiredCount?`${res.expiredCount} overdue unpaid order${res.expiredCount===1?'':'s'} marked expired.`:'No overdue unpaid orders.')
+      setDB(await request('dashboard'))
+    }catch{
+      setExpiryNote('Could not run expiry check right now.')
+    }finally{setBusy(false)}
+  }
   const row=current?.row
   const group=page===6?'packages':page===3?'products':page===4?'catering':'orders'
   const list=page===0?orders.slice(0,5):db[group]
-  const matches=o=>[o.id,o.name,o.buyer,o.dish,o.category].join(' ').toLowerCase().includes(search.trim().toLowerCase())
-  const label=o=>['products','packages'].includes(group)?o.available?'Available':'Hidden':group==='catering'?o.status:page===2?paid(o)?'Verified':o.step===5?'Cancelled':'Pending':stage(o)
+  const matches=o=>[o.id,o.name,o.buyer,o.dish,o.category,o.payment_status,o.provider].join(' ').toLowerCase().includes(search.trim().toLowerCase())
+  const label=o=>['products','packages'].includes(group)?o.available?'Available':'Hidden':group==='catering'?o.status:o.payment_status==='expired'?'Expired':page===2?paid(o)?'Verified':o.step===5?'Cancelled':'Pending':stage(o)
   const visible=list.filter(o=>matches(o)&&(filter==='All'||(filter==='Active'&&page===1?o.step<4:label(o)===filter)))
   return <div className="admin">
     <aside className="rail">
@@ -176,9 +189,11 @@ export default function Admin(){
       {page!==5&&page!==7&&<div className="box">
         <div className="ad-line"><h2>{['Recent orders','Orders','Payments','Menu catalogue','Event enquiries','','Catering packages'][page]}</h2>
           {page===0&&<button onClick={()=>go(1)}>All orders <ChevronRight size={16}/></button>}
+          {(page===1||page===2)&&<button disabled={busy} onClick={runExpiry}><Clock size={16}/> Expire unpaid</button>}
           {page===6&&<button onClick={()=>open('packages',{id:null,available:true,guests:10})}><Plus size={16}/> Add package</button>}
           {page===3&&<button onClick={()=>open('products',{id:null,available:true,image:'/10.jpg'})}><Plus size={16}/> Add product</button>}
         </div>
+        {(page===1||page===2)&&expiryNote&&<p className="ad-note" role="status">{expiryNote}</p>}
         {page!==0&&<div className="tools">
           <input type="search" aria-label="Search" placeholder="Search records…" value={search} onChange={e=>setSearch(e.target.value)}/>
           <select aria-label="Filter" value={filter} onChange={e=>setFilter(e.target.value)}>
@@ -209,8 +224,8 @@ function Editor({type,row:o,save}){
     <div>{o.dish} · {o.phone}<br/>{o.address} {o.notes}</div>
     <p>{money(o.amount)} {o.pickup?'':'including delivery'}</p>
     {o.payment_proof_url&&<p>Payment proof: <a href={o.payment_proof_url} target="_blank" rel="noreferrer">Open screenshot/link ↗</a></p>}
-    {!paid(o)&&o.step===0?(o.provider==='bank_transfer'?<>
-      <p>Payment status: <b>{o.payment_status.replaceAll('_',' ')}</b>. Verify the transfer landed in your bank app before confirming.</p>
+    {o.payment_status==='expired'?<p><b>Expired:</b> Unpaid reservation passed the 30-minute window and was automatically cancelled.</p>:!paid(o)&&o.step===0?(o.provider==='bank_transfer'?<>
+      <p>Payment status: <b>{o.payment_status.replaceAll('_',' ')}</b>.{o.payment_expires_at&&o.payment_status==='awaiting_payment'&&<> Expires {new Date(o.payment_expires_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}.</>} Verify the transfer landed in your bank app before confirming.</p>
       <button onClick={()=>save('orders/confirm-payment',{id:o.id})}>Confirm payment</button>
     </>:<p>Awaiting Paystack verification. Fulfilment starts after payment is confirmed.</p>):paid(o)&&o.step!==5&&<>
       <p>Payment verified</p>

@@ -8,6 +8,7 @@ import {createServer} from 'node:http'
 import products from './api/products.js'
 import health from './api/health.js'
 import {initialize,webhook,ready,orderStatus,createTransferOrder,submitProof,readBankDetails} from './lib/payments.js'
+import {startExpiryScheduler} from './lib/expiry.js'
 
 const app=express()
 app.disable('x-powered-by')
@@ -48,6 +49,9 @@ app.all('/api/products',async(req,res)=>{
 app.get('/api/catering-packages',async(req,res)=>res.json(await catalog('catering_packages?select=*&is_active=eq.true&order=id')))
 app.use((err,req,res,next)=>res.status(err.status===400?400:503).json({error:'Request unavailable'}))
 export const server=createServer(app)
-if(process.argv[1]===import.meta.filename)server.listen(process.env.PORT||3001,process.env.RENDER?'0.0.0.0':'127.0.0.1')
+if(process.argv[1]===import.meta.filename){
+  server.listen(process.env.PORT||3001,process.env.RENDER?'0.0.0.0':'127.0.0.1')
+  if(process.env.DATABASE_URL)startExpiryScheduler()
+}
 
 

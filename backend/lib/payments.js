@@ -1,5 +1,6 @@
 import {createHmac,timingSafeEqual,randomUUID} from 'node:crypto'
 import {database} from './db.js'
+import {expireUnpaidOrders} from './expiry.js'
 
 const env=process.env
 export const DELIVERY_FEES=new Map([['Zone A',800],['Zone B',1500],['Zone C',2200]])
@@ -153,6 +154,7 @@ export async function webhook(req,res){
 
 export async function orderStatus(req,res){
   if(!validRef(req.params.reference))return res.sendStatus(400)
+  await expireUnpaidOrders().catch(()=>{})
   const {rows}=await database().query(
     "select status,payment_status,total,type,provider,payment_expires_at,payment_proof_url from orders where order_number=$1 and provider in ('paystack_test','bank_transfer')",
     [req.params.reference]

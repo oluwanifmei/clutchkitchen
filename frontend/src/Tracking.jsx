@@ -1,4 +1,4 @@
-import {useState,useEffect} from 'react'
+import {useState,useEffect,useRef} from 'react'
 import {Landmark, BadgeCheck, CookingPot, Bike, Store, Check, ShoppingBag, ArrowRight, Copy, Clock} from 'lucide-react'
 import {money,line} from './MenuPage'
 import {api} from './store'
@@ -15,10 +15,17 @@ export function startPreview(reference,cart,delivery,zone,fee){
   placePreview(order)
 }
 
-function Countdown({expiresAt}){
+function Countdown({expiresAt,onExpired}){
   const [remaining,setRemaining]=useState(()=>Math.max(0,new Date(expiresAt).getTime()-Date.now()))
+  const expiredRef=useRef(false)
   useEffect(()=>{
-    const timer=setInterval(()=>setRemaining(Math.max(0,new Date(expiresAt).getTime()-Date.now())),1000)
+    const tick=()=>{
+      const left=Math.max(0,new Date(expiresAt).getTime()-Date.now())
+      setRemaining(left)
+      if(left<=0&&!expiredRef.current){expiredRef.current=true;onExpired?.()}
+    }
+    tick()
+    const timer=setInterval(tick,1000)
     return ()=>clearInterval(timer)
   },[expiresAt])
   if(remaining<=0)return <span role="status">Reservation window expired</span>
@@ -56,7 +63,8 @@ function TransferInstructions({reference,order,onUpdated}){
   return <div className="panel transfer" style={{marginBottom:'1.2rem'}}>
     <Landmark size={30}/>
     <h3>{uploaded?'Transfer marked as sent':'Complete your bank transfer'}</h3>
-    {order.payment_expires_at&&<p><Countdown expiresAt={order.payment_expires_at}/></p>}
+    {!uploaded&&order.payment_expires_at&&<p><Countdown expiresAt={order.payment_expires_at} onExpired={()=>onUpdated?.({payment_status:'expired',status:'cancelled'})}/></p>}
+    {uploaded&&<p><b>Payment notice received.</b> This order will stay open while the owner verifies your transfer.</p>}
     <p>Transfer the exact amount below and use your order reference as the narration/description.</p>
     <div className="bill">Amount to transfer<b>{money(Number(order.total))}</b></div>
     {bank&&<>
@@ -132,7 +140,7 @@ function Status({order,test=false,onUpdated}){
             <div>{stage>i?<Check size={19}/>:<Symbol size={19}/>}</div>
             {label}
           </li>)}</ol>}
-        <p className="preview-guide">{test?'Status refreshes every 15 seconds.':stage===4?<a href="/menu">Order again</a>:<>Updates appear here when the owner changes this demo in the same browser. No payment was taken.</>}</p>
+        <p className="preview-guide">{expired?<a href="/menu" className="cta">Order again from menu <ArrowRight size={17}/></a>:test?'Status refreshes every 15 seconds.':stage===4?<a href="/menu">Order again</a>:<>Updates appear here when the owner changes this demo in the same browser. No payment was taken.</>}</p>
       </div>
     </div>
     <aside className="panel receipt">

@@ -4,6 +4,7 @@ import {rateLimit} from 'express-rate-limit'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import {database} from './db.js'
+import {expireUnpaidOrders} from './expiry.js'
 
 const status=['New','Quoted','Accepted','Deposit paid','Completed','Declined']
 const values=['new','quote_sent','accepted','deposit_paid','completed','declined']
@@ -55,6 +56,7 @@ admin.post('/password',rateLimit({windowMs:900000,limit:5,skipSuccessfulRequests
 })
 admin.get('/dashboard',async(req,res)=>{
   const db=database()
+  await expireUnpaidOrders(db).catch(()=>{})
   const {rows:orders}=await db.query(`
     select o.order_number id, c.name buyer,c.phone,o.address,o.notes,o.total amount,o.type='pickup' pickup,
     o.status,o.payment_status,o.provider,o.payment_proof_url,o.payment_expires_at,
@@ -94,6 +96,10 @@ admin.post('/orders/confirm-payment',async(req,res)=>{
     [id]
   )
   res.status(rowCount?200:409).json({confirmed:Boolean(rowCount)})
+})
+admin.post('/orders/expire',async(req,res)=>{
+  const result=await expireUnpaidOrders()
+  res.json(result)
 })
 admin.post('/products',async(req,res)=>{
   const {name,category,price,image,available,id}=req.body
