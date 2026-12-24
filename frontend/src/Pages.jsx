@@ -16,7 +16,7 @@ export function About(){
   return <section id="about">
     <img src="/kitchen.jpg" loading="lazy" alt="Food being prepared at a kitchen counter"/>
     <div><div className="eyebrow">About us</div><h2>Clutch <em>Kitchen</em></h2>
-    <p>{info.story||'We make shawarma, Indomie, toasties and small chops for everyday meals and events. Choose your fillings, build a bag or plan a spread for your guests.'}</p>
+    <p>{info.story||'We serve Risky Burger, grilled Shawarma, Noodles and chilled Zobo for everyday meals and gatherings. Choose your favourites, add extras and plan a spread for your guests.'}</p>
     <h3>Contact the kitchen</h3>
     <dl className="contact-list">{[['Pickup location',info.location],['Opening hours',info.opening_hours],['Delivery areas',info.service_areas]].map(([label,value])=>value&&<div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     <div className="contact-actions">

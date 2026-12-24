@@ -6,6 +6,20 @@ const root = path.resolve(__dirname, '..')
 const host = '127.0.0.1'
 const children = []
 let stopping = false
+const officialMenu = [
+  'Risky Burger — Small Bread (¼)',
+  'Risky Burger — Medium Bread (⅓)',
+  'Risky Burger — Big Bread (½)',
+  'Shawarma — No Sausage',
+  'Shawarma — 1 Sausage',
+  'Shawarma — 2 Sausages',
+  'Shawarma — Extra Filling',
+  'Noodles — 1 Pack',
+  'Noodles — 2 Packs + 1 Egg',
+  'Single Egg',
+  'Zobo — Small',
+  'Zobo — Big'
+]
 
 function stop(code) {
   if (stopping) return
@@ -66,11 +80,19 @@ async function main() {
   for (let i = 0; i < 40 && !stopping; i++) {
     try {
       const result = await fetch(`http://${host}:5173/api/storefront`, { signal: AbortSignal.timeout(5000) })
-      if (result.ok && Array.isArray((await result.json()).products)) {
+      const data = result.ok ? await result.json() : null
+      if (Array.isArray(data?.products)) {
         console.log('\nClutch Kitchen is ready.')
         console.log(`Customer site   http://${host}:5173/`)
         console.log(`Owner orders    http://${host}:5173/admin#orders`)
         console.log(`Backend health  http://${host}:3001/api/health`)
+        const names = new Set(data.products.map(product => product.name))
+        const missing = officialMenu.filter(name => !names.has(name))
+        if (missing.length) {
+          console.warn(`Official menu incomplete: ${missing.length} of 12 items are missing. Check backend/supabase/migrations/20261224010000_official_menu.sql.`)
+        } else {
+          console.log('Official menu   12 items loaded from the connected database.')
+        }
         console.log(children.length ? 'Press Ctrl+C to stop servers started here.' : 'Both servers were already running.')
         return
       }

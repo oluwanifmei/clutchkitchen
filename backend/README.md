@@ -4,7 +4,9 @@ Run npm ci, copy .env.example to .env.local if absent and run npm run dev. The l
 
 ## Catalog
 
-SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY enable the public catalog via Supabase REST. GET /api/products, /api/catering-packages and /api/health support the storefront. The migrations are already applied to the London project. They include illustrative products and packages. Only available products, categories and active packages have anonymous read policies.
+The customer menu reads products, active catering packages and public business details from PostgreSQL through GET /api/storefront. GET /api/products, /api/catering-packages and /api/health also support the storefront. The official menu migration (`supabase/migrations/20261224010000_official_menu.sql`) seeds 12 priced choices and is applied to the connected London database. It preserves historical product rows and hides only the named sample-catalog items.
+
+The runtime database role is intentionally restricted and cannot apply every catalog migration operation. For a fresh project or a reset database, apply the SQL migration using the Supabase project owner before launching the app. Do not broaden the runtime role or put database-owner credentials in the frontend.
 
 ## Test payments
 
