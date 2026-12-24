@@ -2,8 +2,17 @@ import {createHmac,timingSafeEqual,randomUUID} from 'node:crypto'
 import {database} from './db.js'
 
 const env=process.env
+export const DELIVERY_FEES=new Map([['Zone A',800],['Zone B',1500],['Zone C',2200]])
+export const TRANSFER_EXPIRY_MINUTES=30
 export const ready=()=>Boolean(env.PAYSTACK_SECRET_KEY?.startsWith('sk_test_')&&env.DATABASE_URL)
 const validRef=ref=>/^CK-[a-f0-9-]{36}$/.test(ref)
+const validProofUrl=url=>{
+  if(!url)return true
+  if(typeof url!=='string'||url.length>500)return false
+  try{const parsed=new URL(url);return parsed.protocol==='https:'}
+  catch{return false}
+}
+
 async function paystack(path,data){
   const r=await fetch('https://api.paystack.co/transaction/'+path,{
     method:data?'POST':'GET',headers:{Authorization:'Bearer '+env.PAYSTACK_SECRET_KEY,'Content-Type':'application/json'},
@@ -12,6 +21,14 @@ async function paystack(path,data){
   if(!r.ok||!body.status)throw Error('Provider unavailable')
   return body.data
 }
+
+export async function readBankDetails(client=database()){
+  const {rows}=await client.query("select key,value from settings where key in ('bank_name','account_number','account_name')")
+  const map=Object.fromEntries(rows.map(r=>[r.key,(r.value||'').trim()]))
+  const bank={bank_name:map.bank_name||'',account_number:map.account_number||'',account_name:map.account_name||''}
+  return {...bank,ready:Boolean(bank.bank_name&&bank.account_number&&bank.account_name)}
+}
+
 export function priceItem(product,item){
   const {choices,extras}=product.options
   if(!choices.includes(item.choice)||!Array.isArray(item.extras)||new Set(item.extras).size!==item.extras.length||
@@ -19,17 +36,21 @@ export function priceItem(product,item){
     !Number.isInteger(item.quantity)||item.quantity<1||item.quantity>100)return null
   return product.price+item.extras.reduce((n,x)=>n+extras[x],0)
 }
-export async function initialize(req,res){
-  if(!ready())return res.sendStatus(503)
-  const {items,email,phone,customer,address,delivery,zone,notes,expected}=req.body||{}
-  const fee=delivery?new Map([['Zone A',800],['Zone B',1500],['Zone C',2200]]).get(zone):0
+
+async function createOrder(body,provider,{requireEmail}){
+  const {items,email,phone,customer,address,delivery,zone,notes,expected}=body||{}
+  const fee=delivery?DELIVERY_FEES.get(zone):0
+  const cleanEmail=typeof email==='string'?email.trim():''
+  const cleanNotes=typeof notes==='string'?notes.trim().slice(0,500):null
   if(typeof delivery!=='boolean'||fee===undefined||!Array.isArray(items)||!items.length||items.length>50||
     !items.every(i=>Number.isInteger(i?.id))||typeof customer!=='string'||!customer.trim()||
-    !/^(0|\+234)[789]\d{9}$/.test(String(phone).replaceAll(' ',''))||!/^\S+@\S+\.\S+$/.test(email)||
-    (delivery&&(typeof address!=='string'||!address.trim())))return res.sendStatus(400)
+    !/^(0|\+234)[789]\d{9}$/.test(String(phone||'').replaceAll(' ',''))||
+    ((requireEmail||cleanEmail)&&!/^\S+@\S+\.\S+$/.test(cleanEmail))||
+    (delivery&&(typeof address!=='string'||!address.trim())))return {status:400}
   const ref='CK-'+randomUUID()
   const db=await database().connect()
   let total=fee
+  let expiresAt=null
   try{
     await db.query('begin')
     const {rows}=await db.query('select id,name,price,options from products where is_available and id=any($1::int[]) for share',[items.map(i=>i.id)])
@@ -42,19 +63,69 @@ export async function initialize(req,res){
       lines.push([item.id,item.quantity,unit,JSON.stringify({choice:item.choice,extras:item.extras}),p.name])
     }
     if(total!==expected)throw Error('invalid')
-    const buyer=await db.query('insert into customers(name,email,phone) values($1,$2,$3) returning id',[customer,email,phone])
-    const order=await db.query("insert into orders(order_number,customer_id,type,address,total,delivery_fee,notes,provider) values($1,$2,$3,$4,$5,$6,$7,'paystack_test') returning id",[ref,buyer.rows[0].id,delivery?'delivery':'pickup',delivery?address:null,total,fee,notes])
+    const buyer=await db.query('insert into customers(name,email,phone) values($1,$2,$3) returning id',[customer.trim(),cleanEmail||null,String(phone).trim()])
+    const order=await db.query(
+      "insert into orders(order_number,customer_id,type,address,total,delivery_fee,notes,provider,payment_expires_at) values($1,$2,$3,$4,$5,$6,$7,$8,now()+($9::int * interval '1 minute')) returning id,payment_expires_at",
+      [ref,buyer.rows[0].id,delivery?'delivery':'pickup',delivery?address.trim():null,total,fee,cleanNotes,provider,TRANSFER_EXPIRY_MINUTES]
+    )
+    expiresAt=order.rows[0].payment_expires_at
     for(const row of lines)await db.query('insert into order_items(order_id,product_id,quantity,unit_price,selection,product_name) values($1,$2,$3,$4,$5,$6)',[order.rows[0].id,...row])
     await db.query('commit')
+    return {status:201,ref,total,fee,expiresAt,email:cleanEmail}
   }catch(e){
     await db.query('rollback')
-    if(e.message==='invalid')return res.sendStatus(409)
+    if(e.message==='invalid')return {status:409}
     throw e
   }finally{db.release()}
-  const data=await paystack('initialize',{reference:ref,amount:total*100,currency:'NGN',email,callback_url:(env.FRONTEND_URL||'http://127.0.0.1:5173')+'/track?payment='+ref})
-  if(new URL(data.authorization_url).origin!=='https://checkout.paystack.com')throw Error('Invalid redirect')
-  res.json({url:data.authorization_url,reference:ref})
 }
+
+export async function createTransferOrder(req,res){
+  if(!env.DATABASE_URL)return res.sendStatus(503)
+  const bank=await readBankDetails()
+  if(!bank.ready)return res.status(503).json({error:'Bank transfer details are not configured yet.'})
+  const result=await createOrder(req.body,'bank_transfer',{requireEmail:false})
+  if(result.status!==201)return res.sendStatus(result.status)
+  res.status(201).json({
+    reference:result.ref,
+    total:result.total,
+    delivery_fee:result.fee,
+    provider:'bank_transfer',
+    payment_expires_at:result.expiresAt,
+    bank:{bank_name:bank.bank_name,account_number:bank.account_number,account_name:bank.account_name}
+  })
+}
+
+export async function submitProof(req,res){
+  if(!env.DATABASE_URL)return res.sendStatus(503)
+  const ref=req.params.reference
+  if(!validRef(ref))return res.sendStatus(400)
+  const proofUrl=typeof req.body?.proof_url==='string'?req.body.proof_url.trim():''
+  if(!validProofUrl(proofUrl))return res.status(400).json({error:'Proof link must start with https://'})
+  const {rows}=await database().query(
+    `update orders
+     set payment_status='proof_uploaded',
+         payment_proof_url=case when $2<>'' then $2 else payment_proof_url end
+     where order_number=$1
+       and provider='bank_transfer'
+       and status='received'
+       and payment_status in ('awaiting_payment','proof_uploaded')
+       and (payment_expires_at is null or payment_expires_at > now())
+     returning payment_status,payment_proof_url`,
+    [ref,proofUrl]
+  )
+  if(!rows.length)return res.status(409).json({error:'Order cannot accept payment proof right now.'})
+  res.json(rows[0])
+}
+
+export async function initialize(req,res){
+  if(!ready())return res.sendStatus(503)
+  const result=await createOrder(req.body,'paystack_test',{requireEmail:true})
+  if(result.status!==201)return res.sendStatus(result.status)
+  const data=await paystack('initialize',{reference:result.ref,amount:result.total*100,currency:'NGN',email:result.email,callback_url:(env.FRONTEND_URL||'http://127.0.0.1:5173')+'/track?payment='+result.ref})
+  if(new URL(data.authorization_url).origin!=='https://checkout.paystack.com')throw Error('Invalid redirect')
+  res.json({url:data.authorization_url,reference:result.ref})
+}
+
 export function signed(raw,headers){
   let msg=raw,secret=env.PAYSTACK_SECRET_KEY,signatures=[headers['x-paystack-signature']]
   if(env.PAYSTACK_WEBHOOK_SECRET){
@@ -68,6 +139,7 @@ export function signed(raw,headers){
   const digest=createHmac('sha512',secret).update(msg).digest()
   return signatures.some(x=>/^[a-f0-9]{128}$/.test(x)&&timingSafeEqual(digest,Buffer.from(x,'hex')))
 }
+
 export async function webhook(req,res){
   if(!ready()||!Buffer.isBuffer(req.body)||!signed(req.body,req.headers))return res.sendStatus(401)
   const event=JSON.parse(req.body)
@@ -78,10 +150,18 @@ export async function webhook(req,res){
   await database().query("update orders set payment_status='paid',status='confirmed' where order_number=$1 and total::bigint*100=$2 and payment_status='awaiting_payment' and status='received' and provider='paystack_test'",[ref,data.amount])
   return res.sendStatus(200)
 }
+
 export async function orderStatus(req,res){
   if(!validRef(req.params.reference))return res.sendStatus(400)
-  const {rows}=await database().query("select status,payment_status,total,type from orders where order_number=$1 and provider='paystack_test'",[req.params.reference])
+  const {rows}=await database().query(
+    "select status,payment_status,total,type,provider,payment_expires_at,payment_proof_url from orders where order_number=$1 and provider in ('paystack_test','bank_transfer')",
+    [req.params.reference]
+  )
   if(!rows.length)return res.sendStatus(404)
-  res.set('Cache-Control','no-store').json(rows[0])
+  const order=rows[0]
+  if(order.provider==='bank_transfer'&&['awaiting_payment','proof_uploaded'].includes(order.payment_status)){
+    const bank=await readBankDetails()
+    if(bank.ready)order.bank={bank_name:bank.bank_name,account_number:bank.account_number,account_name:bank.account_name}
+  }
+  res.set('Cache-Control','no-store').json(order)
 }
-

@@ -48,5 +48,5 @@ export function PaymentResult({reference}){
     const timer=setInterval(check,15000)
     return ()=>{active=false;clearInterval(timer)}
   },[reference])
-  return <PaymentTracking reference={reference} order={order}/>
+  return <PaymentTracking reference={reference} order={order} onUpdated={updated=>set(prev=>prev?{...prev,...updated}:prev)}/>
 }

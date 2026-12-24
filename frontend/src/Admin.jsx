@@ -141,7 +141,7 @@ export default function Admin(){
     <main>
       <div className="ad-top"><div><small>OWNER DASHBOARD</small><h1>{tabs[page]}</h1></div><div className="owner-controls"><PasswordSettings request={request}/><button onClick={()=>signOut().catch(()=>setError('Could not sign out. Please retry.'))}>Sign out</button></div></div>
       {error&&error.startsWith('Could not sign out')&&<div role="alert">{error}</div>}
-      <div className="ad-mode" role="status"><b>Paystack test mode</b>{stale?'Refresh failed. Showing previous data. Retrying in 15 seconds.':'Updates every 15 seconds. Menu edits are public.'}</div>
+      <div className="ad-mode" role="status"><b>Bank transfer &amp; Paystack</b>{stale?'Refresh failed. Showing previous data. Retrying in 15 seconds.':'Updates every 15 seconds. Menu edits are public.'}</div>
       {activePreviews>0&&page!==1&&<button className="preview-alert" onClick={()=>go(1)}>View demo orders ({activePreviews}) <ChevronRight size={16}/></button>}
       {page===1&&previews.length>0&&<PreviewInbox orders={previews}/>}
       {(page===0||page===5)&&<>
@@ -166,15 +166,15 @@ export default function Admin(){
       {page===7&&<div className="box business" onChange={()=>setNotice('')}><h2>Public business information</h2>
         <p>Saved details appear in About &amp; contact on the homepage. Leave a field blank to hide it.</p>
         <form onSubmit={e=>{e.preventDefault();setError('');save('profile',Object.fromEntries(new FormData(e.currentTarget)))}}>
-          {Object.entries({story:'Kitchen story',location:'Pickup location',opening_hours:'Opening hours',service_areas:'Delivery areas',public_email:'Public email',public_phone:'Public phone',public_whatsapp:'Public WhatsApp number'}).map(([k,title])=>
-            <label key={k}>{title}{k==='story'?<textarea maxLength={600} name={k} defaultValue={db.profile[k]}/>:<input maxLength={600} name={k} defaultValue={db.profile[k]} {...(k==='public_email'?{type:'email'}:k.startsWith('public')?{type:'tel',placeholder:'+234…',title:'10 to 15 digits, no spaces'}:{})}/>}</label>)}
+          {Object.entries({story:'Kitchen story',location:'Pickup location',opening_hours:'Opening hours',service_areas:'Delivery areas',public_email:'Public email',public_phone:'Public phone',public_whatsapp:'Public WhatsApp number',bank_name:'Bank name (transfers)',account_number:'Account number (transfers)',account_name:'Account name (transfers)'}).map(([k,title])=>
+            <label key={k}>{title}{k==='story'?<textarea maxLength={600} name={k} defaultValue={db.profile[k]}/>:<input maxLength={600} name={k} defaultValue={db.profile[k]} {...(k==='public_email'?{type:'email'}:k==='account_number'?{inputMode:'numeric',pattern:'[0-9]{6,20}',title:'6 to 20 digits, no spaces'}:k.startsWith('public')?{type:'tel',placeholder:'+234…',title:'10 to 15 digits, no spaces'}:{})}/>}</label>)}
           <button disabled={busy}>Save public details</button>
           <div role="status">{error||notice}</div>
         </form>
         <a href="/architecture">View architecture drawing →</a>
       </div>}
       {page!==5&&page!==7&&<div className="box">
-        <div className="ad-line"><h2>{['Recent orders','Paystack test orders','Test payments','Menu catalogue','Event enquiries','','Catering packages'][page]}</h2>
+        <div className="ad-line"><h2>{['Recent orders','Orders','Payments','Menu catalogue','Event enquiries','','Catering packages'][page]}</h2>
           {page===0&&<button onClick={()=>go(1)}>All orders <ChevronRight size={16}/></button>}
           {page===6&&<button onClick={()=>open('packages',{id:null,available:true,guests:10})}><Plus size={16}/> Add package</button>}
           {page===3&&<button onClick={()=>open('products',{id:null,available:true,image:'/10.jpg'})}><Plus size={16}/> Add product</button>}
@@ -205,11 +205,15 @@ function Editor({type,row:o,save}){
   const [status,setStatus]=useState(o.status)
   if(type==='orders')return <>
     <h2>{o.id}</h2>
-    <p>{o.buyer} · {o.pickup?'Pickup':'Delivery'} · {stage(o)}</p>
+    <p>{o.buyer} · {o.pickup?'Pickup':'Delivery'} · {o.provider==='bank_transfer'?'Bank transfer':'Paystack test'} · {stage(o)}</p>
     <div>{o.dish} · {o.phone}<br/>{o.address} {o.notes}</div>
     <p>{money(o.amount)} {o.pickup?'':'including delivery'}</p>
-    {!paid(o)&&o.step===0?<p>Awaiting Paystack verification. Fulfilment starts after payment is confirmed.</p>:paid(o)&&o.step!==5&&<>
-      <p>Payment verified {o.verified}</p>
+    {o.payment_proof_url&&<p>Payment proof: <a href={o.payment_proof_url} target="_blank" rel="noreferrer">Open screenshot/link ↗</a></p>}
+    {!paid(o)&&o.step===0?(o.provider==='bank_transfer'?<>
+      <p>Payment status: <b>{o.payment_status.replaceAll('_',' ')}</b>. Verify the transfer landed in your bank app before confirming.</p>
+      <button onClick={()=>save('orders/confirm-payment',{id:o.id})}>Confirm payment</button>
+    </>:<p>Awaiting Paystack verification. Fulfilment starts after payment is confirmed.</p>):paid(o)&&o.step!==5&&<>
+      <p>Payment verified</p>
       {o.step>0&&o.step<4&&<button onClick={()=>save(type,{...o,step:o.step+1})}>Mark as {stage({...o,step:o.step+1})}</button>}
     </>}
   </>

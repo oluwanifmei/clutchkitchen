@@ -7,7 +7,7 @@ import cors from 'cors'
 import {createServer} from 'node:http'
 import products from './api/products.js'
 import health from './api/health.js'
-import {initialize,webhook,ready,orderStatus} from './lib/payments.js'
+import {initialize,webhook,ready,orderStatus,createTransferOrder,submitProof,readBankDetails} from './lib/payments.js'
 
 const app=express()
 app.disable('x-powered-by')
@@ -20,7 +20,12 @@ app.get('/api/profile',profile)
 app.get('/api/storefront',storefront)
 const writes=rateLimit({windowMs:60000,limit:15})
 app.post('/api/catering-requests',writes,catering)
-app.get('/api/payments/config',(_,res)=>res.json({test:ready()}))
+app.get('/api/payments/config',async(_,res)=>{
+  const bank=await readBankDetails().catch(()=>({ready:false}))
+  res.json({test:ready(),bankReady:bank.ready})
+})
+app.post('/api/orders',writes,createTransferOrder)
+app.post('/api/orders/:reference/proof',writes,submitProof)
 app.post('/api/payments/initialize',writes,initialize)
 app.get('/api/orders/:reference',orderStatus)
 

@@ -57,7 +57,8 @@ admin.get('/dashboard',async(req,res)=>{
   const db=database()
   const {rows:orders}=await db.query(`
     select o.order_number id, c.name buyer,c.phone,o.address,o.notes,o.total amount,o.type='pickup' pickup,
-    o.status,o.payment_status, (now() at time zone 'Africa/Lagos')::date-(o.created_at at time zone 'Africa/Lagos')::date as day,
+    o.status,o.payment_status,o.provider,o.payment_proof_url,o.payment_expires_at,
+    (now() at time zone 'Africa/Lagos')::date-(o.created_at at time zone 'Africa/Lagos')::date as day,
     json_agg(json_build_object('name',coalesce(i.product_name,p.name),'quantity',i.quantity,'options',i.selection)) as lines
     from orders o join customers c on c.id=o.customer_id join order_items i on i.order_id=o.id
     join products p on p.id=i.product_id group by o.id,c.id order by o.created_at desc`)
@@ -79,6 +80,20 @@ admin.post('/orders',async(req,res)=>{
   const {rowCount}=await database().query(`update orders set status=case when $2='out_for_delivery' and type='pickup' then 'ready_for_pickup' else $2 end
     where order_number=$1 and payment_status='paid' and (status=$3 or (status='ready_for_pickup' and $3='out_for_delivery'))`,[id,stages[step],stages[step-1]])
   res.status(rowCount?200:409).json({updated:rowCount})
+})
+admin.post('/orders/confirm-payment',async(req,res)=>{
+  const {id}=req.body||{}
+  if(!valid(id)||!/^CK-[a-f0-9-]{36}$/.test(id))return res.sendStatus(400)
+  const {rowCount}=await database().query(
+    `update orders
+     set payment_status='paid', status='confirmed'
+     where order_number=$1
+       and provider='bank_transfer'
+       and status='received'
+       and payment_status in ('awaiting_payment','proof_uploaded')`,
+    [id]
+  )
+  res.status(rowCount?200:409).json({confirmed:Boolean(rowCount)})
 })
 admin.post('/products',async(req,res)=>{
   const {name,category,price,image,available,id}=req.body
@@ -111,21 +126,25 @@ export async function catering(req,res){
 }
 export default admin
 
-const profileKeys=['public_phone','public_whatsapp','location','opening_hours','service_areas','story','public_email']
-async function readProfile(){
-  const {rows}=await database().query('select key,value from settings where key=any($1::text[])',[profileKeys])
+const publicProfileKeys=['public_phone','public_whatsapp','location','opening_hours','service_areas','story','public_email']
+const bankKeys=['bank_name','account_number','account_name']
+const profileKeys=[...publicProfileKeys,...bankKeys]
+async function readProfile(keys=profileKeys){
+  const {rows}=await database().query('select key,value from settings where key=any($1::text[])',[keys])
   return Object.fromEntries(rows.map(r=>[r.key,r.value]))
 }
-export async function profile(req,res){res.json(await readProfile())}
+export async function profile(req,res){res.json(await readProfile(publicProfileKeys))}
 admin.post('/profile',async(req,res)=>{
   const values=profileKeys.map(k=>{
-    const value=req.body[k]
+    const value=req.body[k]??''
     if(typeof value!=='string')return value
-    return ['public_phone','public_whatsapp'].includes(k)?value.replace(/[ ()-]/g,''):value.trim()
+    if(['public_phone','public_whatsapp','account_number'].includes(k))return value.replace(/[ ()-]/g,'')
+    return value.trim()
   })
   if(values.some(v=>typeof v!=='string'||v.length>600)||
     (values[6]&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values[6]))||
-    values.slice(0,2).some(v=>v&&!/^\+?[0-9]{10,15}$/.test(v)))return res.sendStatus(400)
+    values.slice(0,2).some(v=>v&&!/^\+?[0-9]{10,15}$/.test(v))||
+    (values[8]&&!/^[0-9]{6,20}$/.test(values[8])))return res.sendStatus(400)
   await database().query('update settings s set value=p.v from unnest($1::text[],$2::text[]) as p(k,v) where s.key=p.k',[profileKeys,values])
   res.json({updated:true})
 })

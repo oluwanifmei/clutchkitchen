@@ -1,6 +1,6 @@
 import {startPreview} from './Tracking'
 import {useEffect,useState} from 'react'
-import {Bike,Store,Landmark,ArrowRight,ArrowLeft,ShoppingBag} from 'lucide-react'
+import {Bike,Store,Landmark,CreditCard,ArrowRight,ArrowLeft,ShoppingBag} from 'lucide-react'
 import {api,config} from './store'
 import {line,money,items} from './MenuPage'
 import './checkout.css'
@@ -10,31 +10,52 @@ const fees={'Zone A':800,'Zone B':1500,'Zone C':2200}
 export default function Checkout({cart,total,edit,user}){
   const [delivery,setDelivery]=useState(true)
   const [zone,setZone]=useState('')
+  const [method,setMethod]=useState(()=>config.bankReady?'bank_transfer':config.test?'paystack_test':'demo')
   const [review,setReview]=useState(null)
   const [failed,setFailed]=useState(false)
   useEffect(()=>setReview(null),[cart])
+  useEffect(()=>{
+    if(method==='demo'&&(config.bankReady||config.test))setMethod(config.bankReady?'bank_transfer':'paystack_test')
+    if(method==='bank_transfer'&&!config.bankReady)setMethod(config.test?'paystack_test':'demo')
+    if(method==='paystack_test'&&!config.test)setMethod(config.bankReady?'bank_transfer':'demo')
+  },[config.bankReady,config.test])
   const fee=delivery?fees[zone]:0
   const amount=fee===undefined?'—':money(total+fee)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   async function proceed(event){
     event.preventDefault()
+    setError('')
     const data=Object.fromEntries(new FormData(event.currentTarget))
-    if(config.test){
+    const selections=Object.entries(cart).map(([key,quantity])=>{
+      const [index,choice=0,...extras]=key.split(':')
+      const product=items[index]
+      return {id:product.id,choice:product.choices[choice],quantity,extras}
+    })
+    if(method==='paystack_test'&&config.test){
       if(busy)return
       setBusy(true)
       try{
-        const selections=Object.entries(cart).map(([key,quantity])=>{
-          const [index,choice=0,...extras]=key.split(':')
-          const product=items[index]
-          return {id:product.id,choice:product.choices[choice],quantity,extras}
-        })
         const result=await api('payments/initialize',{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({...data,delivery,zone,items:selections,expected:total+fee})})
         sessionStorage.setItem('ck-checkout:'+result.reference,JSON.stringify(cart))
         location.assign(result.url)
       }catch{
-        setError('Unable to start test checkout. Check availability and prices, then try again.')
+        setError('Unable to start Paystack test checkout. Check availability and prices, then try again.')
+        setBusy(false)
+      }
+      return
+    }
+    if(method==='bank_transfer'&&config.bankReady){
+      if(busy)return
+      setBusy(true)
+      try{
+        const result=await api('orders',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({...data,delivery,zone,items:selections,expected:total+fee})})
+        sessionStorage.removeItem('ck-bag')
+        location.assign('/track?payment='+result.reference)
+      }catch{
+        setError('Unable to place bank transfer order. Check availability, details and prices, then try again.')
         setBusy(false)
       }
       return
@@ -43,6 +64,8 @@ export default function Checkout({cart,total,edit,user}){
     setFailed(false)
     window.scrollTo(0,0)
   }
+  const hasRealPayment=config.bankReady||config.test
+  const headline=method==='paystack_test'?'Paystack test mode · No real charges':method==='bank_transfer'?'Pay by bank transfer · 30-min reservation':'Demo only · Use sample details'
   if(!Object.keys(cart).length)return <main id="top" className="checkout"><section className="empty">
     <ShoppingBag size={48}/><h2>Your bag is <em>empty</em></h2>
     <a href="/menu" className="cta">Explore the menu <ArrowRight/></a>
@@ -51,7 +74,7 @@ export default function Checkout({cart,total,edit,user}){
     <div className="checkout-head"><section>
       <a href="/menu"><ArrowLeft size={17}/> Menu</a>
       <h1>{review?<>Review <em>order</em></>:<>Check<em>out</em></>}</h1>
-      <div>{config.test?'Paystack test mode · No real charges':'Demo only · Use sample details'}</div>
+      <div>{headline}</div>
     </section></div>
     <section className="checkout-grid">
       <form id="details" hidden={!!review} onSubmit={proceed}>
@@ -74,9 +97,21 @@ export default function Checkout({cart,total,edit,user}){
           <div className="fields">
             <label>Full name<input required name="customer" defaultValue={user?.role==="customer"?user.name:""} autoComplete="name" pattern=".*\S.*" placeholder="Your name"/></label>
             <label>Phone number<input required name="phone" type="tel" autoComplete="tel" pattern="(?:0|\+234)\s*[789](?:\s*\d){9}" title="Enter a Nigerian mobile number, e.g. 08012345678" placeholder="0801 234 5678"/></label>
-            <label>Email {config.test?"":"(optional)"}<input required={config.test} type="email" name="email" defaultValue={user?.role==="customer"?user.email:""} autoComplete="email" placeholder="you@example.com"/></label>
+            <label>Email {method==='paystack_test'?"":"(optional)"}<input required={method==='paystack_test'} type="email" name="email" defaultValue={user?.role==="customer"?user.email:""} autoComplete="email" placeholder="you@example.com"/></label>
             <label>Order notes (optional)<input name="notes" placeholder="Any special requests?"/></label>
           </div>
+        </div>
+        <div className="panel">
+          <h3>Payment <em>method</em></h3>
+          <div className="methods">
+            <button type="button" disabled={!config.bankReady} aria-pressed={method==='bank_transfer'} onClick={()=>setMethod('bank_transfer')}><Landmark/> Bank transfer</button>
+            <button type="button" disabled={!config.test} aria-pressed={method==='paystack_test'} onClick={()=>setMethod('paystack_test')}><CreditCard/> Paystack</button>
+          </div>
+          {method==='bank_transfer'&&<p>We’ll show our bank account details and reserve your order for 30 minutes. Transfer the exact total and tap “I have paid”.</p>}
+          {method==='paystack_test'&&<p>Pay securely with card, transfer or USSD via Paystack test checkout (no real money charged).</p>}
+          {!hasRealPayment&&<p>Neither live bank transfer details nor Paystack test keys are configured yet. You can still place a practice demo order below.</p>}
+          {hasRealPayment&&!config.bankReady&&<small>Bank transfer will appear once the owner adds bank details in Admin → Business info.</small>}
+          {hasRealPayment&&!config.test&&<small>Paystack will appear once test credentials are added on the server.</small>}
         </div>
       </form>
       {review&&<div className="panel transfer">
@@ -104,12 +139,10 @@ export default function Checkout({cart,total,edit,user}){
         <div className="bill">Subtotal<b>{money(total)}</b></div>
         <div className="bill">{delivery?'Delivery fee':'Pickup'}<b>{delivery?fee===undefined?'Select zone':money(fee):'Free'}</b></div>
         <div className="bill grand" aria-live="polite">Total<b>{amount}</b></div>
-        {!review&&<><div className="bank"><Landmark size={19}/> {config.test?'Paystack test mode':'Demo checkout · No charge'}</div>
+        {!review&&<><div className="bank">{method==='paystack_test'?<CreditCard size={19}/>:<Landmark size={19}/>} {method==='paystack_test'?'Paystack test mode':method==='bank_transfer'?'Manual bank transfer':'Demo checkout · No charge'}</div>
         {error&&<p role="alert">{error}</p>}
-        <button form="details" disabled={busy||!config.online} type="submit" className="cta">{busy?'Opening…':config.test?'Pay with Paystack (test)':'Review order'} <ArrowRight size={20}/></button></>}
+        <button form="details" disabled={busy||!config.online} type="submit" className="cta">{busy?'Opening…':method==='paystack_test'?'Pay with Paystack (test)':method==='bank_transfer'?'Place order & view bank details':'Review order'} <ArrowRight size={20}/></button></>}
       </aside>
     </section>
   </main>
 }
-
-

@@ -3,7 +3,7 @@ export const api=(path,options={})=>fetch((import.meta.env.VITE_API_URL||'')+'/a
   return r.json()
 })
 export const staticPreview=import.meta.env.VITE_STATIC_PREVIEW==='true'
-export const config={online:false,test:false,profile:{}}
+export const config={online:false,test:false,bankReady:false,profile:{}}
 let last,loading
 const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('ck-catalog'):null
 export function notifyStore(){channel?.postMessage('changed')}
@@ -49,7 +49,7 @@ async function refresh(items,packages,timeout=10000){
   const fingerprint=JSON.stringify(data)
   if(last===fingerprint&&config.online)return false
   last=fingerprint
-  Object.assign(config,{online:true,profile:data.profile,test:data.test})
+  Object.assign(config,{online:true,profile:data.profile,test:Boolean(data.test),bankReady:Boolean(data.bankReady)})
   // Keep original bag slots stable when products are removed or reactivated.
   const original=[2,1,3,4]
   items.forEach(item=>item.available=false)
