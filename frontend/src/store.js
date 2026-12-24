@@ -2,11 +2,13 @@ export const api=(path,options={})=>fetch((import.meta.env.VITE_API_URL||'')+'/a
   if(!r.ok)throw Error(String(r.status))
   return r.json()
 })
+export const staticPreview=import.meta.env.VITE_STATIC_PREVIEW==='true'
 export const config={online:false,test:false,profile:{}}
 let last,loading
 const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('ck-catalog'):null
 export function notifyStore(){channel?.postMessage('changed')}
 export function watchStore(update){
+  if(staticPreview)return ()=>{}
   const refresh=()=>{if(!document.hidden)update()}
   const timer=setInterval(refresh,15000)
   window.addEventListener('focus',refresh)
@@ -25,6 +27,16 @@ export async function loadStore(items,packages,timeout){
   return loading
 }
 async function refresh(items,packages,timeout=10000){
+  if(staticPreview){
+    // GitHub Pages has no backend API; keep built-in sample menu & packages visible for design preview.
+    items.forEach((item,idx)=>{item.id=item.id??idx+1;item.available=true;item.featured=idx<2})
+    config.profile={
+      location:'Sample pickup location (preview mode)',
+      service_areas:'Sample delivery areas (preview mode)',
+      opening_hours:'Mon–Sat · Preview hours'
+    }
+    return false
+  }
   let data
   try{ data=await api('storefront',{cache:'no-store',signal:AbortSignal.timeout(timeout)}) }
   catch{

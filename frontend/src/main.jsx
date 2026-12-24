@@ -2,7 +2,7 @@ import {AccountMenu,useAccount} from './Account'
 import AboutPage from './AboutPage'
 import Home from './Home'
 import {Architecture,PaymentResult} from './Pages'
-import {config,loadStore,watchStore} from './store'
+import {config,loadStore,watchStore,staticPreview} from './store'
 import {packages} from './CateringPage'
 import Admin from './Admin'
 import CateringPage from './CateringPage'
@@ -76,7 +76,7 @@ function App(){
       <AccountMenu user={user} setUser={setUser}/>
       <button onClick={()=>bag.current.showModal()}><ShoppingBag size={19}/> Bag ({count})</button>
     </nav></header>
-    {!config.online&&!architecture&&<div className="sync-note" role="status">Store updates unavailable. Retrying automatically.</div>}
+    {!config.online&&!architecture&&<div className="sync-note" role="status">{staticPreview?'Static design preview on GitHub Pages — live ordering, accounts and database sync require the backend API.':'Store updates unavailable. Retrying automatically.'}</div>}
     {/^\/about\/?$/.test(location.pathname)?<AboutPage/>:architecture?<Architecture/>:isTrack&&payment?<PaymentResult reference={payment}/>: /^\/catering\/?$/.test(location.pathname)?<CateringPage/>:isTrack?<Tracking/>:isCheckout?<Checkout user={user} cart={cart} total={total} edit={()=>bag.current.showModal()}/>:isMenu?<MenuPage add={change} showBag={()=>bag.current.showModal()}/>:<Home controls={controls}/> }
     <footer>
       <div className="foot">
