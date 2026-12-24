@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="560" viewBox="0 0 760 560" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="78" y1="35" x2="683" y2="548" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF1C7"/><stop offset="1" stop-color="#F6C96C"/>
+    </linearGradient>
+    <linearGradient id="bun" x1="267" y1="149" x2="510" y2="305" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8C66E"/><stop offset="1" stop-color="#C86A25"/>
+    </linearGradient>
+    <linearGradient id="patty" x1="184" y1="306" x2="585" y2="399" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#57301F"/><stop offset="1" stop-color="#201F18"/>
+    </linearGradient>
+  </defs>
+  <rect width="760" height="560" rx="38" fill="url(#bg)"/>
+  <circle cx="97" cy="93" r="52" fill="#F9BC09" fill-opacity=".26"/>
+  <circle cx="678" cy="431" r="87" fill="#075653" fill-opacity=".08"/>
+  <ellipse cx="382" cy="438" rx="267" ry="33" fill="#49301C" fill-opacity=".2"/>
+  <path d="M142 395c0-20 19-36 43-36h390c24 0 43 16 43 36v17c0 25-21 46-46 46H188c-25 0-46-21-46-46v-17Z" fill="#F3C77A"/>
+  <path d="m171 363 44-28 41 16 49-27 56 21 55-20 52 21 47-15 58 32-13 31H183l-12-31Z" fill="#24864C"/>
+  <path d="M161 351c13-23 42-18 65-10 15 6 30 4 43-3l47-23c17-8 35-8 51 0l44 22c18 9 39 9 57 0l47-23c21-10 45-6 59 12l18 23c9 12-1 29-16 29H178c-17 0-26-15-17-27Z" fill="url(#patty)"/>
+  <path d="m168 328 57-31 38 14 43-27 48 19 50-28 50 21 42-15 59 33-9 24H178l-10-10Z" fill="#F5BC23"/>
+  <path d="M174 280c18-71 101-121 208-121 106 0 190 49 207 121 4 16-8 31-24 31H198c-17 0-28-15-24-31Z" fill="url(#bun)"/>
+  <path d="M234 251c17-9 29-9 45 0m55-37c16-8 28-8 44 0m56 2c16-8 28-8 43 0m-91 51c15-7 26-7 40 0" stroke="#FFF0C3" stroke-width="10" stroke-linecap="round"/>
+  <path d="M381 272c28-22 70-12 82 20 8 22-4 44-25 50l-57 14-54-16c-22-7-31-31-20-51 16-29 54-35 74-17Z" fill="#FFF5D4"/>
+  <path d="M381 286c14-11 38-7 45 11 5 14-3 27-16 31l-29 8-28-9c-14-4-20-20-13-32 8-15 27-19 41-9Z" fill="#F2A718"/>
+  <text x="54" y="515" fill="#075653" font-family="Arial,sans-serif" font-size="18" font-weight="700" letter-spacing="3">CLUTCH KITCHEN · RISKY BURGER</text>
+</svg>

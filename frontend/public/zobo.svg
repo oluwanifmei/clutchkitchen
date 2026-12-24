@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="560" viewBox="0 0 760 560" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="91" y1="33" x2="675" y2="548" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFE7D8"/><stop offset="1" stop-color="#F8C8A8"/>
+    </linearGradient>
+    <linearGradient id="drink" x1="304" y1="232" x2="492" y2="451" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C12C53"/><stop offset="1" stop-color="#6C173C"/>
+    </linearGradient>
+  </defs>
+  <rect width="760" height="560" rx="38" fill="url(#bg)"/>
+  <circle cx="112" cy="113" r="74" fill="#D94F6C" fill-opacity=".1"/>
+  <circle cx="655" cy="425" r="108" fill="#075653" fill-opacity=".08"/>
+  <path d="M93 461h574" stroke="#6C173C" stroke-opacity=".15" stroke-width="2"/>
+  <ellipse cx="385" cy="449" rx="156" ry="27" fill="#4A1A2C" fill-opacity=".2"/>
+  <path d="M282 164h202l-24 264c-2 23-22 41-45 41h-65c-23 0-43-18-45-41l-23-264Z" fill="#FFF8F4" fill-opacity=".45" stroke="#FFFDF8" stroke-width="8"/>
+  <path d="M295 242h177l-16 183c-2 16-15 28-31 28h-81c-16 0-29-12-31-28l-18-183Z" fill="url(#drink)"/>
+  <path d="M297 245c40 15 98-18 174 0" stroke="#F78393" stroke-width="8" stroke-linecap="round"/>
+  <path d="M338 139h94l-12 37h-70l-12-37Z" fill="#FFFDF8" fill-opacity=".75" stroke="#FFFDF8" stroke-width="5" stroke-linejoin="round"/>
+  <path d="m403 140 43-99" stroke="#075653" stroke-width="12" stroke-linecap="round"/>
+  <path d="M361 289c-16 17-17 37-1 48m69 15c-16 17-17 37-1 48" stroke="#F9A2A8" stroke-opacity=".78" stroke-width="8" stroke-linecap="round"/>
+  <path d="M190 358c17-21 43-25 62-10-1 25-18 45-43 46-8-10-13-23-19-36Z" fill="#286D43"/>
+  <path d="M570 315c17-21 43-25 62-10-1 25-18 45-43 46-8-10-13-23-19-36Z" fill="#286D43"/>
+  <path d="M602 108c0 20-16 36-36 36s-36-16-36-36 16-36 36-36c14 0 27 9 32 21 2 4 3 10 3 15Z" fill="#B8234F"/>
+  <path d="M566 73v70m-35-35h70m-60-25 50 50m0-50-50 50" stroke="#FFE9D9" stroke-width="4" stroke-linecap="round"/>
+  <text x="54" y="515" fill="#6C173C" font-family="Arial,sans-serif" font-size="18" font-weight="700" letter-spacing="3">CLUTCH KITCHEN · CHILLED ZOBO</text>
+</svg>

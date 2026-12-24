@@ -4,11 +4,11 @@ import {ArrowRight,ArrowDownRight,ChevronLeft,ChevronRight,Copy,X,Minus,Plus,Use
 import './catering.css'
 
 export const packages=[
-  ['The lunch break','Office lunches','Chicken shawarma, toasted egg sandwiches and a sweet finish of puff-puff.',10,22],
-  ['The birthday spread','Birthday parties','A mix of chicken and double beef wraps with puff-puff to share.',25,3],
-  ['The big gathering','Large celebrations','Shawarma, toasties and trays of puff-puff with portions tailored to your crowd.',50,33]
+  ['The lunch break','Office lunches','A lunch spread built around Risky Burger and Noodles, with chilled Zobo.',10,'/risky-burger.svg'],
+  ['The birthday spread','Birthday parties','Choose Risky Burger, Shawarma and Noodles, with chilled Zobo for your guests.',25,'/10.jpg'],
+  ['The big gathering','Large celebrations','Build a crowd-sized spread from Risky Burger, Shawarma, Noodles and Zobo.',50,'/indomie.jpg']
 ]
-const photos=[[10,'Chicken shawarma'],[22,'Egg & cheese toast'],[33,'Golden puff-puff'],[3,'Double beef shawarma'],['indomie','Spicy Indomie'],['stir-fry','Stir-fried spaghetti'],[5,'Grilled wraps']]
+const photos=[['/risky-burger.svg','Risky Burger'],['/10.jpg','Shawarma'],['/indomie.jpg','Noodles'],['/zobo.svg','Chilled Zobo']]
 const custom='Build your own'
 function today(){
   return new Date().toLocaleDateString('sv-SE',{timeZone:'Africa/Lagos'})
@@ -24,14 +24,14 @@ function Gallery(){
     <p>Sample photography · Select a dish for a closer look.</p>
     <div className="photo-grid">{photos.map(([id,title],i)=>
       <button key={id} aria-label={title} onClick={()=>{setIndex(i);viewer.current.showModal()}}>
-        <img loading="lazy" src={'/'+id+'.jpg'} alt={title}/><Plus size={18}/>
+        <img loading="lazy" src={id} alt={title}/><Plus size={18}/>
       </button>)}</div>
     <dialog ref={viewer} aria-label="Food gallery" onKeyDown={e=>{
       if(e.key==='ArrowLeft')move(-1)
       if(e.key==='ArrowRight')move(1)
     }}>
       <button className="gallery-close" aria-label="Close gallery" onClick={()=>viewer.current.close()}><X/></button>
-      <img src={'/'+photo+'.jpg'} alt={name}/>
+      <img src={photo} alt={name}/>
       <div><button aria-label="Previous photo" onClick={()=>move(-1)}><ChevronLeft/></button>
         <b aria-live="polite">{name}</b>
         <button aria-label="Next photo" onClick={()=>move(1)}><ChevronRight/></button></div>
@@ -91,7 +91,7 @@ export default function CateringPage(){
       <p>{packages.length?'Choose a starting menu or request a custom spread.':'Tell us what you’d like and we’ll put together a custom menu.'}</p>
       <div className="package-grid">{packages.map(([name,,desc,count,image])=>
         <div key={name} className={choice===name?"package selected":"package"}>
-          <img src={'/'+image+'.jpg'} alt=""/>
+          <img src={image} alt=""/>
           <div><small><Users size={16}/>From {count} guests</small>
           <h3>{name}</h3><p>{desc}</p>
           <a href="#quote" onClick={()=>{choose(name);setGuests(String(count))}}>{choice===name?"Selected":"Choose package"} <ArrowRight size={18}/></a></div>
@@ -124,7 +124,7 @@ export default function CateringPage(){
         <label className="wide">Service needed<select name="Service">
           <option>Discuss with the kitchen</option><option>Pickup</option><option>Delivery to venue</option><option>On-site service enquiry</option>
         </select></label>
-        <label className="wide">Menu preferences and notes (optional)<textarea name="Notes" placeholder="Indomie, stir-fried spaghetti, dietary needs or serving time"/></label>
+        <label className="wide">Menu preferences and notes (optional)<textarea name="Notes" placeholder="Risky Burger, Shawarma, Noodles, Zobo, dietary needs or serving time"/></label>
         <small className="wide">A quote request does not reserve your date.</small>
         <button className="cta wide">Review quote request <ArrowRight size={18}/></button>
       </form>

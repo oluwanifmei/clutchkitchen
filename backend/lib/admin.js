@@ -103,7 +103,8 @@ admin.post('/orders/expire',async(req,res)=>{
 })
 admin.post('/products',async(req,res)=>{
   const {name,category,price,image,available,id}=req.body
-  if(!valid(name)||!valid(category)||!Number.isSafeInteger(price)||price<1||typeof available!=='boolean'||!/^\/(10|22|3|33|5|indomie|stir-fry)\.jpg$/.test(image))return res.sendStatus(400)
+  if(!valid(name)||!valid(category)||!Number.isSafeInteger(price)||price<1||typeof available!=='boolean'||
+    !/^\/(?:(?:10|22|3|33|5|indomie|stir-fry)\.jpg|(?:risky-burger|zobo)\.svg)$/.test(image))return res.sendStatus(400)
   const db=database()
   const {rows:[c]}=await db.query('select id from categories where lower(name)=lower($1) limit 1',[category.trim()])
   const categoryId=c?.id??(await db.query('insert into categories(name) values($1) returning id',[category.trim()])).rows[0].id

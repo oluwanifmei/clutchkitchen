@@ -6,7 +6,7 @@ import {LayoutDashboard, ShoppingBag, Landmark, Utensils, CalendarDays, ChartCol
 import {items,money} from './MenuPage'
 import './admin.css'
 
-const tabs=['Overview','Orders','Payments','Products','Catering','Analytics','Packages','Business info']
+const tabs=['Overview','Orders','Payments','Menu','Catering','Analytics','Packages','Business info']
 const icons=[LayoutDashboard,ShoppingBag,Landmark,Utensils,CalendarDays,ChartColumn,Package,Settings]
 const stage=o=>['Verify payment','Confirmed','Preparing',o.pickup?'Ready for pickup':'Out for delivery','Completed','Cancelled'][o.step]
 const date=offset=>{
@@ -16,6 +16,12 @@ const date=offset=>{
 }
 const sum=list=>list.reduce((n,o)=>n+Number(o.amount),0)
 const paid=o=>o.payment_status==='paid'
+const officialPhotos=[
+  ['/risky-burger.svg','Risky Burger'],
+  ['/10.jpg','Shawarma'],
+  ['/indomie.jpg','Noodles'],
+  ['/zobo.svg','Zobo']
+]
 
 function PasswordSettings({request}){
   const dialog=useRef(null)
@@ -191,7 +197,7 @@ export default function Admin(){
           {page===0&&<button onClick={()=>go(1)}>All orders <ChevronRight size={16}/></button>}
           {(page===1||page===2)&&<button disabled={busy} onClick={runExpiry}><Clock size={16}/> Expire unpaid</button>}
           {page===6&&<button onClick={()=>open('packages',{id:null,available:true,guests:10})}><Plus size={16}/> Add package</button>}
-          {page===3&&<button onClick={()=>open('products',{id:null,available:true,image:'/10.jpg'})}><Plus size={16}/> Add product</button>}
+          {page===3&&<button onClick={()=>open('products',{id:null,available:true,image:'/risky-burger.svg'})}><Plus size={16}/> Add menu item</button>}
         </div>
         {(page===1||page===2)&&expiryNote&&<p className="ad-note" role="status">{expiryNote}</p>}
         {page!==0&&<div className="tools">
@@ -254,13 +260,15 @@ function Editor({type,row:o,save}){
     save(type,{...o,...data})
   }
   return <>
-    <h2>{product?o.name?'Edit product':'Add product':o.id}</h2>
+    <h2>{product?o.name?'Edit menu item':'Add menu item':o.id}</h2>
     <form onSubmit={submit}>
-      {product?<><label>Product name<input name="name" required pattern=".*\S.*" defaultValue={o.name}/></label>
-        <label>Category<input name="category" required pattern=".*\S.*" defaultValue={o.category}/></label>
+      {product?<><label>Menu item<input name="name" required pattern=".*\S.*" defaultValue={o.name}/></label>
+        <label>Category<select name="category" defaultValue={o.category||'Risky Burger'}>
+          {[...new Set(['Risky Burger','Shawarma','Noodles','Zobo',o.category].filter(Boolean))].map(category=><option key={category}>{category}</option>)}
+        </select></label>
         <label>Price (₦)<input name="price" type="number" min="1" required defaultValue={o.price}/></label>
         <label>Description<textarea name="desc" defaultValue={o.desc}/></label>
-        <label>Sample photo<select name="image" defaultValue={o.image}>{[...new Map([...items.filter(Boolean).map(i=>[i.image,i.name]),["/indomie.jpg","Spicy Indomie"],["/stir-fry.jpg","Stir-fried spaghetti"]])].map(([image,name])=><option key={image} value={image}>{name}</option>)}</select></label>
+        <label>Photo<select name="image" defaultValue={o.image}>{officialPhotos.map(([image,name])=><option key={image} value={image}>{name}</option>)}</select></label>
         <label className="check"><input type="checkbox" name="available" defaultChecked={o.available}/> Available</label>
       </>:<>
         <div>{o.buyer} · {o.name}</div><div>{o.date} · {o.venue} · {o.guests} guests · {o.phone}</div><div>{o.request}</div>

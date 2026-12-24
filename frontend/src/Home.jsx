@@ -29,7 +29,7 @@ function Spotlight({available,controls}){
   }
   return <div className="ck-spotlight">
     <div className="hero-plate">
-      <img key={dish?.id??'hero'} src={dish?.image||'/5.jpg'} alt={dish?.name||'Two grilled shawarma wraps on a wooden board'} fetchPriority="high"/>
+      <img key={dish?.id??'hero'} src={dish?.image||'/10.jpg'} alt={dish?.name||'Fresh Clutch Kitchen shawarma'} fetchPriority="high"/>
       {!dish&&<svg className="ck-steam" aria-hidden="true" viewBox="0 0 100 70">
         <path d="M25 65C45 40 4 39 25 15"/>
         <path d="M49 61C72 38 29 27 53 3"/>
@@ -101,11 +101,11 @@ export default function Home({controls}){
     <section className="hero">
       <div className="ck-hero-inner">
         <div className="hero-copy">
-          <div className="eyebrow">Shawarma · Toast · Small chops</div>
+          <div className="eyebrow">Risky Burger · Shawarma · Noodles · Zobo</div>
           <h1>BIG BITES.<br/><span>NO DULLING.<svg className="ck-stroke" viewBox="0 0 350 22" aria-hidden="true">
             <path pathLength="1" d="M4 17 Q126 -2 345 9 Q243 6 185 16"/>
           </svg></span></h1>
-          <p>Grilled shawarma, spicy Indomie, golden toasties and warm puff-puff. Pick up a bite or let us bring it to you.</p>
+          <p>Loaded Risky Burgers, grilled Shawarma, spicy Noodles and chilled Zobo. Pick up a bite or let us bring it to you.</p>
           <div className="hero-links"><a className="cta" href="/menu">Order now <ArrowRight size={19}/></a><a href="/catering">Book catering <ArrowUpRight size={17}/></a></div>
         </div>
         <Spotlight available={available} controls={controls}/>
@@ -130,12 +130,12 @@ export default function Home({controls}){
       </article>)}</div>
       <small>{config.online?'Prices in naira':'Prices may be out of date'} · Photos for illustration</small>
     </section>
-    {available.some(p=>p.category==='Indomie')&&<section className="noodle-feature">
-      <img src="/indomie.jpg" alt="Indomie with a fried egg" loading="lazy"/>
-      <div><div className="eyebrow">Spicy Indomie</div>
+    {available.some(p=>p.category==='Noodles'||p.category==='Indomie')&&<section className="noodle-feature">
+      <img src="/indomie.jpg" alt="Noodles with egg" loading="lazy"/>
+      <div><div className="eyebrow">Spicy Noodles</div>
         <h2>Turn up <em>the heat.</em></h2>
-        <p>Two packs of spicy Indomie with an egg. Pick your heat level and make it yours.</p>
-        <a href="/menu#indomie" className="cta">Explore Indomie <ArrowRight size={18}/></a>
+        <p>Start with 1 pack (₦600) or 2 packs + 1 egg (₦1,500). Veggies, onions &amp; extra spice are free — add chicken, turkey, prawn, beef or plantain.</p>
+        <a href="/menu#noodles" className="cta">Explore Noodles <ArrowRight size={18}/></a>
       </div>
     </section>}
     <div className="ck-process"><section>

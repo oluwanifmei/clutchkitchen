@@ -29,7 +29,7 @@ export async function loadStore(items,packages,timeout){
 async function refresh(items,packages,timeout=10000){
   if(staticPreview){
     // GitHub Pages has no backend API; keep built-in sample menu & packages visible for design preview.
-    items.forEach((item,idx)=>{item.id=item.id??idx+1;item.available=true;item.featured=idx<2})
+    items.forEach((item,idx)=>{if(!item)return;item.id=item.id??idx+1;item.available=true;if(item.featured===undefined)item.featured=[1,5,8].includes(idx)})
     config.profile={
       location:'Sample pickup location (preview mode)',
       service_areas:'Sample delivery areas (preview mode)',
@@ -52,15 +52,22 @@ async function refresh(items,packages,timeout=10000){
   Object.assign(config,{online:true,profile:data.profile,test:Boolean(data.test),bankReady:Boolean(data.bankReady)})
   // Keep original bag slots stable when products are removed or reactivated.
   const original=[2,1,3,4]
-  items.forEach(item=>item.available=false)
+  items.forEach(item=>{if(item)item.available=false})
   for(const p of data.products){
     const slot=original.includes(p.id)?original.indexOf(p.id):p.id-1
+    const optLabel=({
+      'Risky Burger':'Free request (cream / spice)',
+      'Shawarma':'Free request',
+      'Noodles':p.name==='Single Egg'?'Preparation':'Free request (spicy / veggies)',
+      'Zobo':'Serving'
+    })[p.category]||'Selection'
     items[slot]={id:p.id,name:p.name,price:p.price,desc:p.description,image:p.image_url,
       category:p.category,available:true,featured:p.is_featured,choices:['Regular'],extras:{},
-      option:({1:'Heat level',2:'Heat level',3:'Toast level',4:'Finish'})[p.id]||'Selection',...p.options}
+      option:optLabel,...p.options}
   }
   packages.splice(0,packages.length,...data.packages.map(p=>[
-    p.name,'Catering',p.description,p.guests_min||1,({1:22,2:3,3:33})[p.id]||5,p.id
+    p.name,'Catering',p.description,p.guests_min||1,
+    ({1:'/risky-burger.svg',2:'/10.jpg',3:'/indomie.jpg'})[p.id]||'/10.jpg',p.id
   ]))
   return true
 }
