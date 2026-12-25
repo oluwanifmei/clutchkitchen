@@ -1,3 +1,4 @@
+import ImagePicker from './ImagePicker'
 import {useState,useEffect,useRef} from 'react'
 import {Landmark, BadgeCheck, CookingPot, Bike, Store, Check, ShoppingBag, ArrowRight, Copy, Clock} from 'lucide-react'
 import {money,line} from './MenuPage'
@@ -37,6 +38,7 @@ function Countdown({expiresAt,onExpired}){
 }
 
 function TransferInstructions({reference,order,onUpdated}){
+  const [image,setImage]=useState('')
   const [proofUrl,setProofUrl]=useState('')
   const [notice,setNotice]=useState('')
   const [busy,setBusy]=useState(false)
@@ -51,14 +53,17 @@ function TransferInstructions({reference,order,onUpdated}){
     setBusy(true)
     setNotice('')
     try{
-      const updated=await api('orders/'+encodeURIComponent(reference)+'/proof',{
+      const updated=await api('orders/'+encodeURIComponent(reference)+(image?'/proof-upload':'/proof'),{
+        signal:AbortSignal.timeout(45000),
         method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({proof_url:proofUrl.trim()})
+        body:JSON.stringify(image?{image}:{proof_url:proofUrl.trim()})
       })
+      setImage('')
+      setProofUrl('')
       onUpdated?.(updated)
       setNotice('Thanks! The kitchen will verify your transfer and confirm your order.')
-    }catch{
-      setNotice('Could not submit proof. Make sure any link starts with https:// and the order has not expired.')
+    }catch(err){
+      setNotice(err.message==='409'?'This order is no longer accepting proof. Refresh to check its status.':'Could not send your payment notice. Check the file or link and try again.')
     }finally{setBusy(false)}
   }
   return <div className="panel transfer" style={{marginBottom:'1.2rem'}}>
@@ -74,11 +79,13 @@ function TransferInstructions({reference,order,onUpdated}){
       <div className="bill">Account name<b>{bank.account_name}</b></div>
     </>}
     <div className="bill">Transfer reference<span style={{display:'flex',gap:8,alignItems:'center'}}><b>{reference}</b><button type="button" aria-label="Copy reference" onClick={()=>copy(reference,'Reference')}><Copy size={16}/></button></span></div>
-    <form onSubmit={markPaid} className="fields" style={{marginTop:'1rem'}}>
-      <label>Receipt / proof link (optional, https://)
-        <input type="url" value={proofUrl} onChange={e=>setProofUrl(e.target.value)} placeholder="https://... (direct upload coming next step)"/>
-      </label>
-      <button className="cta" disabled={busy}>{busy?'Sending…':uploaded?'Update proof / remind kitchen':'I have paid'}</button>
+    <form onSubmit={markPaid} className="proof-form">
+      <ImagePicker label="Upload payment screenshot" image={image} setImage={setImage} disabled={busy}/>
+      <small>Optional. Crop out your balance and unrelated transactions. The kitchen will verify the transfer.</small>
+      {!image&&<details><summary>Use a receipt link instead</summary>
+        <label>Receipt link<input type="url" value={proofUrl} onChange={e=>setProofUrl(e.target.value)} placeholder="https://…"/></label>
+      </details>}
+      <button className="cta" disabled={busy||image===null}>{busy?'Sending…':image?'Send screenshot':uploaded?'Update proof / remind kitchen':'I have paid'}</button>
     </form>
     {notice&&<p role="status">{notice}</p>}
   </div>

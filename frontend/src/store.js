@@ -61,7 +61,7 @@ async function refresh(items,packages,timeout=10000){
       'Noodles':p.name==='Single Egg'?'Preparation':'Free request (spicy / veggies)',
       'Zobo':'Serving'
     })[p.category]||'Selection'
-    items[slot]={id:p.id,name:p.name,price:p.price,desc:p.description,image:p.image_url,
+    items[slot]={id:p.id,name:p.name,price:p.price,desc:p.description,image:p.image_url?.startsWith('/api/')?(import.meta.env.VITE_API_URL||'')+p.image_url:p.image_url,
       category:p.category,available:true,featured:p.is_featured,choices:['Regular'],extras:{},
       option:optLabel,...p.options}
   }

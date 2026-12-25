@@ -2,7 +2,7 @@ import {createHmac,timingSafeEqual,randomUUID} from 'node:crypto'
 import {database} from './db.js'
 import {expireUnpaidOrders} from './expiry.js'
 import {notifyOwner,newOrderMessage,proofUploadedMessage,paymentConfirmedCustomerMessage,sendEmail} from './notify.js'
-import {uploadToCloudinary,uploadsReady} from './uploads.js'
+import {validateImageDataUrl} from './uploads.js'
 
 const env=process.env
 export const DELIVERY_FEES=new Map([['Zone A',800],['Zone B',1500],['Zone C',2200]])
@@ -123,50 +123,38 @@ export async function submitProof(req,res){
   if(!rows.length)return res.status(409).json({error:'Order cannot accept payment proof right now.'})
   notifyOwner(
     `Payment proof submitted for ${ref} — Clutch Kitchen`,
-    proofUploadedMessage({reference:ref,proofUrl:rows[0].payment_proof_url})
+    proofUploadedMessage({reference:ref})
   ).catch(()=>{})
-  res.json(rows[0])
+  res.json({payment_status:rows[0].payment_status})
 }
 
 export async function uploadProofImage(req,res){
-  if(!env.DATABASE_URL||!uploadsReady())return res.status(503).json({error:'Direct screenshot upload is not configured yet.'})
+  if(!env.DATABASE_URL)return res.sendStatus(503)
   const ref=req.params.reference
   if(!validRef(ref))return res.sendStatus(400)
-  // Verify order eligibility BEFORE uploading so fake/expired refs cannot consume storage.
-  const {rows:eligible}=await database().query(
-    `select id from orders
-     where order_number=$1
-       and provider='bank_transfer'
-       and status='received'
-       and payment_status in ('awaiting_payment','proof_uploaded')
-       and (payment_expires_at is null or payment_expires_at > now())`,
-    [ref]
-  )
-  if(!eligible.length)return res.status(409).json({error:'Order cannot accept a payment screenshot right now.'})
-  let uploaded
-  try{
-    uploaded=await uploadToCloudinary({dataUrl:req.body?.image,folder:'clutch-kitchen/proofs'})
-  }catch(err){
-    return res.status(err.status||502).json({error:err.message||'Upload failed.'})
-  }
+  const image=validateImageDataUrl(req.body?.image)
+  if(!image.ok)return res.status(400).json({error:image.error})
+  // Only a pending transfer can write a proof. Replace the previous image atomically.
   const {rows}=await database().query(
-    `update orders
-     set payment_status='proof_uploaded',
-         payment_proof_url=$2
-     where order_number=$1
-       and provider='bank_transfer'
-       and status='received'
-       and payment_status in ('awaiting_payment','proof_uploaded')
-       and (payment_expires_at is null or payment_expires_at > now())
-     returning payment_status,payment_proof_url`,
-    [ref,uploaded.url]
+    `with accepted as (
+       update orders set payment_status='proof_uploaded', payment_proof_url=$2
+       where order_number=$1 and provider='bank_transfer' and status='received'
+         and payment_status in ('awaiting_payment','proof_uploaded')
+         and (payment_expires_at is null or payment_expires_at > now())
+       returning id
+     )
+     insert into kitchen_images(order_id,mime,content)
+     select id,$3,$4 from accepted
+     on conflict(order_id) do update set mime=excluded.mime,content=excluded.content,created_at=now()
+     returning 'proof_uploaded' as payment_status`,
+    [ref,'/api/admin/proofs/'+ref,image.mime,image.buffer]
   )
   if(!rows.length)return res.status(409).json({error:'Order expired while uploading. Please contact the kitchen.'})
   notifyOwner(
     `Payment screenshot uploaded for ${ref} — Clutch Kitchen`,
-    proofUploadedMessage({reference:ref,proofUrl:rows[0].payment_proof_url})
+    proofUploadedMessage({reference:ref})
   ).catch(()=>{})
-  res.json(rows[0])
+  res.json({payment_status:rows[0].payment_status})
 }
 
 export async function initialize(req,res){
@@ -221,7 +209,7 @@ export async function orderStatus(req,res){
   if(!validRef(req.params.reference))return res.sendStatus(400)
   await expireUnpaidOrders().catch(()=>{})
   const {rows}=await database().query(
-    "select status,payment_status,total,type,provider,payment_expires_at,payment_proof_url from orders where order_number=$1 and provider in ('paystack_test','bank_transfer')",
+    "select status,payment_status,total,type,provider,payment_expires_at from orders where order_number=$1 and provider in ('paystack_test','bank_transfer')",
     [req.params.reference]
   )
   if(!rows.length)return res.sendStatus(404)

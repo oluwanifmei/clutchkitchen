@@ -5,7 +5,7 @@ import './account.css'
 
 const changes=typeof BroadcastChannel==='function'?new BroadcastChannel('ck-account'):null
 export function accountRequest(path,data){
-  return api(path,{credentials:'include',method:data?'POST':'GET',
+  return api(path,{credentials:'include',signal:AbortSignal.timeout(path==='admin/upload'?45000:10000),method:data?'POST':'GET',
     headers:data?{'Content-Type':'application/json','X-Clutch':'storefront'}:{},
     body:data?JSON.stringify(data):undefined})
 }

@@ -10,7 +10,7 @@ import health from './api/health.js'
 import {initialize,webhook,ready,orderStatus,createTransferOrder,submitProof,uploadProofImage,readBankDetails} from './lib/payments.js'
 import {startExpiryScheduler} from './lib/expiry.js'
 import {listApprovedReviews,submitFeedback} from './lib/feedback.js'
-import {uploadsReady} from './lib/uploads.js'
+import {menuImage} from './lib/images.js'
 
 const app=express()
 const writes=rateLimit({windowMs:60000,limit:15})
@@ -25,7 +25,8 @@ app.use('/api/account',accounts)
 app.use('/api/admin',admin)
 app.get('/api/profile',profile)
 app.get('/api/storefront',storefront)
-app.get('/api/uploads/config',(_,res)=>res.json({ready:uploadsReady()}))
+app.get('/api/uploads/config',(_,res)=>res.json({ready:Boolean(process.env.DATABASE_URL)}))
+app.get('/api/menu-images/:id',menuImage)
 app.post('/api/catering-requests',writes,catering)
 app.get('/api/reviews',listApprovedReviews)
 app.post('/api/feedback',writes,submitFeedback)

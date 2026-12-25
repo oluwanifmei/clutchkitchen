@@ -1,3 +1,4 @@
+import ImagePicker,{imageSrc} from './ImagePicker'
 import {PreviewInbox,usePreviews} from './PreviewOrders'
 import {AccountForm,accountRequest,signOut,useAccount} from './Account'
 import {notifyStore} from './store'
@@ -126,6 +127,10 @@ export default function Admin(){
     if(busy)return
     setBusy(true)
     try{
+      if(type==='products'&&row.upload){
+        const {url}=await accountRequest('admin/upload',{image:row.upload})
+        row={...row,image:url,upload:undefined}
+      }
       await request(type,row)
       if(['products','packages','profile'].includes(type))notifyStore()
       setDB(await request('dashboard'))
@@ -134,7 +139,7 @@ export default function Admin(){
       setError('')
     }catch(e){
       if(e.message==='401')location.reload()
-      setError(type==='packages'&&e.message==='409'?'That package name is already in use.':'Could not save. Reopen this record and check the values.')
+      setError(type==='products'&&row.upload?'Photo upload failed. Try a smaller JPG, PNG or WebP image.':type==='packages'&&e.message==='409'?'That package name is already in use.':'Could not save. Reopen this record and check the values.')
     }finally{setBusy(false)}
   }
   async function runExpiry(){
@@ -185,7 +190,7 @@ export default function Admin(){
           </div>
           <div className="box"><h2>Top dishes</h2><div className="ad-note">Units on verified orders · {period===1?'Today':period+' days'}</div>
             {!ranked.length&&<p className="ad-empty">Dishes appear here after a verified payment in this period.</p>}
-            {ranked.slice(0,page===0?4:ranked.length).map(([name,n])=><div key={name} className="rank"><img src={products.find(i=>i.name===name)?.image||'/5.jpg'} alt=""/>{name}<b>{n}</b></div>)}
+            {ranked.slice(0,page===0?4:ranked.length).map(([name,n])=><div key={name} className="rank"><img src={imageSrc(products.find(i=>i.name===name)?.image)||'/5.jpg'} alt=""/>{name}<b>{n}</b></div>)}
           </div>
         </div>
       </>}
@@ -213,7 +218,7 @@ export default function Admin(){
             {[...new Set(['All',...(page===1?['Active']:[]),filter,...list.map(label)])].map(v=><option key={v}>{v}</option>)}</select>
         </div>}
         {visible.map(o=><button key={o.id} className="record" onClick={()=>open(group,o)}>
-          {group==='products'?<img src={o.image} alt=""/>:group==='feedback'?<b>{'★'.repeat(o.rating)}</b>:<b>{o.id}</b>}
+          {group==='products'?<img src={imageSrc(o.image)} alt=""/>:group==='feedback'?<b>{'★'.repeat(o.rating)}</b>:<b>{o.id}</b>}
           <div>{o.buyer||o.name}<small>{group==='feedback'?`${o.topic} · ${(o.message||'').slice(0,70)}${(o.message||'').length>70?'…':''}`:o.dish?date(-o.day)+' · '+(o.pickup?'Pickup':'Delivery'):o.category||o.description||o.name}</small></div>
           <em className={['Pending','Verify payment','New'].includes(label(o))?'amber':''}>{label(o)}</em>
           <b>{group==='feedback'?o.rating+'/5':['catering','packages'].includes(group)?o.guests+' guests':money(Number(o.price??o.amount))}</b><ChevronRight size={16}/>
@@ -223,12 +228,14 @@ export default function Admin(){
     </main>
     <dialog ref={dialog} onClose={()=>{setCurrent(null);setError('')}} aria-label="Manage record">
       <button className="float-right" aria-label="Close" onClick={()=>dialog.current.close()}><X/></button>
-      {error&&<div role="alert">{error}</div>}{current&&<Editor key={row.id} type={current.type} row={row} save={save}/>}
+      {error&&<div role="alert">{error}</div>}{current&&<Editor key={row.id} type={current.type} row={row} save={save} busy={busy}/>}
     </dialog>
   </div>
 }
 
-function Editor({type,row:o,save}){
+function Editor({type,row:o,save,busy}){
+  const [upload,setUpload]=useState('')
+  const [photo,setPhoto]=useState(o.image||'')
 
   const [status,setStatus]=useState(o.status)
   if(type==='orders')return <>
@@ -236,7 +243,10 @@ function Editor({type,row:o,save}){
     <p>{o.buyer} · {o.pickup?'Pickup':'Delivery'} · {o.provider==='bank_transfer'?'Bank transfer':'Paystack test'} · {stage(o)}</p>
     <div>{o.dish} · {o.phone}<br/>{o.address} {o.notes}</div>
     <p>{money(o.amount)} {o.pickup?'':'including delivery'}</p>
-    {o.payment_proof_url&&<p>Payment proof: <a href={o.payment_proof_url} target="_blank" rel="noreferrer">Open screenshot/link ↗</a></p>}
+    {o.payment_proof_url?.startsWith('/api/admin/proofs/')?
+      <a className="proof-link" href={imageSrc(o.payment_proof_url)} target="_blank" rel="noreferrer">
+        <img className="proof-photo" src={imageSrc(o.payment_proof_url)} crossOrigin="use-credentials" alt="Transfer receipt"/>Open full receipt ↗
+      </a>:o.payment_proof_url?.startsWith('https://')&&<a className="proof-link" href={o.payment_proof_url} target="_blank" rel="noreferrer">Open receipt link ↗</a>}
     {o.payment_status==='expired'?<p><b>Expired:</b> Unpaid reservation passed the 30-minute window and was automatically cancelled.</p>:!paid(o)&&o.step===0?(o.provider==='bank_transfer'?<>
       <p>Payment status: <b>{o.payment_status.replaceAll('_',' ')}</b>.{o.payment_expires_at&&o.payment_status==='awaiting_payment'&&<> Expires {new Date(o.payment_expires_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}.</>} Verify the transfer landed in your bank app before confirming.</p>
       <button onClick={()=>save('orders/confirm-payment',{id:o.id})}>Confirm payment</button>
@@ -281,7 +291,7 @@ function Editor({type,row:o,save}){
   function submit(e){
     e.preventDefault()
     const data=Object.fromEntries(new FormData(e.currentTarget))
-    if(product){data.price=Number(data.price);data.available=!!data.available}
+    if(product){data.upload=upload||undefined;data.image=photo;data.price=Number(data.price);data.available=!!data.available}
     save(type,{...o,...data})
   }
   return <>
@@ -293,7 +303,11 @@ function Editor({type,row:o,save}){
         </select></label>
         <label>Price (₦)<input name="price" type="number" min="1" required defaultValue={o.price}/></label>
         <label>Description<textarea name="desc" defaultValue={o.desc}/></label>
-        <label>Photo<select name="image" defaultValue={o.image}>{officialPhotos.map(([image,name])=><option key={image} value={image}>{name}</option>)}</select></label>
+        <ImagePicker label="Upload food photo" image={upload} setImage={setUpload} existing={photo} disabled={busy}/>
+        <label>Menu photo<select name="image" disabled={!!upload||busy} value={photo} onChange={e=>setPhoto(e.target.value)}>
+          {!officialPhotos.some(([image])=>image===o.image)&&<option value={o.image}>Current upload</option>}
+          {officialPhotos.map(([image,name])=><option key={image} value={image}>{name}</option>)}
+        </select></label>
         <label className="check"><input type="checkbox" name="available" defaultChecked={o.available}/> Available</label>
       </>:<>
         <div>{o.buyer} · {o.name}</div><div>{o.date} · {o.venue} · {o.guests} guests · {o.phone}</div><div>{o.request}</div>
@@ -303,7 +317,7 @@ function Editor({type,row:o,save}){
         <label>Kitchen notes<textarea name="notes" defaultValue={o.notes||''}/></label>
         <small>Saving updates this request. No message is sent.</small>
       </>}
-      <button>Save changes</button>
+      <button disabled={busy||upload===null}>{busy?(upload?'Uploading and saving…':'Saving…'):'Save changes'}</button>
     </form>
   </>
 }

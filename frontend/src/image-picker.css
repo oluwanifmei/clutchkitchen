@@ -1,0 +1,12 @@
+.image-picker{display:grid;gap:10px;padding:15px;border:1px dashed #6d9990;border-radius:16px;background:#f2f7f1;min-width:0}
+.image-picker>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.image-picker img,.admin .proof-photo{display:block;width:100%;max-height:240px;object-fit:contain;border-radius:12px;background:white}
+.image-picker input[hidden]{display:none}
+.image-picker button{display:flex;align-items:center;gap:6px;min-height:44px;padding:9px 14px;background:#005959;color:white;border:0;font-size:14px}
+.image-picker button:hover{background:#f9bc09;color:#003f40}
+.image-picker [role=alert]{color:#91391f}
+.tracking .proof-form{display:grid;gap:14px;margin-top:16px;min-width:0}
+.tracking .proof-form label{font-size:14px}
+.admin .proof-photo{margin:12px 0;max-height:48vh}
+.admin .proof-link{display:block;text-decoration:underline}
+.admin dialog form:has(.image-picker){grid-template-columns:minmax(0,1fr)}
