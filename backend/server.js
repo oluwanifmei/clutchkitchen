@@ -7,20 +7,25 @@ import cors from 'cors'
 import {createServer} from 'node:http'
 import products from './api/products.js'
 import health from './api/health.js'
-import {initialize,webhook,ready,orderStatus,createTransferOrder,submitProof,readBankDetails} from './lib/payments.js'
+import {initialize,webhook,ready,orderStatus,createTransferOrder,submitProof,uploadProofImage,readBankDetails} from './lib/payments.js'
 import {startExpiryScheduler} from './lib/expiry.js'
 import {listApprovedReviews,submitFeedback} from './lib/feedback.js'
+import {uploadsReady} from './lib/uploads.js'
 
 const app=express()
+const writes=rateLimit({windowMs:60000,limit:15})
+const largeJson=express.json({limit:'6mb'})
 app.disable('x-powered-by')
 app.use(cors({origin:process.env.FRONTEND_URL||'http://127.0.0.1:5173',credentials:true}))
 app.post('/api/payments/webhook',express.raw({type:'application/json'}),webhook)
+app.post('/api/orders/:reference/proof-upload',writes,largeJson,uploadProofImage)
+app.use('/api/admin/upload',largeJson)
 app.use(express.json({limit:'24kb'}))
 app.use('/api/account',accounts)
 app.use('/api/admin',admin)
 app.get('/api/profile',profile)
 app.get('/api/storefront',storefront)
-const writes=rateLimit({windowMs:60000,limit:15})
+app.get('/api/uploads/config',(_,res)=>res.json({ready:uploadsReady()}))
 app.post('/api/catering-requests',writes,catering)
 app.get('/api/reviews',listApprovedReviews)
 app.post('/api/feedback',writes,submitFeedback)

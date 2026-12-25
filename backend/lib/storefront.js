@@ -1,5 +1,6 @@
 import {database} from './db.js'
 import {ready,readBankDetails} from './payments.js'
+import {uploadsReady} from './uploads.js'
 
 // One database snapshot keeps names, prices, package visibility and contact details consistent.
 export async function storefront(req,res){
@@ -20,5 +21,5 @@ export async function storefront(req,res){
     database().query(`select id,customer_name,rating,topic,message,owner_reply,created_at
       from feedback where is_approved=true order by created_at desc limit 6`).catch(()=>({rows:[]}))
   ])
-  res.set('Cache-Control','no-store').json({...snapshot,reviews:reviewsRes.rows||[],test:ready(),bankReady:bank.ready})
+  res.set('Cache-Control','no-store').json({...snapshot,reviews:reviewsRes.rows||[],test:ready(),bankReady:bank.ready,uploadsReady:uploadsReady()})
 }

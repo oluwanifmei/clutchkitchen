@@ -2,6 +2,7 @@ import {createHmac,timingSafeEqual,randomUUID} from 'node:crypto'
 import {database} from './db.js'
 import {expireUnpaidOrders} from './expiry.js'
 import {notifyOwner,newOrderMessage,proofUploadedMessage,paymentConfirmedCustomerMessage,sendEmail} from './notify.js'
+import {uploadToCloudinary,uploadsReady} from './uploads.js'
 
 const env=process.env
 export const DELIVERY_FEES=new Map([['Zone A',800],['Zone B',1500],['Zone C',2200]])
@@ -122,6 +123,47 @@ export async function submitProof(req,res){
   if(!rows.length)return res.status(409).json({error:'Order cannot accept payment proof right now.'})
   notifyOwner(
     `Payment proof submitted for ${ref} — Clutch Kitchen`,
+    proofUploadedMessage({reference:ref,proofUrl:rows[0].payment_proof_url})
+  ).catch(()=>{})
+  res.json(rows[0])
+}
+
+export async function uploadProofImage(req,res){
+  if(!env.DATABASE_URL||!uploadsReady())return res.status(503).json({error:'Direct screenshot upload is not configured yet.'})
+  const ref=req.params.reference
+  if(!validRef(ref))return res.sendStatus(400)
+  // Verify order eligibility BEFORE uploading so fake/expired refs cannot consume storage.
+  const {rows:eligible}=await database().query(
+    `select id from orders
+     where order_number=$1
+       and provider='bank_transfer'
+       and status='received'
+       and payment_status in ('awaiting_payment','proof_uploaded')
+       and (payment_expires_at is null or payment_expires_at > now())`,
+    [ref]
+  )
+  if(!eligible.length)return res.status(409).json({error:'Order cannot accept a payment screenshot right now.'})
+  let uploaded
+  try{
+    uploaded=await uploadToCloudinary({dataUrl:req.body?.image,folder:'clutch-kitchen/proofs'})
+  }catch(err){
+    return res.status(err.status||502).json({error:err.message||'Upload failed.'})
+  }
+  const {rows}=await database().query(
+    `update orders
+     set payment_status='proof_uploaded',
+         payment_proof_url=$2
+     where order_number=$1
+       and provider='bank_transfer'
+       and status='received'
+       and payment_status in ('awaiting_payment','proof_uploaded')
+       and (payment_expires_at is null or payment_expires_at > now())
+     returning payment_status,payment_proof_url`,
+    [ref,uploaded.url]
+  )
+  if(!rows.length)return res.status(409).json({error:'Order expired while uploading. Please contact the kitchen.'})
+  notifyOwner(
+    `Payment screenshot uploaded for ${ref} — Clutch Kitchen`,
     proofUploadedMessage({reference:ref,proofUrl:rows[0].payment_proof_url})
   ).catch(()=>{})
   res.json(rows[0])

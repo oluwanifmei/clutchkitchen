@@ -102,6 +102,7 @@ export default function Admin(){
   const [current,setCurrent]=useState(null)
   const dialog=useRef(null)
   const [period,setPeriod]=useState(7)
+  const [expiryNote,setExpiryNote]=useState('')
   if(user===undefined)return <main className="boot">Checking account…</main>
   if(!user)return <main className="admin-login"><div className="account-panel">
     <AccountForm onLogin={setUser}/><a href="/">← Return to storefront</a>
@@ -136,7 +137,6 @@ export default function Admin(){
       setError(type==='packages'&&e.message==='409'?'That package name is already in use.':'Could not save. Reopen this record and check the values.')
     }finally{setBusy(false)}
   }
-  const [expiryNote,setExpiryNote]=useState('')
   async function runExpiry(){
     if(busy)return
     setBusy(true)

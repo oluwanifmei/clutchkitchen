@@ -6,6 +6,7 @@ import jwt from 'jsonwebtoken'
 import {database} from './db.js'
 import {expireUnpaidOrders} from './expiry.js'
 import {notifyOwner,newCateringMessage,paymentConfirmedCustomerMessage,sendEmail} from './notify.js'
+import {uploadToCloudinary,isAllowedUploadedImageUrl,uploadsReady} from './uploads.js'
 
 const status=['New','Quoted','Accepted','Deposit paid','Completed','Declined']
 const values=['new','quote_sent','accepted','deposit_paid','completed','declined']
@@ -77,7 +78,7 @@ admin.get('/dashboard',async(req,res)=>{
   const {rows:packages}=await db.query('select id,name,description,guests_min guests,is_active available from catering_packages order by id')
   const feedback=await db.query(`select id,customer_name buyer,order_reference,rating,topic,message,is_approved approved,owner_reply reply,created_at::text created
     from feedback order by created_at desc limit 100`).then(r=>r.rows).catch(()=>[])
-  res.json({orders,products,catering,packages,feedback,profile:await readProfile()})
+  res.json({orders,products,catering,packages,feedback,profile:await readProfile(),uploadsReady:uploadsReady()})
 })
 admin.post('/orders',async(req,res)=>{
   const {id,step}=req.body
@@ -124,10 +125,19 @@ admin.post('/orders/expire',async(req,res)=>{
   const result=await expireUnpaidOrders()
   res.json(result)
 })
+admin.post('/upload',async(req,res)=>{
+  try{
+    const result=await uploadToCloudinary({dataUrl:req.body?.image,folder:'clutch-kitchen/menu'})
+    res.status(201).json(result)
+  }catch(err){
+    res.status(err.status||502).json({error:err.message||'Upload failed.'})
+  }
+})
 admin.post('/products',async(req,res)=>{
   const {name,category,price,image,available,id}=req.body
+  const validLocalImage=/^\/(?:(?:10|22|3|33|5|indomie|stir-fry|risky-burger|noodles|zobo)\.jpg|(?:risky-burger|zobo)\.svg)$/.test(image)
   if(!valid(name)||!valid(category)||!Number.isSafeInteger(price)||price<1||typeof available!=='boolean'||
-    !/^\/(?:(?:10|22|3|33|5|indomie|stir-fry|risky-burger|noodles|zobo)\.jpg|(?:risky-burger|zobo)\.svg)$/.test(image))return res.sendStatus(400)
+    (!validLocalImage&&!isAllowedUploadedImageUrl(image)))return res.sendStatus(400)
   const db=database()
   const {rows:[c]}=await db.query('select id from categories where lower(name)=lower($1) limit 1',[category.trim()])
   const categoryId=c?.id??(await db.query('insert into categories(name) values($1) returning id',[category.trim()])).rows[0].id
