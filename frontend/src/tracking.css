@@ -66,3 +66,8 @@
 @keyframes track-pop{from{opacity:0;transform:scale(.6) rotate(-18deg)}}
 @keyframes track-ring{to{box-shadow:0 0 0 12px #f9bc0900}}
 @keyframes track-link{from{transform:scaleY(0)}}
+
+.order-lines{margin-bottom:1.2rem}
+.order-lines small{display:block}
+.tracking .bill>span,.tracking .bill>b{min-width:0;overflow-wrap:anywhere}
+.tracking .bill span b{min-width:0;overflow-wrap:anywhere}

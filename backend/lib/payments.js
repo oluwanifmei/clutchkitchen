@@ -29,7 +29,7 @@ export async function readBankDetails(client=database()){
   const {rows}=await client.query("select key,value from settings where key in ('bank_name','account_number','account_name')")
   const map=Object.fromEntries(rows.map(r=>[r.key,(r.value||'').trim()]))
   const bank={bank_name:map.bank_name||'',account_number:map.account_number||'',account_name:map.account_name||''}
-  return {...bank,ready:Boolean(bank.bank_name&&bank.account_number&&bank.account_name)}
+  return {...bank,ready:Boolean(bank.bank_name&&/^\d{10}$/.test(bank.account_number)&&bank.account_name)}
 }
 
 export function priceItem(product,item){
@@ -209,7 +209,11 @@ export async function orderStatus(req,res){
   if(!validRef(req.params.reference))return res.sendStatus(400)
   await expireUnpaidOrders().catch(()=>{})
   const {rows}=await database().query(
-    "select status,payment_status,total,type,provider,payment_expires_at from orders where order_number=$1 and provider in ('paystack_test','bank_transfer')",
+    `select status,payment_status,total,type,provider,payment_expires_at,delivery_fee,
+      (select json_agg(json_build_object('name',coalesce(i.product_name,p.name),
+        'count',i.quantity,'price',i.unit_price,'options',i.selection) order by i.id)
+       from order_items i left join products p on p.id=i.product_id where i.order_id=o.id) as lines
+     from orders o where order_number=$1 and provider in ('paystack_test','bank_transfer')`,
     [req.params.reference]
   )
   if(!rows.length)return res.sendStatus(404)

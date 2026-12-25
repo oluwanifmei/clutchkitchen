@@ -71,7 +71,8 @@ function TransferInstructions({reference,order,onUpdated}){
     <h3>{uploaded?'Transfer marked as sent':'Complete your bank transfer'}</h3>
     {!uploaded&&order.payment_expires_at&&<p><Countdown expiresAt={order.payment_expires_at} onExpired={()=>onUpdated?.({payment_status:'expired',status:'cancelled'})}/></p>}
     {uploaded&&<p><b>Payment notice received.</b> This order will stay open while the owner verifies your transfer.</p>}
-    <p>Transfer the exact amount below and use your order reference as the narration/description.</p>
+    {uploaded?<p>Please don’t pay again. Keep your reference while we check the deposit.</p>:!bank?<p role="alert">Bank details unavailable. Please contact the kitchen before paying.</p>:<>
+    <p>Check the account name in your bank app. Transfer the exact amount and use your order reference as the description.</p>
     <div className="bill">Amount to transfer<b>{money(Number(order.total))}</b></div>
     {bank&&<>
       <div className="bill">Bank<b>{bank.bank_name}</b></div>
@@ -79,6 +80,7 @@ function TransferInstructions({reference,order,onUpdated}){
       <div className="bill">Account name<b>{bank.account_name}</b></div>
     </>}
     <div className="bill">Transfer reference<span style={{display:'flex',gap:8,alignItems:'center'}}><b>{reference}</b><button type="button" aria-label="Copy reference" onClick={()=>copy(reference,'Reference')}><Copy size={16}/></button></span></div>
+    </>}
     <form onSubmit={markPaid} className="proof-form">
       <ImagePicker label="Upload payment screenshot" image={image} setImage={setImage} disabled={busy}/>
       <small>Optional. Crop out your balance and unrelated transactions. The kitchen will verify the transfer.</small>
@@ -138,6 +140,15 @@ function Status({order,test=false,onUpdated}){
   }
   return <section className="checkout-grid">
     <div>
+      {order.lines?.length>0&&<section className="panel order-lines">
+        <h3>Your order</h3>
+        {order.lines.map(({name,count,price,options},i)=><div className="bill" key={i}>
+          <span>{count} × {name}<small>{[options?.choice,...(options?.extras||[])].filter(Boolean).join(' · ')}</small></span>
+          <b>{money(count*price)}</b>
+        </div>)}
+        <div className="bill">{delivery?'Delivery fee':'Pickup'}<b>{delivery?money(Number(order.delivery_fee)):'Free'}</b></div>
+        <div className="bill grand">Total<b>{money(Number(order.total))}</b></div>
+      </section>}
       {awaitingTransfer&&<TransferInstructions reference={reference} order={order} onUpdated={onUpdated}/>}
       <div className="panel timeline">
         <div className="now" role="status">

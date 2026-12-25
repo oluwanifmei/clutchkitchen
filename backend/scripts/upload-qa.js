@@ -17,7 +17,10 @@ await client.query('create temporary table account_sessions (like public.account
 await client.query('insert into pg_temp.admins values(1,$1,$2,0)',[owner.email,await bcrypt.hash(owner.password,12)])
 // Run the real Express handlers on one connection. No test writes are committed.
 let pending=Promise.resolve()
+const nested={begin:'savepoint checkout',commit:'release savepoint checkout',rollback:'rollback to savepoint checkout'}
+pool.connect=async()=>({query:pool.query,release(){}})
 pool.query=(...args)=>{
+  args[0]=nested[args[0]]||args[0]
   const run=pending.then(()=>client.query(...args))
   pending=run.catch(e=>console.log(e.message))
   return run
@@ -48,13 +51,12 @@ async function page(width,path){
 }
 
 try{
- const ref='CK-'+crypto.randomUUID()
- await client.query(`with buyer as (insert into customers(name,phone) values('Upload QA','08000000000') returning id),
- purchase as (insert into orders(order_number,customer_id,type,total,status,payment_status,provider,payment_expires_at)
- select $1,id,'pickup',1500,'received','awaiting_payment','bank_transfer',now()+interval '30 minutes' from buyer returning id)
- insert into order_items(order_id,product_id,quantity,unit_price,product_name)
- select purchase.id,p.id,1,1500,p.name from purchase cross join products p where p.is_available limit 1`,[ref])
- const a=await page(1440,'/admin')
+ const {readBankDetails}=await import('../lib/payments.js')
+ const bank=await readBankDetails()
+ assert(bank.ready,'Configure bank details before testing')
+ for(const width of [390,1440]){
+ console.log('Testing',width)
+ const a=await page(width,'/admin')
  await fill(a,owner)
  await btn(a,'Sign in').click()
  const tab=name=>a.locator('.tabs button').filter({hasText:name}).click()
@@ -65,10 +67,38 @@ try{
  await btn(a,'Save changes').click()
  await a.waitForSelector('dialog[open]',{state:'hidden'})
  await a.waitForSelector('.record img[src^="/api/menu-images/"]')
- const p=await page(390,'/menu')
+ const p=await page(width,'/')
+ for(const path of ['/','/about','/catering','/menu']){
+   if(path!=='/')await p.goto(base+path)
+   await p.waitForSelector('main')
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path+' exceeds viewport')
+ }
  await p.locator('.dishes img[src^="/api/menu-images/"]').first().evaluate(img=>{img.loading='eager';return img.decode()})
  console.log('Saved photo decoded in storefront')
- await p.goto(base+'/track?payment='+ref)
+ await p.locator('.dishes article button').first().click()
+ await btn(p,'Increase quantity').click()
+ await p.locator('dialog .confirm').click()
+ await p.locator('.bag-cta').click()
+ await btn(p,'Bank transfer').click()
+ if(width===390)await btn(p,'Pickup').click()
+ else{
+   await p.locator('select').selectOption({index:2})
+   await fill(p,{address:'Test address'})
+ }
+ await fill(p,{customer:'Order QA',phone:'08012345678'})
+ await btn(p,'Place order & view bank details').click()
+ await p.getByText(bank.account_number,{exact:true}).waitFor()
+ for(const value of [bank.bank_name,bank.account_name])await p.getByText(value,{exact:true}).first().waitFor()
+ const ref=new URL(p.url()).searchParams.get('payment')
+ assert.match(await p.locator('.order-lines').innerText(),/2 ×/)
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'tracking exceeds viewport')
+ const status=async()=> (await fetch(root+'/api/orders/'+ref)).json()
+ const order=await status()
+ assert.equal(Number(order.total),2*order.lines[0].price+Number(order.delivery_fee))
+ assert.equal(order.type,width===390?'pickup':'delivery')
+ assert.equal(order.payment_status,'awaiting_payment')
+ console.log('Checkout, bank details and order totals passed',order.type)
+
  const file=p.locator('input[type=file]')
  await file.setInputFiles({name:'invalid.txt',mimeType:'text/plain',buffer:Buffer.from('test')})
  await p.waitForSelector('.image-picker [role=alert]')
@@ -85,6 +115,18 @@ try{
  await a.locator('.proof-photo').evaluate(img=>img.decode())
  assert.equal((await fetch(root+'/api/menu-images/'+(await client.query('select id from kitchen_images where order_id is not null limit 1')).rows[0].id)).status,404)
  console.log('Admin-only proof decoded and payment awaiting review')
+ for(const [action,title] of [['Confirm payment','Order confirmed'],['Mark as Preparing','Preparing your food'],[width===390?'Mark as Ready for pickup':'Mark as Out for delivery',width===390?'Ready for pickup':'Out for delivery'],['Mark as Completed',width===390?'Picked up':'Delivered']]){
+   await btn(a,action).click()
+   await a.waitForSelector('dialog[open]',{state:'hidden'})
+   if(action!=='Confirm payment')await p.reload()
+   await p.locator('.now h3').filter({hasText:title}).waitFor()
+   assert.equal((await status()).payment_status,'paid')
+   console.log(width,title)
+   if(action!=='Mark as Completed')await a.locator('.record').filter({hasText:ref}).click()
+ }
+ await a.context().close()
+ await p.context().close()
+ }
 }finally{
  await browser.close()
  server.close()

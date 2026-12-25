@@ -86,7 +86,7 @@ export default function Checkout({cart,total,edit,user}){
           </div>
           {delivery?<div className="fields">
             <label>Delivery zone{config.profile.service_areas&&<small>{config.profile.service_areas}</small>}<select required value={zone} onChange={e=>setZone(e.target.value)}>
-              <option value="">Select a sample zone</option>
+              <option value="">Select a delivery zone</option>
               {Object.entries(fees).map(([name,value])=><option key={name} value={name}>{name} · {money(value)}</option>)}
             </select></label>
             <label>Delivery address<input name="address" autoComplete="street-address" required pattern=".*\S.*" placeholder="House number, street and area"/></label>
@@ -105,13 +105,11 @@ export default function Checkout({cart,total,edit,user}){
           <h3>Payment <em>method</em></h3>
           <div className="methods">
             <button type="button" disabled={!config.bankReady} aria-pressed={method==='bank_transfer'} onClick={()=>setMethod('bank_transfer')}><Landmark/> Bank transfer</button>
-            <button type="button" disabled={!config.test} aria-pressed={method==='paystack_test'} onClick={()=>setMethod('paystack_test')}><CreditCard/> Paystack</button>
+            {config.test&&<button type="button" disabled={!config.test} aria-pressed={method==='paystack_test'} onClick={()=>setMethod('paystack_test')}><CreditCard/> Paystack</button>}
           </div>
-          {method==='bank_transfer'&&<p>We’ll show our bank account details and reserve your order for 30 minutes. Transfer the exact total and tap “I have paid”.</p>}
+          {method==='bank_transfer'&&<p>We’ll show our bank account details and reserve your order for 30 minutes. Transfer the exact total, then send your receipt or tap “I have paid”.</p>}
           {method==='paystack_test'&&<p>Pay securely with card, transfer or USSD via Paystack test checkout (no real money charged).</p>}
           {!hasRealPayment&&<p>Neither live bank transfer details nor Paystack test keys are configured yet. You can still place a practice demo order below.</p>}
-          {hasRealPayment&&!config.bankReady&&<small>Bank transfer will appear once the owner adds bank details in Admin → Business info.</small>}
-          {hasRealPayment&&!config.test&&<small>Paystack will appear once test credentials are added on the server.</small>}
         </div>
       </form>
       {review&&<div className="panel transfer">

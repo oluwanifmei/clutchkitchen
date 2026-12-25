@@ -99,7 +99,8 @@ admin.post('/orders/confirm-payment',async(req,res)=>{
        and o.customer_id=c.id
        and o.provider='bank_transfer'
        and o.status='received'
-       and o.payment_status in ('awaiting_payment','proof_uploaded')
+       and (o.payment_status='proof_uploaded' or (o.payment_status='awaiting_payment'
+         and (o.payment_expires_at is null or o.payment_expires_at > now())))
      returning o.total, o.type, c.email`,
     [id]
   )
@@ -186,7 +187,7 @@ admin.post('/profile',async(req,res)=>{
     (values[6]&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values[6]))||
     (values[10]&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values[10]))||
     [values[0],values[1],values[11]].some(v=>v&&!/^\+?[0-9]{10,15}$/.test(v))||
-    (values[8]&&!/^[0-9]{6,20}$/.test(values[8])))return res.sendStatus(400)
+    (values.slice(7,10).some(Boolean)&&(!values[7]||!/^\d{10}$/.test(values[8])||!values[9])))return res.sendStatus(400)
   await database().query('update settings s set value=p.v from unnest($1::text[],$2::text[]) as p(k,v) where s.key=p.k',[profileKeys,values])
   res.json({updated:true})
 })
