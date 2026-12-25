@@ -2,6 +2,7 @@ import {useState,useEffect,useRef} from 'react'
 import {Landmark, BadgeCheck, CookingPot, Bike, Store, Check, ShoppingBag, ArrowRight, Copy, Clock} from 'lucide-react'
 import {money,line} from './MenuPage'
 import {api} from './store'
+import FeedbackButton from './FeedbackForm'
 import './tracking.css'
 
 import {findPreview as lookup,placePreview,usePreviews} from './PreviewOrders'
@@ -141,6 +142,7 @@ function Status({order,test=false,onUpdated}){
             {label}
           </li>)}</ol>}
         <p className="preview-guide">{expired?<a href="/menu" className="cta">Order again from menu <ArrowRight size={17}/></a>:test?'Status refreshes every 15 seconds.':stage===4?<a href="/menu">Order again</a>:<>Updates appear here when the owner changes this demo in the same browser. No payment was taken.</>}</p>
+        {stage===4&&<div style={{marginTop:14}}><FeedbackButton label="How was your bite? Leave a review" orderReference={reference}/></div>}
       </div>
     </div>
     <aside className="panel receipt">

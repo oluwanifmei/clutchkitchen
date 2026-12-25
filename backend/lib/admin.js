@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import {database} from './db.js'
 import {expireUnpaidOrders} from './expiry.js'
+import {notifyOwner,newCateringMessage,paymentConfirmedCustomerMessage,sendEmail} from './notify.js'
 
 const status=['New','Quoted','Accepted','Deposit paid','Completed','Declined']
 const values=['new','quote_sent','accepted','deposit_paid','completed','declined']
@@ -74,7 +75,9 @@ admin.get('/dashboard',async(req,res)=>{
     from catering_requests r join customers c on r.customer_id=c.id left join catering_packages p on p.id=r.package_id order by r.created_at desc`)
   for(const r of catering)r.status=status[values.indexOf(r.status)]
   const {rows:packages}=await db.query('select id,name,description,guests_min guests,is_active available from catering_packages order by id')
-  res.json({orders,products,catering,packages,profile:await readProfile()})
+  const feedback=await db.query(`select id,customer_name buyer,order_reference,rating,topic,message,is_approved approved,owner_reply reply,created_at::text created
+    from feedback order by created_at desc limit 100`).then(r=>r.rows).catch(()=>[])
+  res.json({orders,products,catering,packages,feedback,profile:await readProfile()})
 })
 admin.post('/orders',async(req,res)=>{
   const {id,step}=req.body
@@ -86,16 +89,36 @@ admin.post('/orders',async(req,res)=>{
 admin.post('/orders/confirm-payment',async(req,res)=>{
   const {id}=req.body||{}
   if(!valid(id)||!/^CK-[a-f0-9-]{36}$/.test(id))return res.sendStatus(400)
-  const {rowCount}=await database().query(
-    `update orders
+  const {rows}=await database().query(
+    `update orders o
      set payment_status='paid', status='confirmed'
-     where order_number=$1
-       and provider='bank_transfer'
-       and status='received'
-       and payment_status in ('awaiting_payment','proof_uploaded')`,
+     from customers c
+     where o.order_number=$1
+       and o.customer_id=c.id
+       and o.provider='bank_transfer'
+       and o.status='received'
+       and o.payment_status in ('awaiting_payment','proof_uploaded')
+     returning o.total, o.type, c.email`,
     [id]
   )
-  res.status(rowCount?200:409).json({confirmed:Boolean(rowCount)})
+  if(rows[0]?.email){
+    sendEmail({
+      to:rows[0].email,
+      subject:`Order ${id} confirmed — Clutch Kitchen`,
+      text:paymentConfirmedCustomerMessage({reference:id,total:rows[0].total,delivery:rows[0].type==='delivery'})
+    }).catch(()=>{})
+  }
+  res.status(rows.length?200:409).json({confirmed:Boolean(rows.length)})
+})
+admin.post('/feedback',async(req,res)=>{
+  const {id,approved,reply}=req.body||{}
+  if(!Number.isInteger(id)||typeof approved!=='boolean')return res.sendStatus(400)
+  const cleanReply=typeof reply==='string'?reply.trim().slice(0,600):null
+  const result=await database().query(
+    'update feedback set is_approved=$1, owner_reply=$2 where id=$3',
+    [approved,cleanReply||null,id]
+  )
+  res.status(result.rowCount?200:404).json({updated:result.rowCount})
 })
 admin.post('/orders/expire',async(req,res)=>{
   const result=await expireUnpaidOrders()
@@ -129,13 +152,19 @@ export async function catering(req,res){
     insert into catering_requests(customer_id,event_date,guests,location,event_type,package_id,notes)
     select id,$3,$4,$5,$6,(select id from catering_packages where name=$7 and is_active limit 1),$8 from buyer returning id`,
     [Name,Phone,day,Guests,Location,Event,Package,Notes])
-  res.status(201).json({reference:'EV-'+r.id})
+  const reference='EV-'+r.id
+  notifyOwner(
+    `New catering request ${reference} — Clutch Kitchen`,
+    newCateringMessage({reference,name:Name,phone:Phone,eventType:Event,date:day,guests:Guests,location:Location})
+  ).catch(()=>{})
+  res.status(201).json({reference})
 }
 export default admin
 
 const publicProfileKeys=['public_phone','public_whatsapp','location','opening_hours','service_areas','story','public_email']
 const bankKeys=['bank_name','account_number','account_name']
-const profileKeys=[...publicProfileKeys,...bankKeys]
+const alertKeys=['owner_email','owner_whatsapp']
+const profileKeys=[...publicProfileKeys,...bankKeys,...alertKeys]
 async function readProfile(keys=profileKeys){
   const {rows}=await database().query('select key,value from settings where key=any($1::text[])',[keys])
   return Object.fromEntries(rows.map(r=>[r.key,r.value]))
@@ -145,12 +174,13 @@ admin.post('/profile',async(req,res)=>{
   const values=profileKeys.map(k=>{
     const value=req.body[k]??''
     if(typeof value!=='string')return value
-    if(['public_phone','public_whatsapp','account_number'].includes(k))return value.replace(/[ ()-]/g,'')
+    if(['public_phone','public_whatsapp','account_number','owner_whatsapp'].includes(k))return value.replace(/[ ()-]/g,'')
     return value.trim()
   })
   if(values.some(v=>typeof v!=='string'||v.length>600)||
     (values[6]&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values[6]))||
-    values.slice(0,2).some(v=>v&&!/^\+?[0-9]{10,15}$/.test(v))||
+    (values[10]&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values[10]))||
+    [values[0],values[1],values[11]].some(v=>v&&!/^\+?[0-9]{10,15}$/.test(v))||
     (values[8]&&!/^[0-9]{6,20}$/.test(values[8])))return res.sendStatus(400)
   await database().query('update settings s set value=p.v from unnest($1::text[],$2::text[]) as p(k,v) where s.key=p.k',[profileKeys,values])
   res.json({updated:true})

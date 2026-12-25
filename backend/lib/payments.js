@@ -1,6 +1,7 @@
 import {createHmac,timingSafeEqual,randomUUID} from 'node:crypto'
 import {database} from './db.js'
 import {expireUnpaidOrders} from './expiry.js'
+import {notifyOwner,newOrderMessage,proofUploadedMessage,paymentConfirmedCustomerMessage,sendEmail} from './notify.js'
 
 const env=process.env
 export const DELIVERY_FEES=new Map([['Zone A',800],['Zone B',1500],['Zone C',2200]])
@@ -86,6 +87,10 @@ export async function createTransferOrder(req,res){
   if(!bank.ready)return res.status(503).json({error:'Bank transfer details are not configured yet.'})
   const result=await createOrder(req.body,'bank_transfer',{requireEmail:false})
   if(result.status!==201)return res.sendStatus(result.status)
+  notifyOwner(
+    `New bank transfer order ${result.ref} — Clutch Kitchen`,
+    newOrderMessage({reference:result.ref,customer:req.body.customer.trim(),phone:req.body.phone,delivery:req.body.delivery,zone:req.body.zone,total:result.total,provider:'bank_transfer'})
+  ).catch(()=>{})
   res.status(201).json({
     reference:result.ref,
     total:result.total,
@@ -115,6 +120,10 @@ export async function submitProof(req,res){
     [ref,proofUrl]
   )
   if(!rows.length)return res.status(409).json({error:'Order cannot accept payment proof right now.'})
+  notifyOwner(
+    `Payment proof submitted for ${ref} — Clutch Kitchen`,
+    proofUploadedMessage({reference:ref,proofUrl:rows[0].payment_proof_url})
+  ).catch(()=>{})
   res.json(rows[0])
 }
 
@@ -148,7 +157,21 @@ export async function webhook(req,res){
   if(event.event!=='charge.success'||!validRef(ref))return res.sendStatus(200)
   const data=await paystack('verify/'+ref)
   if(data.domain!=='test'||data.reference!==ref||data.currency!=='NGN'||data.status!=='success'||!Number.isSafeInteger(data.amount))return res.sendStatus(409)
-  await database().query("update orders set payment_status='paid',status='confirmed' where order_number=$1 and total::bigint*100=$2 and payment_status='awaiting_payment' and status='received' and provider='paystack_test'",[ref,data.amount])
+  const {rows}=await database().query(
+    `update orders o set payment_status='paid',status='confirmed'
+     from customers c
+     where o.order_number=$1 and o.customer_id=c.id and o.total::bigint*100=$2
+       and o.payment_status='awaiting_payment' and o.status='received' and o.provider='paystack_test'
+     returning o.total, o.type, c.email`,
+    [ref,data.amount]
+  )
+  if(rows[0]?.email){
+    sendEmail({
+      to:rows[0].email,
+      subject:`Order ${ref} confirmed — Clutch Kitchen`,
+      text:paymentConfirmedCustomerMessage({reference:ref,total:rows[0].total,delivery:rows[0].type==='delivery'})
+    }).catch(()=>{})
+  }
   return res.sendStatus(200)
 }
 

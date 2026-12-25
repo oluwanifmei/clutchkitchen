@@ -24,3 +24,7 @@ services:
         generateValue: true
       - key: SUPABASE_CA_PEM
         sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false

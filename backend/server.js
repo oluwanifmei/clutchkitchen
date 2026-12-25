@@ -9,6 +9,7 @@ import products from './api/products.js'
 import health from './api/health.js'
 import {initialize,webhook,ready,orderStatus,createTransferOrder,submitProof,readBankDetails} from './lib/payments.js'
 import {startExpiryScheduler} from './lib/expiry.js'
+import {listApprovedReviews,submitFeedback} from './lib/feedback.js'
 
 const app=express()
 app.disable('x-powered-by')
@@ -21,6 +22,8 @@ app.get('/api/profile',profile)
 app.get('/api/storefront',storefront)
 const writes=rateLimit({windowMs:60000,limit:15})
 app.post('/api/catering-requests',writes,catering)
+app.get('/api/reviews',listApprovedReviews)
+app.post('/api/feedback',writes,submitFeedback)
 app.get('/api/payments/config',async(_,res)=>{
   const bank=await readBankDetails().catch(()=>({ready:false}))
   res.json({test:ready(),bankReady:bank.ready})

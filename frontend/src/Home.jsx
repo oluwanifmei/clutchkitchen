@@ -4,9 +4,8 @@ import {ArrowRight, ArrowUpRight, Utensils, ShoppingBag, Wallet, Bike, ChefHat,S
 import {items,money} from './MenuPage'
 import {About} from './Pages'
 import {config} from './store'
+import FeedbackButton from './FeedbackForm'
 import './home.css'
-
-const reviews=[] // Publish only customer-approved quotes.
 
 function Seal(){
   return <svg className="ck-seal" viewBox="0 0 120 120" aria-hidden="true">
@@ -151,6 +150,22 @@ export default function Home({controls}){
       </div>
     </section>
     <About/>
-    {reviews.length>0&&<section className="ck-reviews"><h2>From our guests</h2>{reviews.map(r=><blockquote key={r.id}>{r.quote}<cite>{r.name}</cite></blockquote>)}</section>}
+    <section className="ck-reviews" id="reviews">
+      <div className="ck-reviews-head">
+        <div>
+          <div className="eyebrow">Straight from our guests</div>
+          <h2>Honest notes <em>from the table.</em></h2>
+        </div>
+        <FeedbackButton label="Write a review"/>
+      </div>
+      {(config.reviews||[]).length>0?<div className="ck-review-grid">
+        {config.reviews.map(r=><article className="ck-review-card" key={r.id}>
+          <div className="ck-review-stars" aria-label={`${r.rating} out of 5 stars`}>{'★'.repeat(r.rating)}{'☆'.repeat(5-r.rating)}<span>{r.topic}</span></div>
+          <blockquote>“{r.message}”</blockquote>
+          <footer><b>{r.customer_name}</b></footer>
+          {r.owner_reply&&<div className="ck-owner-reply"><small>From the kitchen</small><p>{r.owner_reply}</p></div>}
+        </article>)}
+      </div>:<p className="ck-reviews-empty">Tried our Risky Burger, Shawarma, Noodles, or chilled Zobo? Be the first to tell us how it hit — we read every note personally.</p>}
+    </section>
   </main>
 }

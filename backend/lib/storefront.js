@@ -3,7 +3,7 @@ import {ready,readBankDetails} from './payments.js'
 
 // One database snapshot keeps names, prices, package visibility and contact details consistent.
 export async function storefront(req,res){
-  const [{rows:[snapshot]},bank]=await Promise.all([
+  const [{rows:[snapshot]},bank,reviewsRes]=await Promise.all([
     database().query(`
       select
         coalesce((select json_agg(p order by p.id) from (
@@ -16,7 +16,9 @@ export async function storefront(req,res){
         coalesce((select json_object_agg(key,value) from settings where key in
           ('public_phone','public_whatsapp','public_email','opening_hours','service_areas','location','story')),'{}') profile
     `),
-    readBankDetails().catch(()=>({ready:false}))
+    readBankDetails().catch(()=>({ready:false})),
+    database().query(`select id,customer_name,rating,topic,message,owner_reply,created_at
+      from feedback where is_approved=true order by created_at desc limit 6`).catch(()=>({rows:[]}))
   ])
-  res.set('Cache-Control','no-store').json({...snapshot,test:ready(),bankReady:bank.ready})
+  res.set('Cache-Control','no-store').json({...snapshot,reviews:reviewsRes.rows||[],test:ready(),bankReady:bank.ready})
 }

@@ -188,3 +188,42 @@ body:has(.home-page) header .links a[href="/"]{color:#ffcf49;text-decoration:und
   .cart-drawer{width:100vw;border-radius:0}
   .bag-btn span{display:none}
 }
+
+/* Customer Reviews & Feedback Dialog */
+.ck-reviews{padding:56px 0 72px;border-top:1px solid #01595922}
+.ck-reviews-head{display:flex;align-items:end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:26px}
+.ck-reviews-head .eyebrow{color:#087269;font-size:11px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;margin-bottom:6px}
+.ck-reviews-head h2{margin:0;font-size:clamp(34px,4.5vw,56px)}
+.ck-reviews-head em{color:#087269;font-style:italic}
+.ck-reviews-empty{max-width:560px;font-size:16px;color:#416360;margin:0}
+.ck-review-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.ck-review-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:10px;background:#fff;border:1px solid #e3e0d3;border-radius:18px;padding:20px;box-shadow:0 8px 24px #003f4009}
+.ck-review-stars{display:flex;align-items:center;gap:10px;color:#e0a400;font-size:16px;letter-spacing:1px}
+.ck-review-stars span{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#087269;background:#edf4f0;padding:3px 8px;border-radius:99px;font-weight:800}
+.ck-review-card blockquote{margin:0;font-size:15px;line-height:1.55;color:#123d3a;font-weight:500}
+.ck-review-card footer{background:none;padding:0;margin-top:auto;color:#003f40;font-size:14px}
+.ck-owner-reply{width:100%;margin-top:6px;padding:10px 12px;border-radius:12px;background:#fbf8ef;border-left:3px solid #f9bc09}
+.ck-owner-reply small{display:block;font-size:10px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:#087269;margin-bottom:3px}
+.ck-owner-reply p{margin:0;font-size:13px;line-height:1.45;color:#30514e;max-width:none}
+.ck-fb-trigger{display:inline-flex;align-items:center;gap:8px;background:#015959;color:#fffdf5;border:0;border-radius:99px;padding:12px 20px;font-weight:800}
+.ck-fb-trigger:hover{background:#f9bc09;color:#003f40}
+.ck-fb-dialog{width:min(94vw,490px);padding:0;border:0;border-radius:22px;background:#fbf8ef;color:#003f40;box-shadow:0 24px 80px #001c1a4f;overflow:hidden}
+.ck-fb-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 22px;background:#015959;color:#fffdf5;border-bottom:3px solid #f9bc09}
+.ck-fb-head h3{font:normal 24px/1.15 Georgia,serif;margin:0;color:#fff}
+.ck-fb-head em{color:#f9bc09;font-style:italic}
+.ck-fb-head small{display:block;color:#d6ebe8;font-size:12.5px;margin-top:4px;font-weight:500}
+.ck-fb-head button{width:34px;height:34px;padding:0;display:grid;place-items:center;background:#ffffff22;color:#fff;border:0;border-radius:50%;flex:none}
+.ck-fb-form{padding:20px 22px;display:grid;gap:14px}
+.ck-fb-form fieldset{border:0;padding:0;margin:0}
+.ck-fb-form legend{font-weight:800;font-size:14px;margin-bottom:6px}
+.ck-stars{display:flex;gap:6px}
+.ck-stars button{padding:6px;background:transparent;border:1px solid #d5e0d7;border-radius:12px}
+.ck-stars button[aria-pressed=true]{background:#fff6da;border-color:#f9bc09}
+.ck-mood{display:block;margin-top:5px;font-size:12.5px;color:#087269;font-weight:750}
+.ck-fb-form select{border:1px solid #b8ccc6;border-radius:8px;padding:9px;background:#fff;width:100%}
+.ck-fb-error{margin:0;color:#991b1b;font-size:13px;font-weight:700}
+.ck-fb-thanks{padding:28px 22px;text-align:center;display:grid;justify-items:center;gap:12px}
+.ck-fb-thanks p{margin:0;font-size:16px;line-height:1.55;max-width:380px}
+.ck-fb-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:6px}
+@media(max-width:900px){.ck-review-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.ck-review-grid{grid-template-columns:1fr}}

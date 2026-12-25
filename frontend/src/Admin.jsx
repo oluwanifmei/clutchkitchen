@@ -2,12 +2,12 @@ import {PreviewInbox,usePreviews} from './PreviewOrders'
 import {AccountForm,accountRequest,signOut,useAccount} from './Account'
 import {notifyStore} from './store'
 import {useState,useRef,useEffect} from 'react'
-import {LayoutDashboard, ShoppingBag, Landmark, Utensils, CalendarDays, ChartColumn, ArrowUpRight, X, Plus, ChevronRight, Wallet, Clock, Store, Package, Settings} from 'lucide-react'
+import {LayoutDashboard, ShoppingBag, Landmark, Utensils, CalendarDays, ChartColumn, ArrowUpRight, X, Plus, ChevronRight, Wallet, Clock, Store, Package, Settings, MessageSquareHeart} from 'lucide-react'
 import {items,money} from './MenuPage'
 import './admin.css'
 
-const tabs=['Overview','Orders','Payments','Menu','Catering','Analytics','Packages','Business info']
-const icons=[LayoutDashboard,ShoppingBag,Landmark,Utensils,CalendarDays,ChartColumn,Package,Settings]
+const tabs=['Overview','Orders','Payments','Menu','Catering','Analytics','Packages','Business info','Reviews']
+const icons=[LayoutDashboard,ShoppingBag,Landmark,Utensils,CalendarDays,ChartColumn,Package,Settings,MessageSquareHeart]
 const stage=o=>['Verify payment','Confirmed','Preparing',o.pickup?'Ready for pickup':'Out for delivery','Completed','Cancelled'][o.step]
 const date=offset=>{
   const d=new Date()
@@ -108,7 +108,8 @@ export default function Admin(){
   </div></main>
   if(user.role!=='admin')return <main className="boot">Customer account · <a href="/">Return to storefront →</a></main>
   if(!db)return <main className="boot">{stale?'Dashboard unavailable. Retrying…':'Opening dashboard…'} <a href="/">Return to storefront</a></main>
-  const {orders,products,catering}=db
+  const {orders,products,catering,feedback=[]}=db
+  const pendingReviews=feedback.filter(f=>!f.approved).length
   const waiting=orders.filter(o=>!paid(o)&&o.step===0)
   const activeOrders=orders.filter(o=>o.step<4)
   const revenue=orders.filter(paid)
@@ -149,17 +150,17 @@ export default function Admin(){
     }finally{setBusy(false)}
   }
   const row=current?.row
-  const group=page===6?'packages':page===3?'products':page===4?'catering':'orders'
-  const list=page===0?orders.slice(0,5):db[group]
-  const matches=o=>[o.id,o.name,o.buyer,o.dish,o.category,o.payment_status,o.provider].join(' ').toLowerCase().includes(search.trim().toLowerCase())
-  const label=o=>['products','packages'].includes(group)?o.available?'Available':'Hidden':group==='catering'?o.status:o.payment_status==='expired'?'Expired':page===2?paid(o)?'Verified':o.step===5?'Cancelled':'Pending':stage(o)
+  const group=page===8?'feedback':page===6?'packages':page===3?'products':page===4?'catering':'orders'
+  const list=page===0?orders.slice(0,5):(db[group]||[])
+  const matches=o=>[o.id,o.name,o.buyer,o.dish,o.category,o.payment_status,o.provider,o.topic,o.message,o.order_reference].join(' ').toLowerCase().includes(search.trim().toLowerCase())
+  const label=o=>group==='feedback'?o.approved?'Approved':'Pending':(['products','packages'].includes(group)?o.available?'Available':'Hidden':group==='catering'?o.status:o.payment_status==='expired'?'Expired':page===2?paid(o)?'Verified':o.step===5?'Cancelled':'Pending':stage(o))
   const visible=list.filter(o=>matches(o)&&(filter==='All'||(filter==='Active'&&page===1?o.step<4:label(o)===filter)))
   return <div className="admin">
     <aside className="rail">
       <a href="/"><img src="/clutch-kitchen.png" alt="Clutch Kitchen"/></a>
       <div className="tabs">{tabs.map((name,i)=>{
         const Icon=icons[i]
-        return <button key={name} aria-pressed={page===i} onClick={()=>go(i)}><Icon size={19}/>{name}{i===1&&activeOrders.length>0&&<b>{activeOrders.length}</b>}{i===2&&!!waiting.length&&<b>{waiting.length}</b>}</button>
+        return <button key={name} aria-pressed={page===i} onClick={()=>go(i)}><Icon size={19}/>{name}{i===1&&activeOrders.length>0&&<b>{activeOrders.length}</b>}{i===2&&!!waiting.length&&<b>{waiting.length}</b>}{i===8&&!!pendingReviews&&<b>{pendingReviews}</b>}</button>
       })}</div>
       <a href="/" className="store"><Store size={17}/> View storefront <ArrowUpRight size={16}/></a>
     </aside>
@@ -191,15 +192,15 @@ export default function Admin(){
       {page===7&&<div className="box business" onChange={()=>setNotice('')}><h2>Public business information</h2>
         <p>Saved details appear in About &amp; contact on the homepage. Leave a field blank to hide it.</p>
         <form onSubmit={e=>{e.preventDefault();setError('');save('profile',Object.fromEntries(new FormData(e.currentTarget)))}}>
-          {Object.entries({story:'Kitchen story',location:'Pickup location',opening_hours:'Opening hours',service_areas:'Delivery areas',public_email:'Public email',public_phone:'Public phone',public_whatsapp:'Public WhatsApp number',bank_name:'Bank name (transfers)',account_number:'Account number (transfers)',account_name:'Account name (transfers)'}).map(([k,title])=>
-            <label key={k}>{title}{k==='story'?<textarea maxLength={600} name={k} defaultValue={db.profile[k]}/>:<input maxLength={600} name={k} defaultValue={db.profile[k]} {...(k==='public_email'?{type:'email'}:k==='account_number'?{inputMode:'numeric',pattern:'[0-9]{6,20}',title:'6 to 20 digits, no spaces'}:k.startsWith('public')?{type:'tel',placeholder:'+234…',title:'10 to 15 digits, no spaces'}:{})}/>}</label>)}
+          {Object.entries({story:'Kitchen story',location:'Pickup location',opening_hours:'Opening hours',service_areas:'Delivery areas',public_email:'Public email',public_phone:'Public phone',public_whatsapp:'Public WhatsApp number',bank_name:'Bank name (transfers)',account_number:'Account number (transfers)',account_name:'Account name (transfers)',owner_email:'Owner alert email (private — feedback & orders)',owner_whatsapp:'Owner alert WhatsApp (private)'}).map(([k,title])=>
+            <label key={k}>{title}{k==='story'?<textarea maxLength={600} name={k} defaultValue={db.profile[k]}/>:<input maxLength={600} name={k} defaultValue={db.profile[k]} {...(k==='public_email'||k==='owner_email'?{type:'email'}:k==='account_number'?{inputMode:'numeric',pattern:'[0-9]{6,20}',title:'6 to 20 digits, no spaces'}:k.includes('phone')||k.includes('whatsapp')?{type:'tel',placeholder:'+234…',title:'10 to 15 digits, no spaces'}:{})}/>}</label>)}
           <button disabled={busy}>Save public details</button>
           <div role="status">{error||notice}</div>
         </form>
         <a href="/architecture">View architecture drawing →</a>
       </div>}
       {page!==5&&page!==7&&<div className="box">
-        <div className="ad-line"><h2>{['Recent orders','Orders','Payments','Menu catalogue','Event enquiries','','Catering packages'][page]}</h2>
+        <div className="ad-line"><h2>{['Recent orders','Orders','Payments','Menu catalogue','Event enquiries','','Catering packages','','Customer reviews & feedback'][page]}</h2>
           {page===0&&<button onClick={()=>go(1)}>All orders <ChevronRight size={16}/></button>}
           {(page===1||page===2)&&<button disabled={busy} onClick={runExpiry}><Clock size={16}/> Expire unpaid</button>}
           {page===6&&<button onClick={()=>open('packages',{id:null,available:true,guests:10})}><Plus size={16}/> Add package</button>}
@@ -212,10 +213,10 @@ export default function Admin(){
             {[...new Set(['All',...(page===1?['Active']:[]),filter,...list.map(label)])].map(v=><option key={v}>{v}</option>)}</select>
         </div>}
         {visible.map(o=><button key={o.id} className="record" onClick={()=>open(group,o)}>
-          {group==='products'?<img src={o.image} alt=""/>:<b>{o.id}</b>}
-          <div>{o.buyer||o.name}<small>{o.dish?date(-o.day)+' · '+(o.pickup?'Pickup':'Delivery'):o.category||o.description||o.name}</small></div>
+          {group==='products'?<img src={o.image} alt=""/>:group==='feedback'?<b>{'★'.repeat(o.rating)}</b>:<b>{o.id}</b>}
+          <div>{o.buyer||o.name}<small>{group==='feedback'?`${o.topic} · ${(o.message||'').slice(0,70)}${(o.message||'').length>70?'…':''}`:o.dish?date(-o.day)+' · '+(o.pickup?'Pickup':'Delivery'):o.category||o.description||o.name}</small></div>
           <em className={['Pending','Verify payment','New'].includes(label(o))?'amber':''}>{label(o)}</em>
-          <b>{['catering','packages'].includes(group)?o.guests+' guests':money(Number(o.price??o.amount))}</b><ChevronRight size={16}/>
+          <b>{group==='feedback'?o.rating+'/5':['catering','packages'].includes(group)?o.guests+' guests':money(Number(o.price??o.amount))}</b><ChevronRight size={16}/>
         </button>)}
         {!visible.length&&<p className="ad-empty">{search||filter!=='All'?'No matches. Try another search or filter.':'No records yet.'}</p>}
       </div>}
@@ -243,6 +244,24 @@ function Editor({type,row:o,save}){
       <p>Payment verified</p>
       {o.step>0&&o.step<4&&<button onClick={()=>save(type,{...o,step:o.step+1})}>Mark as {stage({...o,step:o.step+1})}</button>}
     </>}
+  </>
+  if(type==='feedback')return <>
+    <h2>{o.buyer} · {'★'.repeat(o.rating)}{'☆'.repeat(5-o.rating)} ({o.rating}/5)</h2>
+    <p><b>Topic:</b> {o.topic}{o.order_reference?<> · <b>Order:</b> {o.order_reference}</>:null}</p>
+    <blockquote style={{margin:'12px 0',padding:'12px 14px',borderLeft:'4px solid #f9bc09',background:'#fbf8ef',borderRadius:8}}>
+      “{o.message}”
+    </blockquote>
+    <form onSubmit={e=>{
+      e.preventDefault()
+      const data=Object.fromEntries(new FormData(e.currentTarget))
+      save('feedback',{id:o.id,approved:Boolean(data.approved),reply:data.reply||''})
+    }}>
+      <label>Reply from the kitchen (optional — shown publicly if approved)
+        <textarea name="reply" maxLength={600} defaultValue={o.reply||''} placeholder="Thank you so much! Glad you enjoyed it — can’t wait to serve you again."/>
+      </label>
+      <label className="check"><input type="checkbox" name="approved" defaultChecked={o.approved}/> Publish this review on the homepage</label>
+      <button>Save review</button>
+    </form>
   </>
   if(type==='packages')return <>
     <h2>{o.id?'Edit package':'Add package'}</h2>

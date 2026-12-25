@@ -131,7 +131,8 @@ test('test payment requires verified provider data and exact amount',async t=>{
   t.mock.method(pg.Pool.prototype,'query',async(sql,args)=>{
     assert.match(sql,/total::bigint\*100=\$2/)
     assert.match(sql,/payment_status='awaiting_payment'/)
-    if(args[1]===350000&&!updates)updates++
+    if(args[1]===350000&&!updates){updates++;return {rows:[{total:3500,type:'delivery',email:''}]}}
+    return {rows:[]}
   })
   assert.equal(await webhook({body,headers:{}},res),401)
   await webhook({body,headers},res)
