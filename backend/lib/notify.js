@@ -80,11 +80,15 @@ export function newFeedbackMessage({customerName,rating,topic,message,orderRefer
 }
 
 export function orderEmail(order,reference,summary=''){
-  const labels={received:'Order received',confirmed:'Payment verified',preparing:'Preparing your food',
+  const labels={cancelled:'Order cancelled',rejected:'New receipt needed',refund_pending:'Order cancelled · refund pending',refunded:'Full refund recorded',received:'Order received',confirmed:'Payment verified',preparing:'Preparing your food',
     ready_for_pickup:'Ready for pickup',out_for_delivery:'Out for delivery',completed:order.type==='pickup'?'Picked up':'Delivered'}
   const label=labels[order.status]
   if(!label||!order.email)return Promise.resolve({sent:false,reason:'no_recipient'})
   const detail={
+    rejected:'Please upload a corrected payment screenshot on your tracking page. Do not pay again.',
+    cancelled:'Your order has been cancelled. If you already transferred money, contact the kitchen with your receipt.',
+    refund_pending:'Your order has been cancelled. The kitchen still needs to return your payment.',
+    refunded:'The kitchen has recorded your full refund. Check your bank and contact us if it has not arrived.',
     received:'Payment is pending. Follow the bank transfer instructions on your tracking page. If you already paid, do not transfer again.',
     confirmed:'Your payment is confirmed. The kitchen has accepted your order.',
     preparing:'The team is preparing and packing your order.',
@@ -96,5 +100,5 @@ export function orderEmail(order,reference,summary=''){
   const text=[label,reference,order.provider==='paystack_test'?'Test payment only.':'',detail[order.status],summary,
     (order.type==='pickup'?'Pickup':'Delivery')+' · Total ₦'+Number(order.total).toLocaleString('en-NG'),
     link?'Track this order privately: '+link:'Keep this reference to track your order on the Clutch Kitchen website.'].filter(Boolean).join('\n\n')
-  return sendEmail({to:order.email,subject:'Clutch Kitchen · '+label,text,key:reference+'-'+order.status})
+  return sendEmail({to:order.email,subject:'Clutch Kitchen · '+label,text,key:reference+'-'+order.status+(order.status==='rejected'?'-'+order.proof_version:'')})
 }

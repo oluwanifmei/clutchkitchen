@@ -11,7 +11,7 @@ export async function storefront(req,res){
           from products p left join categories c on c.id=p.category_id where p.is_available
         ) p),'[]') products,
         coalesce((select json_agg(k order by k.id) from (
-          select id,name,description,guests_min from catering_packages where is_active
+          select id,name,description,guests_min,guests_max,price from catering_packages where is_active
         ) k),'[]') packages,
         coalesce((select json_object_agg(key,value) from settings where key in
           ('public_phone','public_whatsapp','public_email','opening_hours','service_areas','location','story')),'{}') profile

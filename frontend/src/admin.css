@@ -270,3 +270,10 @@
   .admin .metrics button:hover{translate:0 -3px;box-shadow:0 12px 26px #003f4014}
  }
 }
+.admin .order-actions{border-top:1px dashed #a8c6ba;margin-top:20px;padding-top:14px;display:flex;flex-wrap:wrap;gap:10px}
+.admin .order-actions>button,.admin .refund-link{background:#ffedd3;color:#873417;border:1px solid #f1cfaa;min-height:44px}
+.admin .order-actions form{width:100%}
+.admin .order-actions form button:last-child{background:#e8efe9;color:#003f40}
+.admin .decision-note{border-radius:14px;background:#f5eed8;padding:14px;margin-block:14px}
+.admin .decision-note p,.admin .order-actions p{font-size:14px;margin:5px 0}
+.admin .refund-link{margin:12px 0}

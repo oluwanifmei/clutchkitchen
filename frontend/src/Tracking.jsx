@@ -45,6 +45,7 @@ function TransferInstructions({reference,order,onUpdated}){
   const [notice,setNotice]=useState('')
   const [busy,setBusy]=useState(false)
   const bank=order.bank
+  const rejected=order.payment_status==='rejected'
   const uploaded=order.payment_status==='proof_uploaded'
   async function copy(text,label){
     try{await navigator.clipboard.writeText(text);setNotice(label+' copied')}
@@ -70,10 +71,10 @@ function TransferInstructions({reference,order,onUpdated}){
   }
   return <div className="panel transfer payment-panel">
     <div className="flow-label"><Landmark size={17}/> Bank transfer</div>
-    <h3>{uploaded?'Checking your transfer':'Complete your payment'}</h3>
-    {!uploaded&&order.payment_expires_at&&<p className="pay-clock"><Countdown expiresAt={order.payment_expires_at} onExpired={()=>onUpdated?.({payment_status:'expired',status:'cancelled'})}/></p>}
+    <h3>{rejected?'Replace your receipt':uploaded?'Checking your transfer':'Complete your payment'}</h3>
+    {!rejected&&!uploaded&&order.payment_expires_at&&<p className="pay-clock"><Countdown expiresAt={order.payment_expires_at} onExpired={()=>onUpdated?.({payment_status:'expired',status:'cancelled'})}/></p>}
     {uploaded&&<p><b>Payment notice received.</b> This order will stay open while the owner verifies your transfer.</p>}
-    {uploaded?<p>Please don’t pay again. Keep your reference while we check the deposit.</p>:!bank?<p role="alert">Bank details unavailable. Please contact the kitchen before paying.</p>:<>
+    {rejected?<p>Upload a clear screenshot of the original transfer. Do not pay again.</p>:uploaded?<p>Please don’t pay again. Keep your reference while we check the deposit.</p>:!bank?<p role="alert">Bank details unavailable. Please contact the kitchen before paying.</p>:<>
     <div className="pay-card">
     <div className="bill">Amount to transfer<b>{money(Number(order.total))}</b></div>
     {bank&&<>
@@ -88,11 +89,11 @@ function TransferInstructions({reference,order,onUpdated}){
     {notice&&<p role="status">{notice}</p>}
     <form onSubmit={markPaid} className="proof-form">
       <ImagePicker label="Upload payment screenshot" image={image} setImage={setImage} disabled={busy}/>
-      <small>Optional. Crop out your balance and unrelated transactions. The kitchen will verify the transfer.</small>
-      {!image&&<details><summary>Use a receipt link instead</summary>
+      <small>{!rejected&&'Optional. '}Crop out your balance and unrelated transactions. The kitchen will verify the transfer.</small>
+      {!rejected&&!image&&<details><summary>Use a receipt link instead</summary>
         <label>Receipt link<input type="url" value={proofUrl} onChange={e=>setProofUrl(e.target.value)} placeholder="https://…"/></label>
       </details>}
-      <button className="cta" disabled={busy||image===null}>{busy?'Sending…':image?'Send screenshot':uploaded?'Update proof / remind kitchen':'I have paid'}</button>
+      <button className="cta" disabled={busy||image===null||(rejected&&!image)}>{busy?'Sending…':image||rejected?'Send screenshot':uploaded?'Update proof / remind kitchen':'I have paid'}</button>
     </form>
   </div>
 }
@@ -127,8 +128,11 @@ function Status({order,test=false,onUpdated,sync}){
   const isTransfer=order.provider==='bank_transfer'
   const paid=test?order.payment_status==='paid':stage>0
   const expired=order.payment_status==='expired'
-  const cancelled=order.status==='cancelled'||expired
-  const awaitingTransfer=isTransfer&&!cancelled&&['awaiting_payment','proof_uploaded'].includes(order.payment_status)
+  const rejected=order.payment_status==='rejected'
+  const refunded=order.payment_status==='refunded'
+  const pending=order.payment_status==='refund_pending'
+  const cancelled=refunded||order.status==='cancelled'||expired
+  const awaitingTransfer=isTransfer&&!cancelled&&['awaiting_payment','proof_uploaded','rejected'].includes(order.payment_status)
   const modeLabel=test?(isTransfer?'BANK TRANSFER':'PAYSTACK TEST'):'DEMO'
   const steps=[
     [Landmark,paid?'Payment verified':order.payment_status==='proof_uploaded'?'Checking transfer':'Awaiting payment',paid?'Waiting for the kitchen to confirm your order.':isTransfer?(order.payment_status==='proof_uploaded'?'We received your notice and will confirm once the transfer lands.':'Complete your bank transfer to start preparation.'):test?'Waiting for Paystack to verify your test payment.':'Your demo order is in the kitchen queue. Waiting for owner confirmation.'],
@@ -137,30 +141,38 @@ function Status({order,test=false,onUpdated,sync}){
     delivery?[Bike,'Out for delivery','Your rider is on the way. Keep your phone nearby.']:[Store,'Ready for pickup','Show your order reference at the counter when you arrive.'],
     [ShoppingBag,delivery?'Delivered':'Picked up','Enjoy your food. Thanks for choosing Clutch Kitchen!']
   ]
-  const [Icon,title,description]=cancelled?[ShoppingBag,expired?'Payment expired':'Order cancelled',expired?'This unpaid order expired after 30 minutes. Please place a new order when ready.':'Keep your reference for any questions about this order.']:steps[stage]
+  const [Icon,title,description]=refunded?[Landmark,'Full refund recorded','The kitchen recorded a refund of '+money(order.total)+'. Check your account and contact us if it has not arrived.']:
+    pending?[Landmark,'Refund pending','Your order was cancelled. The kitchen still needs to return '+money(order.total)+'.']:
+    rejected?[Landmark,'New receipt needed','We could not verify the transfer. Please do not pay again.']:
+    cancelled?[ShoppingBag,expired?'Payment expired':'Order cancelled',expired?'This unpaid order expired after 30 minutes. Please place a new order when ready.':'Do not pay for this order. If you already paid, contact the kitchen with your receipt.']:steps[stage]
   async function copy(){
     try{await navigator.clipboard.writeText(reference);setNotice('Copied')}
     catch{setNotice('Select the reference above to copy it manually.')}
   }
-  const showProgressFirst=!awaitingTransfer||order.payment_status==='proof_uploaded'
+  const showProgressFirst=rejected||!awaitingTransfer||order.payment_status==='proof_uploaded'
   const pickupLocation=!delivery&&stage===3&&!cancelled&&config.profile.location
   const timeline=(<div className="panel timeline" data-finished={stage===4||cancelled}>
         <div className="now" role="status">
-          <span className="stage-mark" key={title}><Icon size={34}/></span><div><small>{modeLabel} · {cancelled?(expired?'EXPIRED':'CANCELLED'):'STEP '+(stage+1)+' OF 5'}</small><h3 key={title}>{title}</h3><div>{description}</div></div>
+          <span className="stage-mark" key={title}><Icon size={34}/></span><div><small>{modeLabel} · {refunded?'REFUNDED':rejected?'ACTION REQUIRED':cancelled?(expired?'EXPIRED':'CANCELLED'):'STEP '+(stage+1)+' OF 5'}</small><h3 key={title}>{title}</h3><div>{description}</div></div>
         </div>
+        {(rejected||cancelled)&&<div className="resolution-info">
+          {order.cancellation_reason&&<p><b>Cancellation reason</b> {order.cancellation_reason}</p>}
+          {rejected&&<p><b>Kitchen note</b> {order.rejection_reason}</p>}
+          {refunded&&<p><b>Refund reason</b> {order.refund_reason} · {new Date(order.refunded_at).toLocaleDateString('en-GB')}</p>}
+        </div>}
         {pickupLocation&&<div className="collection-point"><MapPin size={19}/><span><b>Pickup location</b>{pickupLocation}</span></div>}
-        {!cancelled&&<div className="progress-title"><h3>Order <em>progress</em></h3><span>{stage+1} / 5</span></div>}
-        {!cancelled&&<ol aria-label="Order progress">{steps.map(([Symbol,label],i)=>
+        {!cancelled&&!rejected&&<div className="progress-title"><h3>Order <em>progress</em></h3><span>{stage+1} / 5</span></div>}
+        {!cancelled&&!rejected&&<ol aria-label="Order progress">{steps.map(([Symbol,label],i)=>
           <li key={label} aria-current={stage===i?'step':undefined} className={stage>i?'done':''}>
             <div>{stage>i?<Check size={19}/>:<Symbol size={19}/>}</div>
             <span>{label}</span>
             {stage===i&&<small>{stage===4?'Complete':'Current'}</small>}
           </li>)}</ol>}
-        {cancelled||stage===4?<a href="/menu" className="cta reorder">Order again <ArrowRight size={17}/></a>:test?
+        {!pending&&(cancelled||stage===4)?<a href="/menu" className="cta reorder">Order again <ArrowRight size={17}/></a>:test?
           <div className="sync-row"><span role="status">{sync.error?'Update failed. Showing the last known status.':sync.checking?'Checking for updates…':'Updates every 15 seconds'}</span>
             <button type="button" disabled={sync.checking} onClick={sync.refresh}><RefreshCw size={15}/>Refresh</button>
           </div>:<p className="preview-guide">This demo updates in this browser only. No payment was taken.</p>}
-        {stage===4&&<div style={{marginTop:14}}><FeedbackButton label="How was your bite? Leave a review" orderReference={reference}/></div>}
+        {!cancelled&&stage===4&&<div style={{marginTop:14}}><FeedbackButton label="How was your bite? Leave a review" orderReference={reference}/></div>}
       </div>)
   return <section className={'checkout-grid journey '+(showProgressFirst?'progress-first':'')}>
     <div>
@@ -182,7 +194,7 @@ function Status({order,test=false,onUpdated,sync}){
       <div className="bill"><b className="track-ref">{reference}</b><button aria-label="Copy reference" onClick={copy}><Copy size={17}/></button></div>
       <div role="status">{notice}</div>
       <div className="bank">{delivery?<Bike/>:<Store/>}{delivery?zone?'Delivery · '+zone:'Delivery':'Kitchen pickup'}</div>
-      <div className="bill">Payment<b>{test?paid?'Verified':order.payment_status==='proof_uploaded'?'Under review':order.payment_status.replaceAll('_',' '):'Demo only'}</b></div>
+      <div className="bill">Payment<b>{test?rejected?'New receipt needed':paid?'Verified':order.payment_status==='proof_uploaded'?'Under review':order.payment_status.replaceAll('_',' '):'Demo only'}</b></div>
       {!test&&<>{items.map(({name,image,details,count,price},i)=><div className="order-item" key={i}>
         <img src={image} alt=""/><div>{count} × {name}<br/><small>{details}</small></div><b>{money(count*price)}</b>
       </div>)}

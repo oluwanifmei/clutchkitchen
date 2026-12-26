@@ -194,10 +194,10 @@ export default function ChatWidget({items,packages,cartCount,add}){
               <span><b>{item.name}</b><small>{money(item.price)}</small></span>
               <button type="button" onClick={()=>addProduct(item)}>Add</button>
             </div>)}</div>}
-          {message.packages&&<div className="ck-chat-packages">{message.packages.map(([name,,description,guests,image],index)=>
+          {message.packages&&<div className="ck-chat-packages">{message.packages.map(([name,,description,guests,image,,max,price],index)=>
             <a className="ck-chat-package" key={`${name}-${index}`} href="/catering#quote">
               <img src={image} alt=""/>
-              <span><b>{name}</b><small>From {guests} guests · Quote required</small><span>{description}</span></span>
+              <span><b>{name}</b><small>{max?guests+'–'+max:'From '+guests} guests · {price?'From '+money(price):'Quote required'}</small><span>{description}</span></span>
               <ArrowUpRight size={15}/>
             </a>)}</div>}
           {message.showRatings&&<div className="ck-chat-ratings">{ratings.map(([score,emoji,label])=>

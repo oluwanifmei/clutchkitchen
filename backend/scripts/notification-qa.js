@@ -47,12 +47,22 @@ try{
   await post('account/login',owner)
   const customer={email:'guest@example.invalid',phone:'08000000000',customer:'Test Guest'}
   const {rows:[item]}=await client.query('select id,price,options from products where is_available order by id limit 1')
-  const {reference:id}=await post('orders',{...customer,delivery:false,items:[{id:item.id,choice:item.options?.choices?.[0]||'Regular',quantity:1,extras:[]}],expected:Number(item.price)},201)
+  const orderData={...customer,delivery:false,items:[{id:item.id,choice:item.options?.choices?.[0]||'Regular',quantity:1,extras:[]}],expected:Number(item.price)}
+  const {reference:id}=await post('orders',orderData,201)
   await post('orders/'+id+'/proof',{})
   await post('admin/orders/confirm-payment',{id})
   await post('admin/orders/confirm-payment',{id},409)
   for(const step of [2,3,4])await post('admin/orders',{id,step})
-  const event=await post('catering-requests',{Name:customer.customer,Email:customer.email,Phone:customer.phone,Location:'Test',Guests:'25',Date:'2035-01-01',Event:'Test',Package:'Build your own',Notes:'Sample'},201)
+  const pkg={name:'Test '+crypto.randomUUID(),guests:10,guests_max:25,available:true,price:30000,description:'Fixture'}
+  await post('admin/packages',{...pkg,guests_max:9},400)
+  await post('admin/packages',pkg)
+  const storefront=await (await localFetch(root+'/api/storefront')).json()
+  const published=storefront.packages.find(p=>p.name===pkg.name)
+  assert.equal(published.guests_max,25)
+  assert.equal(published.price,30000)
+  const enquiry={Name:customer.customer,Email:customer.email,Phone:customer.phone,Location:'Test',Guests:'25',Date:'2035-01-01',Event:'Test',Package:pkg.name,Notes:'Sample'}
+  for(const Guests of ['9','26'])await post('catering-requests',{...enquiry,Guests},409)
+  const event=await post('catering-requests',enquiry,201)
   const quote={id:Number(event.reference.slice(3)),status:'Quoted',quote:'45000',notes:'staff only'}
   await post('admin/catering',quote)
   await post('admin/catering',quote)
@@ -64,6 +74,27 @@ try{
   assert(!JSON.stringify(messages).includes('staff only'))
   assert(guest.some(m=>m.text.includes('45,000')))
   console.log('Passed: 7 customer emails, 3 owner alerts, no duplicate confirmation or quote, private notes excluded')
+  const endpoint='admin/orders/resolve'
+  const refund={id,action:'refund',expectedStatus:'completed',expectedPayment:'paid',version:1,reason:'Returned',reference:'PRIVATE-TEST',returned:true}
+  const ownerCookie=cookie
+  cookie=''
+  await post(endpoint,refund,401)
+  cookie=ownerCookie
+  await post(endpoint,{...refund,returned:false},400)
+  await post(endpoint,{...refund,action:'cancel'},409)
+  await post(endpoint,refund)
+  await post(endpoint,refund,409)
+  const {reference:unpaid}=await post('orders',orderData,201)
+  const cancel={id:unpaid,action:'cancel',expectedStatus:'received',expectedPayment:'awaiting_payment',version:0,reason:'Out of stock'}
+  await post(endpoint,{...cancel,reason:' '},400)
+  await post(endpoint,cancel)
+  await post('admin/orders/confirm-payment',{id:unpaid},409)
+  await post('orders/'+unpaid+'/proof',{},409)
+  const result=await (await localFetch(root+'/api/orders/'+unpaid)).json()
+  assert.equal(result.status,'cancelled')
+  assert(!result.bank)
+  assert(!JSON.stringify(messages).includes('PRIVATE-TEST'))
+  console.log('Passed: unauthorized action, unpaid cancellation, completed refund, duplicate and stale payment protections')
 }finally{
   server.close()
   await pending

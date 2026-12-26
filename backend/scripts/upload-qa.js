@@ -33,7 +33,7 @@ const fill=async(p,data)=>{for(const [k,v] of Object.entries(data))await p.locat
 async function page(width,path){
   const context=await browser.newContext({viewport:{width,height:900}})
   const p=await context.newPage()
-  p.setDefaultTimeout(26000)
+  p.setDefaultTimeout(45000)
   p.on('pageerror',e=>console.error('Page error',e.message))
   await context.route(base+'/**',r=>{
     const path=new URL(r.request().url()).pathname
@@ -115,6 +115,56 @@ try{
  await a.locator('.proof-photo').evaluate(img=>img.decode())
  assert.equal((await fetch(root+'/api/menu-images/'+(await client.query('select id from kitchen_images where order_id is not null limit 1')).rows[0].id)).status,404)
  console.log('Admin-only proof decoded and payment awaiting review')
+ if(process.argv.includes('--resolutions')){
+   const record=()=>a.locator('.record').filter({hasText:ref}).click()
+   const saved=()=>a.waitForSelector('dialog[open]',{state:'hidden'})
+   const verify=async(title,state)=>{
+     await p.reload()
+     await p.locator('.now h3').filter({hasText:title}).waitFor()
+     const result=await status()
+     assert.equal(result.payment_status,state)
+     assert(!('refund_reference' in result))
+     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+     console.log(width,title)
+   }
+   const resolve=async(action,confirm,reason)=>{
+     await btn(a,action).click()
+     await a.locator('[name=reason]').fill(reason)
+     if(action==='Record full refund'){
+       await a.locator('[name=reference]').fill('TEST-PRIVATE')
+       await a.locator('[name=returned]').check()
+     }
+     await btn(a,confirm).click()
+     await saved()
+   }
+   await resolve('Reject payment proof','Request new receipt','Please show the transaction date')
+   await p.locator('.now h3').filter({hasText:'New receipt needed'}).waitFor()
+   assert.equal(await p.locator('.pay-card').count(),0)
+   await file.setInputFiles('../frontend/public/clutch-kitchen.png')
+   await btn(p,'Send screenshot').click()
+   await p.getByText('Payment notice received.',{exact:true}).waitFor()
+   await a.reload()
+   await tab('Orders')
+   await record()
+   await btn(a,'Confirm payment').click()
+   await saved()
+   await verify('Order confirmed','paid')
+   await record()
+   await resolve('Cancel order','Confirm cancellation','Kitchen closed')
+   await verify('Refund pending','refund_pending')
+   await record()
+   await resolve('Record full refund','Confirm refund record','Full payment returned')
+   await verify('Full refund recorded','refunded')
+   assert.equal((await status()).refund_reason,'Full payment returned')
+   assert.equal((await status()).cancellation_reason,'Kitchen closed')
+   await record()
+   assert.equal(await btn(a,'Record full refund').count(),0)
+   await a.locator('.proof-photo').evaluate(img=>img.decode())
+   await Promise.all([a,p].map(page=>page.context().unrouteAll({behavior:'wait'})))
+   await a.context().close()
+   await p.context().close()
+   continue
+ }
  for(const [action,title] of [['Confirm payment','Order confirmed'],['Mark as Preparing','Preparing your food'],[width===390?'Mark as Ready for pickup':'Mark as Out for delivery',width===390?'Ready for pickup':'Out for delivery'],['Mark as Completed',width===390?'Picked up':'Delivered']]){
    await btn(a,action).click()
    await a.waitForSelector('dialog[open]',{state:'hidden'})

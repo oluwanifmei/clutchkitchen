@@ -1,4 +1,5 @@
 import WhatsAppDraft from './WhatsAppDraft'
+import {money} from './MenuPage'
 import {api,config} from './store'
 import {useRef,useState,useEffect} from 'react'
 import {ArrowRight,ArrowDownRight,ChevronLeft,ChevronRight,Copy,X,Minus,Plus,Users,CalendarDays,Check,PartyPopper,Utensils,UserRound} from 'lucide-react'
@@ -48,11 +49,13 @@ export default function CateringPage(){
   const [summary,setSummary]=useState([])
   const form=useRef(null)
   const selected=packages.find(p=>p[0]===choice)
+  const maximum=selected?.[6]??2147483647
   function selectPackage(name){
     if(receipt)resetRequest()
     choose(name)
-    const min=packages.find(p=>p[0]===name)?.[3]||1
-    setGuests(String(Math.max(Number(guests)||1,min)))
+    const pkg=packages.find(p=>p[0]===name)
+    const min=pkg?.[3]||1
+    setGuests(String(Math.min(pkg?.[6]??2147483647,Math.max(Number(guests)||1,min))))
   }
   function resetRequest(){
     form.current.reset()
@@ -82,7 +85,7 @@ export default function CateringPage(){
       setReceipt(result.reference)
       preview.current.scrollTop=0
       setPayload(null)
-    }catch{setNotice('Submission unavailable. Check the details or copy the request.')}
+    }catch(err){setNotice(err.message==='409'?'Package availability or guest limits changed. Edit your request and check the guest count.':'Submission unavailable. Check the details or copy the request.')}
     finally{setSending(false)}
   }
   function prepare(e){
@@ -117,15 +120,16 @@ export default function CateringPage(){
       <p>{packages.length?'Choose a starting menu or request a custom spread.':'Tell us what you’d like and we’ll put together a custom menu.'}</p>
       <div className="party-sizes" role="group" aria-label="Party size">
         <span><Users size={18}/> Your guest list</span>
-        {[10,25,50,100].map(n=><button key={n} aria-pressed={Number(guests)===n} onClick={()=>{setGuests(String(n));if(minimum>n)choose(custom)}}>{n}</button>)}
+        {[10,25,50,100].map(n=><button key={n} aria-pressed={Number(guests)===n} onClick={()=>{setGuests(String(n));if(minimum>n||n>maximum)choose(custom)}}>{n}</button>)}
         <a href="#quote" onClick={()=>selectPackage(custom)}>Custom event <ArrowRight size={16}/></a>
       </div>
-      <div className="package-grid">{packages.map(([name,,desc,count,image])=>
+      <div className="package-grid">{packages.map(([name,,desc,count,image,,max,price])=>
         <div key={name} className={choice===name?"package selected":"package"}>
           <img src={image} alt=""/>
-          <div><small><Users size={16}/>From {count} guests</small>
+          <div><small><Users size={16}/>{max?count+'–'+max:'From '+count} guests</small>
           <h3>{name}</h3><p>{desc}</p>
-          <a href="#quote" onClick={()=>selectPackage(name)}>{choice===name?"Selected":Number(guests)<count?"Choose for "+count+"+ guests":"Choose package"} {choice===name?<Check size={18}/>:<ArrowRight size={18}/>}</a></div>
+          {price&&<strong style={{marginBottom:16}}>From {money(price)} per package</strong>}
+          <a href="#quote" onClick={()=>selectPackage(name)}>{choice===name?"Selected":max&&Number(guests)>max?"Choose for "+max+" guests":Number(guests)<count?"Choose for "+count+"+ guests":"Choose package"} {choice===name?<Check size={18}/>:<ArrowRight size={18}/>}</a></div>
         </div>)}</div>
     </section>
     <Gallery/>
@@ -133,7 +137,7 @@ export default function CateringPage(){
       <div><div className="label">Your event</div><h2>Let’s plan <em>your spread</em></h2>
         <div className="event-plan" aria-live="polite">
           <img key={choice} src={selected?.[4]||'/sharing.jpg'} alt=""/>
-          <div><small>YOUR SELECTION</small><strong>{choice}</strong><span>{guests||'—'} guests · Price by quote</span></div>
+          <div><small>YOUR SELECTION</small><strong>{choice}</strong><span>{guests||'—'} guests · {selected?.[7]?'From '+money(selected[7]):'Price by quote'}</span></div>
         </div>
         <ol><li>Review and send your request.</li><li>We check availability and contact you with a quote.</li><li>Agree on the details with the kitchen to confirm your booking.</li></ol>
       </div>
@@ -145,10 +149,10 @@ export default function CateringPage(){
         }}>
           {[custom,...packages.map(p=>p[0])].map(n=><option key={n}>{n}</option>)}
         </select></label>
-        <div>Guests {minimum>1&&<small>(min. {minimum})</small>}<div className="guest-count">
+        <div>Guests {selected?.[6]?<small>({minimum}–{maximum})</small>:minimum>1&&<small>(min. {minimum})</small>}<div className="guest-count">
           <button type="button" aria-label="One fewer guest" disabled={Number(guests)<=minimum} onClick={()=>setGuests(String(Number(guests)-1))}><Minus size={18}/></button>
-          <input aria-label="Guests" required name="Guests" type="number" min={minimum} step="1" value={guests} onChange={e=>setGuests(e.target.value)}/>
-          <button type="button" aria-label="One more guest" onClick={()=>setGuests(String(Number(guests)+1))}><Plus size={18}/></button>
+          <input aria-label="Guests" required name="Guests" type="number" min={minimum} max={maximum} step="1" value={guests} onChange={e=>setGuests(e.target.value)}/>
+          <button type="button" aria-label="One more guest" disabled={Number(guests)>=maximum} onClick={()=>setGuests(String(Number(guests)+1))}><Plus size={18}/></button>
         </div></div>
         <label>Event date<input required type="date" min={today()} name="Date" onFocus={e=>e.target.min=today()}/></label>
         <label>Event type<input name="Event" placeholder="Birthday, office lunch…" required pattern=".*\S.*"/></label>

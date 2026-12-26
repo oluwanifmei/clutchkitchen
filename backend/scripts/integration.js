@@ -51,7 +51,7 @@ try{
     }
     console.log(delivery?'Delivery OK':'Pickup OK')
   }
-  const event=await request('catering-requests',{Name:run,Phone:'08000000000',Guests:'25',Date:'2031-05-02',Location:'Synthetic test',Package:'Custom',Event:'Test'},201)
+  const event=await request('catering-requests',{Name:run,Phone:'08000000000',Guests:'25',Date:'2031-05-02',Location:'Synthetic test',Package:'Build your own',Event:'Test'},201)
   const id=+event.reference.slice(3)
   await request('admin/catering',{id,quote:50000,status:'Quoted',notes:'QA'})
   assert.ok((await request('admin/dashboard')).catering.some(c=>c.id===id&&c.status==='Quoted'))

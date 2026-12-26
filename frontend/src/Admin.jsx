@@ -10,7 +10,8 @@ import './admin.css'
 
 const tabs=['Overview','Orders','Payments','Menu','Catering','Analytics','Packages','Business info','Reviews']
 const icons=[LayoutDashboard,ShoppingBag,Landmark,Utensils,CalendarDays,ChartColumn,Package,Settings,MessageSquareHeart]
-const stage=o=>['Verify payment','Confirmed','Preparing',o.pickup?'Ready for pickup':'Out for delivery','Completed','Cancelled'][o.step]
+const resolution=o=>({rejected:'New receipt needed',refund_pending:'Refund pending',refunded:'Refunded',cancelled:'Cancelled'})[o.payment_status]
+const stage=o=>resolution(o)||['Verify payment','Confirmed','Preparing',o.pickup?'Ready for pickup':'Out for delivery','Completed','Cancelled'][o.step]
 const date=offset=>{
   const d=new Date()
   d.setDate(d.getDate()+offset)
@@ -113,7 +114,7 @@ export default function Admin(){
   if(!db)return <main className="boot">{stale?'Dashboard unavailable. Retrying…':'Opening dashboard…'} <a href="/">Return to storefront</a></main>
   const {orders,products,catering,feedback=[]}=db
   const pendingReviews=feedback.filter(f=>!f.approved).length
-  const waiting=orders.filter(o=>!paid(o)&&o.step===0)
+  const waiting=orders.filter(o=>!paid(o)&&o.step===0&&!resolution(o))
   const proofs=waiting.filter(o=>o.payment_status==='proof_uploaded')
   const cooking=orders.filter(o=>o.step===1||o.step===2)
   const handoff=orders.filter(o=>o.step===3)
@@ -162,7 +163,7 @@ export default function Admin(){
   const group=page===8?'feedback':page===6?'packages':page===3?'products':page===4?'catering':'orders'
   const list=page===0?orders.slice(0,5):(db[group]||[])
   const matches=o=>[o.id,o.phone,o.name,o.buyer,o.dish,o.category,o.payment_status,o.provider,o.topic,o.message,o.order_reference].join(' ').toLowerCase().includes(search.trim().toLowerCase())
-  const label=o=>group==='feedback'?o.approved?'Approved':'Pending':(['products','packages'].includes(group)?o.available?'Available':'Hidden':group==='catering'?o.status:o.payment_status==='expired'?'Expired':page===2?paid(o)?'Verified':o.step===5?'Cancelled':o.payment_status==='proof_uploaded'?'Review transfers':'Pending':stage(o))
+  const label=o=>group==='feedback'?o.approved?'Approved':'Pending':(['products','packages'].includes(group)?o.available?'Available':'Hidden':group==='catering'?o.status:resolution(o)||(o.payment_status==='expired'?'Expired':page===2?paid(o)?'Verified':o.step===5?'Cancelled':o.payment_status==='proof_uploaded'?'Review transfers':'Pending':stage(o)))
   const visible=list.filter(o=>matches(o)&&(filter==='All'||(filter==='Pending'&&page===2?waiting.includes(o):filter==='Active'&&page===1?o.step<4:filter==='In kitchen'?cooking.includes(o):filter==='Handoff'?handoff.includes(o):filter==='Review transfers'?proofs.includes(o):label(o)===filter)))
   return <div className="admin">
     <aside className="rail">
@@ -188,6 +189,7 @@ export default function Admin(){
         </div>
       </section>}
       {activePreviews>0&&page!==1&&<button className="preview-alert" onClick={()=>go(1)}>View demo orders ({activePreviews}) <ChevronRight size={16}/></button>}
+      {[0,1,2].includes(page)&&orders.some(o=>o.payment_status==='refund_pending')&&<button className="refund-link" onClick={()=>go(2,'Refund pending')}>Refunds pending · {money(sum(orders.filter(o=>o.payment_status==='refund_pending')))} <ChevronRight size={16}/></button>}
       {page===1&&previews.length>0&&<PreviewInbox orders={previews}/>}
       {(page===0||page===5)&&<>
         <div className="metrics" key={page}>
@@ -241,9 +243,9 @@ export default function Admin(){
         </div>}
         {visible.map(o=><button key={o.id} className="record" onClick={()=>open(group,o)}>
           {group==='products'?<img src={imageSrc(o.image)} alt=""/>:group==='feedback'?<b>{'★'.repeat(o.rating)}</b>:<b title={String(o.id)}>{group==='orders'?<><span className="full-ref">{o.id}</span><span aria-hidden="true">#{String(o.id).slice(-8).toUpperCase()}</span></>:o.id}</b>}
-          <div>{o.buyer||o.name}<small>{group==='feedback'?`${o.topic} · ${(o.message||'').slice(0,70)}${(o.message||'').length>70?'…':''}`:o.dish?date(-o.day)+' · '+(o.pickup?'Pickup':'Delivery'):o.category||o.description||o.name}</small></div>
-          <em className={['Pending','Review transfers','Verify payment','New'].includes(label(o))?'amber':''}>{label(o)==='Review transfers'?'Review transfer':label(o)}</em>
-          <b>{group==='feedback'?o.rating+'/5':['catering','packages'].includes(group)?o.guests+' guests':money(Number(o.price??o.amount))}</b><ChevronRight size={16}/>
+          <div>{o.buyer||o.name}<small>{group==='feedback'?`${o.topic} · ${(o.message||'').slice(0,70)}${(o.message||'').length>70?'…':''}`:o.dish?date(-o.day)+' · '+(o.pickup?'Pickup':'Delivery'):group==='packages'?(o.price?'From '+money(o.price):'Price by quote'):o.category||o.description||o.name}</small></div>
+          <em className={['Pending','Review transfers','Verify payment','New','Refund pending','New receipt needed'].includes(label(o))?'amber':''}>{label(o)==='Review transfers'?'Review transfer':label(o)}</em>
+          <b>{group==='feedback'?o.rating+'/5':['catering','packages'].includes(group)?(o.guests_max?o.guests+'–'+o.guests_max:o.guests)+' guests':money(Number(o.price??o.amount))}</b><ChevronRight size={16}/>
         </button>)}
         {!visible.length&&<p className="ad-empty">{search||filter!=='All'?'No matches. Try another search or filter.':'No records yet.'}</p>}
       </div>}
@@ -264,19 +266,24 @@ function Editor({type,row:o,save,busy}){
     <div className="order-label">ORDER DETAILS</div><h2>{o.buyer}</h2><div className="owner-ref">{o.id}</div>
     <p>{o.pickup?'Pickup':'Delivery'} · {o.provider==='bank_transfer'?'Bank transfer':'Paystack test'} · {stage(o)}</p>
     <div className="kitchen-ticket"><strong>{o.dish}</strong><span>{o.phone}</span>{o.address&&<span>{o.address}</span>}{o.notes&&<span>Notes · {o.notes}</span>}</div>
-    <WhatsAppDraft phone={o.phone} text={'Clutch Kitchen · '+o.id+' · '+money(o.amount)+' — '+(o.payment_status==='expired'?'Reservation expired':o.step===0?(o.payment_status==='proof_uploaded'?'We are checking your transfer. Please do not pay again.':'Awaiting payment'):stage(o))+'.'}>Update customer on WhatsApp</WhatsAppDraft>
+    <WhatsAppDraft phone={o.phone} text={'Clutch Kitchen · '+o.id+' · '+money(o.amount)+' — '+(resolution(o)|| (o.payment_status==='expired'?'Reservation expired':o.step===0?(o.payment_status==='proof_uploaded'?'We are checking your transfer. Please do not pay again.':'Awaiting payment'):stage(o)))+'.'}>Update customer on WhatsApp</WhatsAppDraft>
     <p>{money(o.amount)} {o.pickup?'':'including delivery'}</p>
     {o.payment_proof_url?.startsWith('/api/admin/proofs/')?
       <a className="proof-link" href={imageSrc(o.payment_proof_url)} target="_blank" rel="noreferrer">
         <img className="proof-photo" src={imageSrc(o.payment_proof_url)} crossOrigin="use-credentials" alt="Transfer receipt"/>Open full receipt ↗
       </a>:o.payment_proof_url?.startsWith('https://')&&<a className="proof-link" href={o.payment_proof_url} target="_blank" rel="noreferrer">Open receipt link ↗</a>}
-    {o.payment_status==='expired'?<p><b>Expired:</b> Unpaid reservation passed the 30-minute window and was automatically cancelled.</p>:!paid(o)&&o.step===0?(o.provider==='bank_transfer'?<>
+    {resolution(o)?<div className="decision-note"><strong>{resolution(o)}</strong>
+      {o.cancellation_reason&&<p>{o.cancellation_reason}</p>}
+      {o.payment_status==='rejected'&&<p>{o.rejection_reason}</p>}
+      {o.refund_reference&&<p>{o.refund_reason} · Bank reference {o.refund_reference}</p>}
+    </div>:o.payment_status==='expired'?<p><b>Expired:</b> Unpaid reservation passed the 30-minute window and was automatically cancelled.</p>:!paid(o)&&o.step===0?(o.provider==='bank_transfer'?<>
       <p>Payment status: <b>{o.payment_status.replaceAll('_',' ')}</b>.{o.payment_expires_at&&o.payment_status==='awaiting_payment'&&<> Expires {new Date(o.payment_expires_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}.</>} Verify the transfer landed in your bank app before confirming.</p>
       <button onClick={()=>save('orders/confirm-payment',{id:o.id})}>Confirm payment</button>
     </>:<p>Awaiting Paystack verification. Fulfilment starts after payment is confirmed.</p>):paid(o)&&o.step!==5&&<>
       <p>Payment verified</p>
       {o.step>0&&o.step<4&&<button onClick={()=>save(type,{...o,step:o.step+1})}>Mark as {stage({...o,step:o.step+1})}</button>}
     </>}
+    {o.provider==='bank_transfer'&&<OrderActions o={o} save={save} busy={busy}/>}
   </>
   if(type==='feedback')return <>
     <h2>{o.buyer} · {'★'.repeat(o.rating)}{'☆'.repeat(5-o.rating)} ({o.rating}/5)</h2>
@@ -301,11 +308,14 @@ function Editor({type,row:o,save,busy}){
     <form onSubmit={e=>{
       e.preventDefault()
       const data=Object.fromEntries(new FormData(e.currentTarget))
-      save(type,{id:o.id,...data,guests:Number(data.guests),available:!!data.available})
+      save(type,{id:o.id,...data,guests:Number(data.guests),guests_max:data.guests_max?Number(data.guests_max):null,price:data.price?Number(data.price):null,available:!!data.available})
     }}>
       <label>Package name<input required name="name" defaultValue={o.name}/></label>
       <label>Menu description<textarea required name="description" defaultValue={o.description}/></label>
-      <label>Minimum guests<input type="number" min="1" required name="guests" defaultValue={o.guests}/></label>
+      <label>Minimum guests<input type="number" min="1" max="2147483647" required name="guests" defaultValue={o.guests} onChange={e=>e.target.form.elements.guests_max.min=e.target.value||1}/></label>
+      <label>Maximum guests (optional)<input type="number" min={o.guests||1} max="2147483647" name="guests_max" placeholder="No upper limit" defaultValue={o.guests_max??''}/></label>
+      <label>Starting package price (₦)<input type="number" min="1" max="2147483647" name="price" placeholder="Leave blank for quote only" defaultValue={o.price??''}/></label>
+      <small>Shown as a starting price for the whole package. Confirm the final amount in the event quote.</small>
       <label className="check"><input name="available" type="checkbox" defaultChecked={o.available}/> Show on catering page</label>
       <button>Save package</button>
     </form>
@@ -344,4 +354,35 @@ function Editor({type,row:o,save,busy}){
       <button disabled={busy||upload===null}>{busy?(upload?'Uploading and saving…':'Saving…'):'Save changes'}</button>
     </form>
   </>
+}
+
+function OrderActions({o,save,busy}){
+  const [action,setAction]=useState('')
+  const refund=action==='refund'
+  const actions=[]
+  if(o.payment_status==='proof_uploaded')actions.push(['reject','Reject payment proof'])
+  if(o.step<4)actions.push(['cancel','Cancel order'])
+  if(o.payment_status==='refund_pending'||(o.step===4&&paid(o)))actions.push(['refund','Record full refund'])
+  if(!actions.length)return null
+  return <div className="order-actions">
+    {!action?actions.map(([value,label])=><button type="button" key={value} disabled={busy} onClick={()=>setAction(value)}>{label}</button>):
+      <form onSubmit={e=>{
+        e.preventDefault()
+        const fields=new FormData(e.currentTarget)
+        save('orders/resolve',{id:o.id,action,expectedStatus:o.status,expectedPayment:o.payment_status,version:o.proof_version,
+          reason:fields.get('reason'),reference:fields.get('reference'),returned:fields.has('returned')})
+      }}>
+        <strong>{actions.find(([value])=>value===action)?.[1]}</strong>
+        <p>{refund?'Record only after sending the money through your bank. This does not transfer funds.':
+          action==='reject'?'The customer can upload a replacement screenshot without paying again.':
+          paid(o)?'Cancelling marks the full amount as refund pending.':'Check your bank first. If payment arrived, confirm it before cancelling.'}</p>
+        <label>Reason shown to customer<textarea name="reason" required maxLength={300} placeholder="Explain the decision without sharing private details"/></label>
+        {refund&&<>
+          <label>Private bank reference<input name="reference" required maxLength={100}/></label>
+          <label className="check"><input type="checkbox" name="returned" required/> I have returned {money(o.amount)} to the customer.</label>
+        </>}
+        <button disabled={busy}>{busy?'Saving…':refund?'Confirm refund record':action==='reject'?'Request new receipt':'Confirm cancellation'}</button>
+        <button type="button" disabled={busy} onClick={()=>setAction('')}>Go back</button>
+      </form>}
+  </div>
 }

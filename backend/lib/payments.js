@@ -111,7 +111,7 @@ export async function submitProof(req,res){
   if(!validProofUrl(proofUrl))return res.status(400).json({error:'Proof link must start with https://'})
   const {rows}=await database().query(
     `update orders
-     set payment_status='proof_uploaded',
+     set payment_status='proof_uploaded',proof_version=proof_version+1,
          payment_proof_url=case when $2<>'' then $2 else payment_proof_url end
      where order_number=$1
        and provider='bank_transfer'
@@ -138,10 +138,9 @@ export async function uploadProofImage(req,res){
   // Only a pending transfer can write a proof. Replace the previous image atomically.
   const {rows}=await database().query(
     `with accepted as (
-       update orders set payment_status='proof_uploaded', payment_proof_url=$2
+       update orders set payment_status='proof_uploaded',proof_version=proof_version+1,rejection_reason=null,payment_proof_url=$2
        where order_number=$1 and provider='bank_transfer' and status='received'
-         and payment_status in ('awaiting_payment','proof_uploaded')
-         and (payment_expires_at is null or payment_expires_at > now())
+         and (payment_status in ('rejected','proof_uploaded') or (payment_status='awaiting_payment' and (payment_expires_at is null or payment_expires_at>now())))
        returning id
      )
      insert into kitchen_images(order_id,mime,content)
@@ -207,7 +206,7 @@ export async function orderStatus(req,res){
   if(!validRef(req.params.reference))return res.sendStatus(400)
   await expireUnpaidOrders().catch(()=>{})
   const {rows}=await database().query(
-    `select status,payment_status,total,type,provider,payment_expires_at,delivery_fee,
+    `select status,payment_status,total,type,provider,payment_expires_at,delivery_fee,cancellation_reason,rejection_reason,refund_reason,refunded_at,
       (select json_agg(json_build_object('name',coalesce(i.product_name,p.name),
         'count',i.quantity,'price',i.unit_price,'options',i.selection) order by i.id)
        from order_items i left join products p on p.id=i.product_id where i.order_id=o.id) as lines

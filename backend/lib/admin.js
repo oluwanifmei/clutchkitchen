@@ -62,7 +62,7 @@ admin.get('/dashboard',async(req,res)=>{
   await expireUnpaidOrders(db).catch(()=>{})
   const {rows:orders}=await db.query(`
     select o.order_number id, c.name buyer,c.phone,o.address,o.notes,o.total amount,o.type='pickup' pickup,
-    o.status,o.payment_status,o.provider,o.payment_proof_url,o.payment_expires_at,
+    o.status,o.payment_status,o.provider,o.proof_version,o.cancellation_reason,o.rejection_reason,o.refund_reason,o.refund_reference,o.refunded_at,o.payment_proof_url,o.payment_expires_at,
     (now() at time zone 'Africa/Lagos')::date-(o.created_at at time zone 'Africa/Lagos')::date as day,
     json_agg(json_build_object('name',coalesce(i.product_name,p.name),'quantity',i.quantity,'options',i.selection)) as lines
     from orders o join customers c on c.id=o.customer_id join order_items i on i.order_id=o.id
@@ -76,7 +76,7 @@ admin.get('/dashboard',async(req,res)=>{
     r.event_date::text date,r.guests,r.location venue,r.notes request,r.kitchen_notes notes,r.quote_amount quote,r.status
     from catering_requests r join customers c on r.customer_id=c.id left join catering_packages p on p.id=r.package_id order by r.created_at desc`)
   for(const r of catering)r.status=status[values.indexOf(r.status)]
-  const {rows:packages}=await db.query('select id,name,description,guests_min guests,is_active available from catering_packages order by id')
+  const {rows:packages}=await db.query('select id,name,description,guests_min guests,guests_max,price,is_active available from catering_packages order by id')
   const feedback=await db.query(`select id,customer_name buyer,order_reference,rating,topic,message,is_approved approved,owner_reply reply,created_at::text created
     from feedback order by created_at desc limit 100`).then(r=>r.rows).catch(()=>[])
   const profile=await readProfile()
@@ -89,6 +89,33 @@ admin.post('/orders',async(req,res)=>{
     from customers c where c.id=o.customer_id and order_number=$1 and payment_status='paid' and (status=$3 or (status='ready_for_pickup' and $3='out_for_delivery')) returning c.email,o.type,o.total,o.status,o.provider`,[id,stages[step],stages[step-1]])
   if(rows?.[0])orderEmail(rows[0],id).catch(()=>{})
   res.status(rowCount?200:409).json({updated:rowCount})
+})
+// Match the exact state reviewed by the owner, including receipt replacements.
+admin.post('/orders/resolve',async(req,res)=>{
+  const {id,action,reason,reference,expectedStatus,expectedPayment,version,returned}=req.body||{}
+  if(!valid(id)||!valid(reason)||reason.length>300||!Number.isInteger(version)||
+    !valid(expectedStatus)||!valid(expectedPayment)||!['cancel','reject','refund'].includes(action))return res.sendStatus(400)
+  if(action==='refund'&&(!valid(reference)||reference.length>100||returned!==true))return res.sendStatus(400)
+  const changes={
+    reject:"payment_status='rejected',rejection_reason=$2",
+    cancel:"status='cancelled',cancellation_reason=$2,payment_status=case when o.payment_status='paid' then 'refund_pending' else 'cancelled' end",
+    refund:"payment_status='refunded',refund_reason=$2,refund_reference=$7,refunded_at=now()"
+  }
+  const rules={
+    reject:"o.status='received' and o.payment_status='proof_uploaded'",
+    cancel:"o.status not in ('completed','cancelled') and o.payment_status in ('paid','awaiting_payment','proof_uploaded','rejected')",
+    refund:"((o.status='cancelled' and o.payment_status='refund_pending') or (o.status='completed' and o.payment_status='paid'))"
+  }
+  const args=[id,reason.trim(),req.owner.id,expectedStatus,expectedPayment,version]
+  if(action==='refund')args.push(reference.trim())
+  const {rows:[order]}=await database().query(
+    'update orders o set '+changes[action]+', decision_by=$3 from customers c '+
+    "where o.customer_id=c.id and o.order_number=$1 and o.provider='bank_transfer' "+
+    'and o.status=$4 and o.payment_status=$5 and o.proof_version=$6 and '+rules[action]+
+    ' returning o.payment_status,o.total,o.type,c.email,o.proof_version',args)
+  if(!order)return res.sendStatus(409)
+  orderEmail({...order,status:order.payment_status},id,reason.trim()).catch(()=>{})
+  res.json({updated:true})
 })
 admin.post('/orders/confirm-payment',async(req,res)=>{
   const {id}=req.body||{}
@@ -160,11 +187,17 @@ export async function catering(req,res){
   const {Name,Phone,Location,Guests,Date:day,Event,Package,Notes,Email=''}=req.body||{}
   if(typeof Email!=='string'||Email.length>254||(Email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(Email.trim())))return res.sendStatus(400)
   if(![Name,Phone,Location,day,Event,Package].every(valid)||!/^(0|\+234)[789]\d{9}$/.test(Phone.replaceAll(' ',''))||
-    !Number.isInteger(+Guests)||+Guests<1||!/^\d{4}-\d{2}-\d{2}$/.test(day)||day<new Date().toLocaleDateString('sv-SE',{timeZone:'Africa/Lagos'}))return res.sendStatus(400)
-  const {rows:[r]}=await database().query(`with buyer as (insert into customers(name,phone,email) values($1,$2,$9) returning id)
+    !Number.isInteger(+Guests)||+Guests<1||+Guests>2147483647||!/^\d{4}-\d{2}-\d{2}$/.test(day)||day<new Date().toLocaleDateString('sv-SE',{timeZone:'Africa/Lagos'}))return res.sendStatus(400)
+  const {rows:[r]}=await database().query(`with eligible as (
+    select id from catering_packages where name=$7 and is_active and $4::integer>=guests_min
+      and (guests_max is null or $4::integer<=guests_max)
+    union all select null::integer where $7='Build your own'
+    limit 1
+  ), buyer as (insert into customers(name,phone,email) select $1,$2,$9 from eligible returning id)
     insert into catering_requests(customer_id,event_date,guests,location,event_type,package_id,notes)
-    select id,$3,$4,$5,$6,(select id from catering_packages where name=$7 and is_active limit 1),$8 from buyer returning id`,
+    select buyer.id,$3,$4,$5,$6,eligible.id,$8 from buyer cross join eligible returning id`,
     [Name,Phone,day,Guests,Location,Event,Package,Notes,Email.trim()||null])
+  if(!r)return res.status(409).json({error:'Check the package and guest count.'})
   const reference='EV-'+r.id
   if(Email)sendEmail({to:Email.trim(),subject:'Clutch Kitchen · Catering request '+reference,text:'We received your enquiry for '+Guests+' guests on '+day+'. Your reference is '+reference+'. We will contact you about availability and pricing. This does not reserve your date.',key:'enquiry-'+reference}).catch(()=>{})
   notifyOwner(
@@ -200,14 +233,16 @@ admin.post('/profile',async(req,res)=>{
   res.json({updated:true})
 })
 admin.post('/packages',async(req,res)=>{
-  const {id,name,description,guests,available}=req.body
+  const {id,name,description,guests,available,guests_max=null,price=null}=req.body
+  if(guests>2147483647||[guests_max,price].some(n=>n!==null&&(!Number.isInteger(n)||n<1||n>2147483647))||
+    (guests_max!==null&&guests_max<guests))return res.sendStatus(400)
   if(!valid(name)||!valid(description)||!Number.isInteger(guests)||guests<1||typeof available!=='boolean'||name.trim()==='Build your own')return res.sendStatus(400)
   const db=database()
   const duplicate=await db.query('select 1 from catering_packages where lower(name)=lower($1) and id is distinct from $2',[name.trim(),id])
   if(duplicate.rowCount)return res.sendStatus(409)
-  const args=[name.trim(),description.trim(),guests,available]
-  const result=id?await db.query('update catering_packages set name=$1,description=$2,guests_min=$3,is_active=$4 where id=$5',[...args,id]):
-    await db.query('insert into catering_packages(name,description,guests_min,is_active) values($1,$2,$3,$4)',args)
+  const args=[name.trim(),description.trim(),guests,available,guests_max,price]
+  const result=id?await db.query('update catering_packages set name=$1,description=$2,guests_min=$3,is_active=$4,guests_max=$5,price=$6 where id=$7',[...args,id]):
+    await db.query('insert into catering_packages(name,description,guests_min,is_active,guests_max,price) values($1,$2,$3,$4,$5,$6)',args)
   res.status(result.rowCount?200:404).json({updated:result.rowCount})
 })
 

@@ -137,3 +137,5 @@
 }
 @keyframes status-arrival{from{opacity:0;transform:scale(.72) rotate(-12deg)}}
 @keyframes status-turn{to{transform:rotate(360deg)}}
+.tracking .resolution-info p{margin:14px;border-left:3px solid #f9bc09;font-size:15px;overflow-wrap:anywhere}
+.tracking .resolution-info b{display:block;margin-bottom:4px}
