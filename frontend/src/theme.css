@@ -22,7 +22,7 @@ html[data-theme=dark] body{background:var(--night);color:var(--paper)}
 [data-theme=dark] #root .home-page .hero{
   background:radial-gradient(ellipse at 74% 40%,#075953,transparent 58%),linear-gradient(118deg,#061819,#003c3c)
 }
-[data-theme=dark] #root :is(.ck-services,.ck-process,.dish-search,.dishes article,.custom,.order-row,
+[data-theme=dark] #root :is(.ck-process,.dish-search,.dishes article,.custom,.order-row,
   .cart-drawer[open],.bag-actions,.ck-review-card,.ck-fb-dialog,.account-dialog,.account-panel,.reset-card,
   .package,.party-sizes,#quote form,#quote dialog,#quote .event-success,.help-grid a,#contact dl,
   .checkout .panel,.history-card,.history-empty,.ck-chat-panel,.ck-chat-form,.admin .box,.admin dialog,
@@ -44,7 +44,7 @@ html[data-theme=dark] body{background:var(--night);color:var(--paper)}
 }
 [data-theme=dark] #root .dish-search input{background:transparent}
 [data-theme=dark] #root :is(input,textarea)::placeholder{color:#a9c1bd}
-[data-theme=dark] #root :is(.ck-services-row a,.ck-services-row button,.ck-closer,.catalog .dishes h3,
+[data-theme=dark] #root :is(.ck-closer,.catalog .dishes h3,
   .catalog .custom .options legend,.bag-info h4,.bag-grand,.bag-line-total,.cart-empty h3,.ck-review-card blockquote,
   .ck-stepper span,.timeline li,.history-head,.admin .record b:first-child,.admin .order-label,
   .ck-auth.recovery [role=status],.account-panel .ck-auth,.admin-login .ck-auth){color:var(--paper)}
@@ -54,7 +54,7 @@ html[data-theme=dark] body{background:var(--night);color:var(--paper)}
   .member-id small,.cart-empty,.bag-meta,.bag-calc,.bag-summary>div,.bag-delivery-note,.bag-pair small,
   .zone-list,.history-card small,.history-card p,.tracking .sync-row,.ad-note,.ad-mode,.admin small,
   .ck-chat-product small,.ck-chat-package small,.ck-chat-package>span>span){color:var(--soft)}
-[data-theme=dark] #root :is(.home-page em,.home-page .eyebrow,.ck-process li b,.ck-services-row svg:first-child,
+[data-theme=dark] #root :is(.home-page em,.home-page .eyebrow,.ck-process li b,
   .ck-favourites article:hover h3,.catalog .dishes small,.ck-reviews-head em,.ck-owner-reply small,
   .ck-mood,.ck-auth h2 em,.ck-auth small:first-child,.ck-auth .auth-switch,.ck-auth .pass-field button,
   .member-link:hover,.ck-auth .pass-hint,.custom-calc b,.checkout h3 em,.checkout .empty em,.bag-cat,
@@ -71,7 +71,7 @@ html[data-theme=dark] body{background:var(--night);color:var(--paper)}
 [data-theme=dark] #root :is(.account-dialog,.reset-card,.cart-drawer[open]){border-top:3px solid var(--sun)}
 [data-theme=dark] #root .ck-auth [role=alert]{background:#492822;color:#ffd4c2}
 @media(prefers-reduced-motion:no-preference){
-  body,header,.home-page,.catalog,.about-page,.checkout,.events,.history,.admin,.tracking,.ck-services,.ck-process{transition:background-color .28s,color .22s}
+  body,header,.home-page,.catalog,.about-page,.checkout,.events,.history,.admin,.tracking,.ck-process{transition:background-color .28s,color .22s}
 }
 @media(prefers-reduced-motion:reduce){#root .theme-switch,#root .theme-switch svg{transition:none}}
 

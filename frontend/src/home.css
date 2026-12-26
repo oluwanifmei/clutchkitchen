@@ -167,7 +167,7 @@ body:has(.home-page) footer .foot{gap:36px}
 }
 
 /* Service shortcuts and food photography */
-.ck-services{background:#f6f1df;border-bottom:1px solid #e9e0c8}
+.ck-services{background:#f6f1df;color:#003f40;border-bottom:1px solid #e9e0c8}
 .ck-services-row{display:flex;justify-content:center;align-items:center;padding:12px 0}
 .ck-services-row :is(a,button){flex:1;display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;border:0;border-radius:0;background:none;color:#004747;padding:6px;font-weight:750}
 .ck-services-row :is(a,button)+*{border-left:1px solid #d8cfb5}
