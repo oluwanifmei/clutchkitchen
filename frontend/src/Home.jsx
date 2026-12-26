@@ -1,3 +1,4 @@
+import {Favourite} from './Saved'
 import {useState,useRef} from 'react'
 import {Store,ChevronDown,ZoomIn,X} from 'lucide-react'
 import {ArrowRight, ArrowUpRight, Utensils, ShoppingBag, Wallet, Bike, ChefHat,Shuffle} from 'lucide-react'
@@ -119,7 +120,7 @@ export default function Home({controls}){
       <div className="eyebrow">Kitchen favourites</div>
       <h2>Our <em>bestsellers</em></h2>
       <div className="ck-favourites">{hits.map(p=><article key={p.id}>
-        <DishPhoto dish={p}/>
+        <DishPhoto dish={p}/><Favourite item={p}/>
         <div className="dish-caption"><div><h3>{p.name}</h3><p>{p.desc}</p></div>
         <div className="dish-order"><strong>{money(p.price)}</strong>{controls(p.i)}</div></div>
       </article>)}</div>
@@ -127,7 +128,7 @@ export default function Home({controls}){
     <section id="menu">
       <div className="menu-title"><h2>Explore the <em>menu</em></h2><a href="/menu">View full menu <ArrowRight size={18}/></a></div>
       <div className="cards">{more.map(p=><article key={p.id}>
-        <img loading="lazy" src={p.image} alt={p.name}/>
+        <Favourite item={p}/><img loading="lazy" src={p.image} alt={p.name}/>
         <div className="menu-text"><h3>{p.name}</h3><p>{p.desc}</p><strong>{money(p.price)}</strong></div>
         {controls(p.i)}
       </article>)}</div>

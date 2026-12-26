@@ -1,0 +1,102 @@
+/* Keep the brand gold and teal on both palettes. */
+#root .theme-switch{
+  display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;gap:0;
+  border:1px solid #ffffff60;border-radius:50%;color:#ffce46;background:#003f40;
+}
+#root .theme-switch:hover{background:#00625f;border-color:#ffce46}
+.theme-switch svg{grid-area:1/1;transition:transform .35s ease,opacity .24s}
+.theme-switch[aria-pressed=false] svg:last-child,.theme-switch[aria-pressed=true] svg:first-child{opacity:0;transform:rotate(-90deg) scale(.35)}
+:is(.admin-login,.reset-stage)>.theme-switch{position:absolute;right:14px;top:14px;z-index:2}
+body :is(.admin-login,.reset-stage){padding-top:68px}
+@media(max-width:1100px) and (min-width:761px){
+  header nav .brand{max-width:14vw}
+  header nav .links{gap:7px;font-size:12px}
+  header nav .bag-btn span{display:none}
+}
+@media(max-width:760px){
+  header nav .brand{width:min(40vw,calc(100% - 204px))}
+  header nav .bag-btn{padding:8px;gap:4px}
+  header nav .toggle{padding:4px}
+}
+
+html[data-theme=dark]{
+  color-scheme:dark;
+  --night:#081b1d;--card:#102c2e;--raised:#193a3c;--edge:#345658;
+  --paper:#fffaf0;--soft:#bed4d1;--mint:#76e0c8;--sun:#ffcd43;
+  background:var(--night);
+}
+html[data-theme=dark] body{background:var(--night);color:var(--paper)}
+[data-theme=dark] #root :is(.home-page,.catalog,.about-page,.checkout,.events,.history,.admin,.boot,.blueprint,.tracking){
+  background:var(--night);color:var(--paper)
+}
+[data-theme=dark] #root header{background:#003f40}
+[data-theme=dark] #root .home-page .hero{
+  background:radial-gradient(ellipse at 74% 40%,#075953,transparent 58%),linear-gradient(118deg,#061819,#003c3c)
+}
+[data-theme=dark] #root :is(.ck-services,.ck-process,.dish-search,.dishes article,.custom,.order-row,
+  .cart-drawer[open],.bag-actions,.ck-review-card,.ck-fb-dialog,.account-dialog,.account-panel,.reset-card,
+  .package,.party-sizes,#quote form,#quote dialog,#quote .event-success,.help-grid a,#contact dl,
+  .checkout .panel,.history-card,.history-empty,.ck-chat-panel,.ck-chat-form,.admin .box,.admin dialog,
+  .admin .metrics button:not(:first-child),.kitchen-ticket,.admin-login .account-panel){
+  background:var(--card);color:var(--paper);border-color:var(--edge)
+}
+[data-theme=dark] #root :is(.ck-owner-reply,.member-link,.bag-extras,.bag-pair,.cart-item,.custom-calc,
+  .cart-drawer .cart-lines .cart-item,.ck-stepper,.cart-drawer .bag-row .ck-stepper,
+  .methods button:not([aria-pressed=true]),.menu-categories button:not([aria-pressed=true]),
+  .catalog .custom .choices button:not([aria-pressed=true]),.party-sizes button:not([aria-pressed=true]),
+  #quote dialog dl,#quote dialog p,.events .package small,#contact .contact-channels a:not([href^="https://wa.me/"]),
+  .ck-chat-links a,.ck-chat-product,.ck-chat-package,.ck-chat-ratings button,.ck-chat-quick button,
+  .tracking .collection-point,.admin .owner-controls>button:not(.theme-switch),.admin .alert-readiness,
+  .admin .order-actions>button,.history-filter button:not([aria-pressed=true]),.history-body>button){
+  background:var(--raised);color:var(--paper);border-color:var(--edge)
+}
+[data-theme=dark] #root :is(input:not([type=range],[type=checkbox],[type=radio],[type=file]),select,textarea){
+  background:var(--night);color:var(--paper);border-color:#557977;accent-color:var(--sun)
+}
+[data-theme=dark] #root .dish-search input{background:transparent}
+[data-theme=dark] #root :is(input,textarea)::placeholder{color:#a9c1bd}
+[data-theme=dark] #root :is(.ck-services-row a,.ck-services-row button,.ck-closer,.catalog .dishes h3,
+  .catalog .custom .options legend,.bag-info h4,.bag-grand,.bag-line-total,.cart-empty h3,.ck-review-card blockquote,
+  .ck-stepper span,.timeline li,.history-head,.admin .record b:first-child,.admin .order-label,
+  .ck-auth.recovery [role=status],.account-panel .ck-auth,.admin-login .ck-auth){color:var(--paper)}
+[data-theme=dark] #root :is(.home-page .dish-caption p,.home-page #menu p,.ck-process li p,
+  .catalog .menu-count,.catalog .dishes p,.menu-footnote,.ck-reviews-empty,.ck-owner-reply p,
+  .package p,.food-gallery p,#packages>p,.help-grid p,.address-actions small,.ck-auth .auth-intro,
+  .member-id small,.cart-empty,.bag-meta,.bag-calc,.bag-summary>div,.bag-delivery-note,.bag-pair small,
+  .zone-list,.history-card small,.history-card p,.tracking .sync-row,.ad-note,.ad-mode,.admin small,
+  .ck-chat-product small,.ck-chat-package small,.ck-chat-package>span>span){color:var(--soft)}
+[data-theme=dark] #root :is(.home-page em,.home-page .eyebrow,.ck-process li b,.ck-services-row svg:first-child,
+  .ck-favourites article:hover h3,.catalog .dishes small,.ck-reviews-head em,.ck-owner-reply small,
+  .ck-mood,.ck-auth h2 em,.ck-auth small:first-child,.ck-auth .auth-switch,.ck-auth .pass-field button,
+  .member-link:hover,.ck-auth .pass-hint,.custom-calc b,.checkout h3 em,.checkout .empty em,.bag-cat,
+  #our-story .label,#our-story em,#our-story .story-signoff,#contact .label,#contact em,.events h2 em,
+  .events #packages>.label,.party-sizes a,#quote form h3 svg,#quote dialog dt,#quote dialog em,
+  .tracking .progress-title span,.tracking .timeline li.done,.history-actions a,.history-lookup,
+  .history-empty a,.admin .plain,.admin .ad-mode span,.owner-ref){color:var(--mint)}
+[data-theme=dark] #root :is(.home-page .hero .eyebrow,.home-page .ck-events em,.catalog .dishes strong,
+  .ck-reviews-head .eyebrow,.admin .ad-top small,.menu-meta>a){color:var(--sun)}
+[data-theme=dark] #root :is(.menu-categories,.party-sizes,.choices,.methods,.history-filter) button[aria-pressed=true]{
+  background:#005958;color:white;border-color:var(--sun)
+}
+[data-theme=dark] #root :is(.home-page,.catalog,.checkout,.history,.about-page,.events)+.ck-chat:not(:has(.ck-chat-panel)){background:transparent}
+[data-theme=dark] #root :is(.account-dialog,.reset-card,.cart-drawer[open]){border-top:3px solid var(--sun)}
+[data-theme=dark] #root .ck-auth [role=alert]{background:#492822;color:#ffd4c2}
+@media(prefers-reduced-motion:no-preference){
+  body,header,.home-page,.catalog,.about-page,.checkout,.events,.history,.admin,.tracking,.ck-services,.ck-process{transition:background-color .28s,color .22s}
+}
+@media(prefers-reduced-motion:reduce){#root .theme-switch,#root .theme-switch svg{transition:none}}
+
+[data-theme=dark] #root :is(.ck-closer,.admin .record:hover,.checkout-order .panel p:not([role=alert]),.admin .metrics button:first-child){
+  background:var(--raised);color:var(--paper)
+}
+[data-theme=dark] #root :is(.admin .metrics button:first-child strong,.checkout aside.panel .grand b){color:var(--sun)}
+[data-theme=dark] #root :is(.tracking .find-order.panel p,.home-page #menu>small,.catalog .options small,
+  #contact .contact-channels small,#quote form small,.methods button small,.checkout .fields small){color:var(--soft)}
+[data-theme=dark] #root :is(.tracking .find-order.panel a,.address-actions a,.address-actions button,
+  .bag-actions .continue,.bag-browse,.checkout .back){color:var(--mint)}
+[data-theme=dark] #root :is(.bag-actions .continue,.bag-browse):hover{background:var(--raised)}
+[data-theme=dark] #root .tracking .find-order [role=alert]{color:#ffbfa6}
+[data-theme=dark] #root .admin .record{border-color:var(--edge)}
+[data-theme=dark] #root .checkout aside.panel{background:linear-gradient(140deg,#00504c,#003738)}
+[data-theme=dark] #root .checkout .find-order.panel p{background:none}
+[data-theme=dark] #root .theme-switch{border-color:var(--sun);box-shadow:0 0 14px #ffcd431c}

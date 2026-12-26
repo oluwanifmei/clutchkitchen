@@ -68,7 +68,7 @@ try{
    await p.locator('.account-dialog a[href="/orders"]').click()
    await p.waitForSelector('.history-empty')
    await p.goto(base+'/menu')
-   await p.locator('.dishes article button').first().click()
+   await p.locator('.dishes article button:not(.save-heart)').first().click()
    await btn(p,'Increase quantity').click()
    await p.locator('dialog .confirm').click()
    await p.locator('.bag-cta').click()
@@ -139,7 +139,7 @@ try{
  }
  await p.locator('.dishes img[src^="/api/menu-images/"]').first().evaluate(img=>{img.loading='eager';return img.decode()})
  console.log('Saved photo decoded in storefront')
- await p.locator('.dishes article button').first().click()
+ await p.locator('.dishes article button:not(.save-heart)').first().click()
  await btn(p,'Increase quantity').click()
  await p.locator('dialog .confirm').click()
  await p.locator('.bag-cta').click()

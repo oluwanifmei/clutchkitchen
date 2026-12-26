@@ -1,3 +1,4 @@
+import {Favourite,useSaved} from './Saved'
 import {useState,useRef,useEffect} from 'react'
 import {Plus,Minus,X,Search,SlidersHorizontal} from 'lucide-react'
 import './menu.css'
@@ -144,32 +145,46 @@ function Customize({index,add,close}){
 }
 
 export default function MenuPage({add,showBag}){
-  const [filter,setFilter]=useState(()=>{
+  const saved=useSaved()
+  function readFilter(){
     const h=location.hash.toLowerCase()
+    if(h==='#favourites')return 'Favourites'
     if(h==='#noodles'||h==='#indomie')return 'Noodles'
     if(h==='#shawarma')return 'Shawarma'
     if(h==='#burger'||h==='#risky-burger')return 'Risky Burger'
     if(h==='#drinks'||h==='#zobo')return 'Zobo'
     return 'All'
-  })
+  }
+  const [filter,setFilter]=useState(readFilter)
   const [query,setQuery]=useState('')
+  useEffect(()=>{
+    function navigate(){
+      setFilter(readFilter())
+      setQuery('')
+      if(location.hash==='#favourites')document.querySelector('#menu-items')?.scrollIntoView()
+    }
+    if(location.hash==='#favourites')navigate()
+    window.addEventListener('hashchange',navigate)
+    return ()=>window.removeEventListener('hashchange',navigate)
+  },[])
   const search=query.trim().toLowerCase()
   const [selected,select]=useState(null)
   const modal=useRef(null)
   const availableItems=items.map((item,i)=>item&&item.available!==false?{item,i}:null).filter(Boolean)
   useEffect(()=>{
     if(selected!==null&&!items[selected]?.available)modal.current?.close()
-    if(filter!=='All'&&!availableItems.some(({item})=>item.category===filter))setFilter('All')
+    if(filter!=='All'&&filter!=='Favourites'&&!availableItems.some(({item})=>item.category===filter))setFilter('All')
   })
   const order=['Risky Burger','Shawarma','Noodles','Zobo']
   const categoryPosition=category=>order.includes(category)?order.indexOf(category):order.length
   const found=[...new Set(availableItems.map(({item})=>item.category))]
   const categories=[...order.filter(c=>found.includes(c)),...found.filter(c=>!order.includes(c))]
-  const visible=availableItems.filter(({item})=>(filter==='All'||item.category===filter)&&[item.name,item.category,item.desc].join(' ').toLowerCase().includes(search))
+  const favourites=availableItems.filter(({item})=>saved.ids.includes(item.id))
+  const visible=(filter==='Favourites'?favourites:availableItems).filter(({item})=>(filter==='All'||filter==='Favourites'||item.category===filter)&&[item.name,item.category,item.desc].join(' ').toLowerCase().includes(search))
     .sort((a,b)=>categoryPosition(a.item.category)-categoryPosition(b.item.category)||
       (a.item.sortOrder??a.item.id??a.i)-(b.item.sortOrder??b.item.id??b.i))
-  const countIn=cat=>cat==='All'?availableItems.length:availableItems.filter(({item})=>item.category===cat).length
-  const hashFor=name=>({Noodles:'#noodles',Shawarma:'#shawarma','Risky Burger':'#risky-burger',Zobo:'#zobo'})[name]||location.pathname
+  const countIn=cat=>cat==='Favourites'?favourites.length:cat==='All'?availableItems.length:availableItems.filter(({item})=>item.category===cat).length
+  const hashFor=name=>({Favourites:'#favourites',Noodles:'#noodles',Shawarma:'#shawarma','Risky Burger':'#risky-burger',Zobo:'#zobo'})[name]||location.pathname
   return <main id="top" className="catalog">
     <div className="menu-intro"><section>
       <div className="menu-kicker">Made in Agbowo · Ibadan</div>
@@ -182,7 +197,7 @@ export default function MenuPage({add,showBag}){
     </section></div>
     <section className="selection" id="menu-items">
       <nav className="menu-categories" aria-label="Menu categories">
-        {['All',...categories].map(name=>
+        {['All',...(saved.customer||filter==='Favourites'?['Favourites']:[]),...categories].map(name=>
           <button key={name} aria-pressed={name===filter} onClick={()=>{
             setFilter(name)
             history.replaceState(null,'',name==='All'?location.pathname:hashFor(name))
@@ -191,13 +206,13 @@ export default function MenuPage({add,showBag}){
       <div className="menu-meta"><p className="menu-count" role="status">
         {search?visible.length+' matching '+(visible.length===1?'dish':'dishes'):filter==='All'?`${availableItems.length} menu choices`:`${visible.length} ${visible.length===1?'choice':'choices'} in ${filter}`}
       </p><a href="/catering">Planning for a group? Explore catering packages →</a></div>
-      {!visible.length&&<div className="no-results"><h3>No dishes found</h3><p>Try another name or view all categories.</p><button onClick={()=>{setFilter('All');setQuery('');history.replaceState(null,'',location.pathname)}}>Show full menu</button></div>}
+      {!visible.length&&<div className="no-results"><h3>{filter==='Favourites'&&!search?'Your favourites':'No dishes found'}</h3><p>{filter!=='Favourites'||search?'Try another name or view all categories.':saved.loading?'Loading your saved dishes…':!saved.customer?'Sign in with a customer account to see your favourites.':saved.failed?'Your favourites could not load. Please refresh.':'Tap a heart to save a dish. Only available dishes appear here.'}</p><button onClick={()=>{setFilter('All');setQuery('');history.replaceState(null,'',location.pathname)}}>Show full menu</button></div>}
       <div className="dishes" key={filter}>
         {visible.map(({item,i})=>{
           const extraCount=Object.keys(item.extras||{}).length
           const hasOptions=extraCount>0||item.choices.length>1
           return <article key={i}>
-            <div className="menu-photo"><img src={item.image} alt={item.name} loading="lazy"/></div>
+            <div className="menu-photo"><Favourite item={item}/><img src={item.image} alt={item.name} loading="lazy"/></div>
             <div><small>{item.category}{extraCount>0?' · '+extraCount+' add-ons':''}</small><h3>{item.name}</h3>
               <p>{item.desc}</p><strong>{money(item.price)}</strong>
               <button aria-label={(hasOptions?'Choose options for ':'Add ')+item.name}

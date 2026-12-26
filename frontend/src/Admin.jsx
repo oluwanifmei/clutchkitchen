@@ -1,3 +1,4 @@
+import ThemeSwitch from './ThemeSwitch'
 import WhatsAppDraft from './WhatsAppDraft'
 import ImagePicker,{imageSrc} from './ImagePicker'
 import {PreviewInbox,usePreviews} from './PreviewOrders'
@@ -107,7 +108,7 @@ export default function Admin(){
   const [period,setPeriod]=useState(7)
   const [expiryNote,setExpiryNote]=useState('')
   if(user===undefined)return <main className="boot">Checking account…</main>
-  if(!user)return <main className="admin-login"><div className="account-panel">
+  if(!user)return <main className="admin-login"><ThemeSwitch/><div className="account-panel">
     <AccountForm onLogin={setUser}/><a href="/">← Return to storefront</a>
   </div></main>
   if(user.role!=='admin')return <main className="boot">Customer account · <a href="/">Return to storefront →</a></main>
@@ -176,7 +177,7 @@ export default function Admin(){
       <a href="/" className="store"><Store size={17}/> View storefront <ArrowUpRight size={16}/></a>
     </aside>
     <main className="owner-content">
-      <div className="ad-top"><div><small>OWNER DASHBOARD</small><h1>{tabs[page]}</h1></div><div className="owner-controls"><PasswordSettings request={request}/><button onClick={()=>signOut().catch(()=>setError('Could not sign out. Please retry.'))}>Sign out</button></div></div>
+      <div className="ad-top"><div><small>OWNER DASHBOARD</small><h1>{tabs[page]}</h1></div><div className="owner-controls"><ThemeSwitch/><PasswordSettings request={request}/><button onClick={()=>signOut().catch(()=>setError('Could not sign out. Please retry.'))}>Sign out</button></div></div>
       {error&&error.startsWith('Could not sign out')&&<div role="alert">{error}</div>}
       <div className={'ad-mode'+(stale?' offline':'')} role="status"><span>{stale?'Connection interrupted':'Auto-refresh · 15 sec'}</span>{stale?'Showing the last update while we reconnect.':page===3||page===7||page===6?'Saved changes appear on the storefront.':new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'Africa/Lagos'})}</div>
       {page===0&&<section className="shift-card" aria-label="Kitchen activity">

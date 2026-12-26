@@ -83,7 +83,7 @@ router.post(['/login','/register'],rateLimit({windowMs:900000,limit:15,skipSucce
   await db.query("insert into account_sessions(digest,customer_id,admin_id,admin_version,expires_at) values($1,$2,$3,$4,now()+$5*interval '1 second')",
     [hash(key),customer?.id,admin?.id,admin?.session_version,seconds])
   res.cookie(cookie,key,{...settings,maxAge:seconds*1000})
-  res.json({user:{name:admin?'Administrator':customer.full_name,email,role:admin?'admin':'customer'}})
+  res.json({user:{name:admin?'Administrator':customer.full_name,email,accountId:customer?.id,role:admin?'admin':'customer'}})
 })
 function recoveryEmail(url){
   return `<div style="background:#fff9eb;padding:24px 12px;font:16px/1.6 Arial,sans-serif;color:#003f40">
@@ -138,5 +138,61 @@ router.post('/reset',rateLimit({windowMs:900000,limit:12}),async(req,res)=>{
   res.json({ok:true})
   void sendEmail({to:changed.email,html:recoveryEmail(),subject:'Your Clutch Kitchen password changed',
     text:'Your password has been reset and previous sessions have ended. If this was unexpected, recover your account immediately and contact Clutch Kitchen.'})
+})
+// The session determines ownership. Never use a customer ID supplied by a browser.
+router.use('/saved',rateLimit({windowMs:60000,limit:80}),async(req,res,next)=>{
+  const user=await session(req)
+  if(user?.role!=='customer')return res.sendStatus(401)
+  req.customerId=user.accountId
+  next()
+})
+router.get('/saved/favourites',async(req,res)=>{
+  const {rows}=await database().query('select product_id from customer_favourites where account_id=$1',[req.customerId])
+  res.json({ids:rows.map(row=>row.product_id)})
+})
+router.post('/saved/favourites',async(req,res)=>{
+  const {id,saved}=req.body||{}
+  if(!Number.isInteger(id)||id<1||id>2147483647||typeof saved!=='boolean')return res.sendStatus(400)
+  const result=await database().query(saved?
+    'insert into customer_favourites(account_id,product_id) select $1,id from products where id=$2 and is_available on conflict do nothing':
+    'delete from customer_favourites where account_id=$1 and product_id=$2',[req.customerId,id])
+  if(saved&&!result.rowCount){
+    const existing=await database().query('select 1 from customer_favourites where account_id=$1 and product_id=$2',[req.customerId,id])
+    if(!existing.rowCount)return res.sendStatus(404)
+  }
+  res.json({ok:true})
+})
+router.get('/saved/addresses',async(req,res)=>{
+  const {rows}=await database().query('select id,label,address,zone from delivery_addresses where account_id=$1 order by slot',[req.customerId])
+  res.json({addresses:rows})
+})
+router.post('/saved/addresses',async(req,res)=>{
+  const {id,action,zone}=req.body||{}
+  const owner=req.customerId
+  const db=database()
+  if(!['add','edit','delete'].includes(action))return res.sendStatus(400)
+  if(action!=='add'&&(typeof id!=='string'||!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)))return res.sendStatus(400)
+  if(action==='delete'){
+    const result=await db.query('delete from delivery_addresses where account_id=$1 and id=$2',[owner,id])
+    return result.rowCount?res.json({ok:true}):res.sendStatus(404)
+  }
+  const field=name=>typeof req.body[name]==='string'?req.body[name].trim():''
+  const label=field('label'),address=field('address')
+  if(!label||label.length>32||!address||address.length>240||/[\x00-\x1f]/.test(label+address)||
+    !['Zone A','Zone B','Zone C'].includes(zone))return res.sendStatus(400)
+  const params=[owner,label,address,zone]
+  try{
+    const result=action==='edit'?
+      await db.query('update delivery_addresses set label=$2,address=$3,zone=$4 where account_id=$1 and id=$5 returning id,label,address,zone',[...params,id]):
+      await db.query(`insert into delivery_addresses(account_id,label,address,zone,slot)
+        select $1,$2,$3,$4,n from generate_series(1,5) n
+        where not exists(select 1 from delivery_addresses where account_id=$1 and slot=n)
+        order by n limit 1 returning id,label,address,zone`,params)
+    if(!result.rowCount)return res.sendStatus(action==='edit'?404:409)
+    res.json(result.rows[0])
+  }catch(error){
+    if(error.code==='23505')return res.sendStatus(409)
+    throw error
+  }
 })
 export default router

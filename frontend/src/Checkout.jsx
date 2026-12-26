@@ -1,3 +1,4 @@
+import {AddressBook,fees} from './Saved'
 import {startPreview} from './Tracking'
 import {useEffect,useState} from 'react'
 import {Bike,Store,Landmark,CreditCard,ArrowRight,ArrowLeft,ShoppingBag} from 'lucide-react'
@@ -5,10 +6,10 @@ import {api,config} from './store'
 import {line,cartSummary,money,items} from './MenuPage'
 import './checkout.css'
 
-const fees={'Zone A':800,'Zone B':1500,'Zone C':2200}
 
 export default function Checkout({cart,total,edit,user}){
   const [delivery,setDelivery]=useState(true)
+  const [address,setAddress]=useState('')
   const [zone,setZone]=useState('')
   const [method,setMethod]=useState(()=>config.bankReady?'bank_transfer':config.test?'paystack_test':'demo')
   const [review,setReview]=useState(null)
@@ -86,11 +87,12 @@ export default function Checkout({cart,total,edit,user}){
             <button type="button" aria-pressed={!delivery} onClick={()=>setDelivery(false)}><Store/><span>Pickup<small aria-hidden="true">Free at the kitchen</small></span></button>
           </div>
           {delivery?<div className="zone-fields fields">
+            {user?.role==='customer'&&<AddressBook draft={{address,zone}} select={row=>{setAddress(row.address);setZone(row.zone)}}/>}
             <label>Delivery zone<select required value={zone} onChange={e=>setZone(e.target.value)}>
               <option value="">Select a delivery zone</option>
               {Object.entries(fees).map(([name,value])=><option key={name} value={name}>{name} · {money(value)}</option>)}
             </select></label>
-            <label>Delivery address<input name="address" autoComplete="street-address" required pattern=".*\S.*" placeholder="House number, street and area"/></label>
+            <label>Delivery address<input name="address" value={address} onChange={e=>setAddress(e.target.value)} autoComplete="street-address" required pattern=".*\S.*" placeholder="House number, street and area"/></label>
             {config.profile.service_areas&&<small className="zone-list">Delivery areas · {config.profile.service_areas}</small>}
           </div>:<p>Free pickup · {config.profile.location||'Clutch Kitchen'}{config.profile.opening_hours&&<><br/>{config.profile.opening_hours}</>}</p>}
         </div>

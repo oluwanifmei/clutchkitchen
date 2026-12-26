@@ -1,3 +1,4 @@
+import {SavedProvider} from './Saved'
 import {ResetPage} from './Account'
 import OrderHistory from './OrderHistory'
 import {AccountMenu,useAccount} from './Account'
@@ -21,6 +22,8 @@ import './polish.css'
 import './order-flow.css'
 
 import MenuPage,{items,line,cartSummary,money} from './MenuPage'
+import ThemeSwitch from './ThemeSwitch'
+import './theme.css'
 const payment=new URLSearchParams(location.search).get('payment')
 const architecture=location.pathname==='/architecture'
 const isTrack=location.pathname.replace(/\/$/,'')==='/track'
@@ -94,16 +97,17 @@ function App(){
       <button type="button" aria-label={'Add '+name} onClick={()=>change(i,1)}><Plus size={16}/></button>
     </div>
   }
-  return <>
+  return <SavedProvider user={user}>
     <header><nav>
       {logo}
       <div className={'links '+(open?'expanded':'')} onClick={()=>setOpen(false)}>{links}</div>
       <button className="toggle" aria-label="Navigation" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button>
+      <ThemeSwitch/>
       <AccountMenu user={user} setUser={setUser}/>
       <button className="bag-btn" onClick={()=>{setConfirmClear(false);bag.current.showModal()}}><ShoppingBag size={19}/> <span>Bag</span> <b className="bag-badge">{count}</b></button>
     </nav></header>
     {!config.online&&!architecture&&<div className="sync-note" role="status">{staticPreview?'Static design preview on GitHub Pages — live ordering, accounts and database sync require the backend API.':'Store updates unavailable. Retrying automatically.'}</div>}
-    {['/orders','/orders/'].includes(location.pathname)?<OrderHistory key={user?.accountId||user?.role} user={user} cart={cart} reorder={reorder}/>: /^\/about\/?$/.test(location.pathname)?<AboutPage/>:architecture?<Architecture/>:isTrack&&payment?<PaymentResult reference={payment}/>: /^\/catering\/?$/.test(location.pathname)?<CateringPage/>:isTrack?<Tracking/>:isCheckout?<Checkout user={user} cart={cart} total={total} edit={()=>bag.current.showModal()}/>:isMenu?<MenuPage add={change} showBag={()=>{setConfirmClear(false);bag.current.showModal()}}/>:<Home controls={controls}/> }
+    {['/orders','/orders/'].includes(location.pathname)?<OrderHistory key={user?.accountId||user?.role} user={user} cart={cart} reorder={reorder}/>: /^\/about\/?$/.test(location.pathname)?<AboutPage/>:architecture?<Architecture/>:isTrack&&payment?<PaymentResult reference={payment}/>: /^\/catering\/?$/.test(location.pathname)?<CateringPage/>:isTrack?<Tracking/>:isCheckout?<Checkout key={user?.accountId||user?.role||"guest"} user={user} cart={cart} total={total} edit={()=>bag.current.showModal()}/>:isMenu?<MenuPage add={change} showBag={()=>{setConfirmClear(false);bag.current.showModal()}}/>:<Home controls={controls}/> }
     {count>0&&(isMenu||location.pathname==='/')&&<button className="quick-bag" onClick={()=>{setConfirmClear(false);bag.current.showModal()}}>
       <ShoppingBag size={19}/> View bag ({count}) <strong>{money(total)}</strong>
     </button>}
@@ -114,7 +118,7 @@ function App(){
         <div><b>EXPLORE</b>{links}</div>
         <div><b>QUICK LINKS</b><button onClick={()=>bag.current.showModal()}>View bag ({count})</button><a href="/catering">Plan an event</a><a href="#privacy">Privacy</a></div>
       </div>
-      <details id="privacy"><summary>How we use your information</summary><p>We use your contact details, order and delivery information to fulfil orders and respond to enquiries. Your bag is stored in this browser tab. If you send a payment screenshot, only authorized staff can review it. Crop out balances and unrelated transactions before uploading.</p></details>
+      <details id="privacy"><summary>How we use your information</summary><p>We use your contact details, order and delivery information to fulfil orders and respond to enquiries. Favourites and addresses you choose to save are linked to your account until you remove them. Your bag is stored in this browser tab. If you send a payment screenshot, only authorized staff can review it. Crop out balances and unrelated transactions before uploading.</p></details>
       <div className="base">© {new Date().getFullYear()} Clutch Kitchen<a href="#top">Back to top <ArrowUp size={16}/></a></div>
     </footer>
     <dialog className="cart-drawer" ref={bag} aria-label="Your bag">
@@ -180,7 +184,7 @@ function App(){
           :<a className="bag-browse" href="/menu">Browse full menu →</a>}
       </div>}
     </dialog>
-  </>
+  </SavedProvider>
 }
 const root=createRoot(document.getElementById('root'))
 async function start(){

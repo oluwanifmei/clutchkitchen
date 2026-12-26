@@ -1,5 +1,7 @@
+import {AddressBook} from './Saved'
+import ThemeSwitch from './ThemeSwitch'
 import {useEffect,useRef,useState} from 'react'
-import {History,UserRound,ArrowRight,X,LayoutDashboard,Eye,EyeOff,ShoppingBag,PackageSearch,Utensils,LogOut,Check} from 'lucide-react'
+import {Heart,History,UserRound,ArrowRight,X,LayoutDashboard,Eye,EyeOff,ShoppingBag,PackageSearch,Utensils,LogOut,Check} from 'lucide-react'
 import {api} from './store'
 import './account.css'
 
@@ -88,6 +90,10 @@ export function AccountMenu({user,setUser}){
       {user?<div className="ck-auth member-home">
         <div className="member-id"><span>{user.name.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase()}</span><div><small>MY ACCOUNT</small><h2>{user.name}</h2><div>{user.email}</div></div></div>
         {user.role==='customer'&&<a href="/orders" className="cta"><History size={18}/>Order history</a>}
+        {user.role==='customer'&&<>
+          <a className="member-link" href="/menu#favourites" onClick={()=>dialog.current.close()}><Heart size={19}/>My favourites<ArrowRight size={17}/></a>
+          <AddressBook key={user.accountId}/>
+        </>}
         {user.role==='admin'&&<a href="/admin" className="cta"><LayoutDashboard size={18}/>Administrators Dashboard</a>}
         {[[ShoppingBag,'Browse the menu','/menu'],[PackageSearch,'Track an order','/track'],[Utensils,'Plan an event','/catering#quote']].map(([Icon,title,href])=><a className="member-link" href={href} key={href}><Icon size={19}/>{title}<ArrowRight size={17}/></a>)}
         {error&&<div role="alert">{error}</div>}
@@ -103,7 +109,7 @@ if(resetPath&&location.hash)history.replaceState(null,'',location.pathname)
 
 export function ResetPage(){
   const [login,setLogin]=useState(false)
-  return <main className="reset-stage">
+  return <main className="reset-stage"><ThemeSwitch/>
     <section className="reset-card">
       <a href="/" className="member-art" aria-label="Clutch Kitchen home"><img src="/clutch-kitchen.png" alt="Clutch Kitchen"/></a>
       {login?<AccountForm onLogin={user=>location.replace(user.role==='admin'?'/admin':'/')}/>:

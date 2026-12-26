@@ -4,6 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/svg+xml" href="/clutch.svg">
+  <meta name="theme-color" content="#005958">
+  <script>
+    try {
+      if(localStorage.getItem('ck-theme')==='dark'){
+        document.documentElement.dataset.theme='dark'
+        document.querySelector('meta[name="theme-color"]').content='#081b1d'
+      }
+    } catch {}
+  </script>
   <title>Clutch Kitchen | Risky Burger, Shawarma & more</title>
   <meta name="description" content="Order Risky Burger, Shawarma, Noodles and chilled Zobo. Customize your order, add it to your bag, and choose pickup or delivery.">
   <link rel="preload" as="image" href="/clutch-kitchen.png">

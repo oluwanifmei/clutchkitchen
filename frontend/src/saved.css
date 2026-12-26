@@ -1,0 +1,53 @@
+#root :is(.ck-favourites,.home-page #menu .cards) article{position:relative}
+#root button.save-heart{
+  position:absolute;top:10px;left:10px;z-index:2;display:grid;place-items:center;
+  margin:0;padding:0;width:40px;min-width:40px;height:40px;min-height:40px;
+  background:#fffdf5;color:#005958;border:1px solid #ffffff90;border-radius:50%;
+  box-shadow:0 3px 14px #002c3044;transition:scale .2s,background .24s,color .24s
+}
+#root button.save-heart:after{content:none}
+#root button.save-heart svg{position:static;padding:0;background:none;color:inherit;width:20px;height:20px}
+#root button.save-heart[aria-pressed=true]{background:#ffca31;color:#003f40}
+#root button.save-heart[aria-busy=true]{opacity:.65}
+#root button.save-heart:hover{scale:1.08}
+#root button.save-heart:active{scale:.9}
+.saved-announcement{position:fixed;top:100px;inset-inline:0;z-index:12;pointer-events:none;display:grid;justify-items:center}
+.saved-announcement span{background:#004b49;color:#fffaf0;border:1px solid #ffca31;padding:12px 22px;border-radius:30px;box-shadow:0 10px 32px #001d2233;font-size:14px}
+#root .address-launch{grid-column:1/-1;justify-content:center;color:#004543;background:#fff3cc;border:1px solid #f2cb65;font-size:14px;min-height:44px}
+#root .member-home button.member-link{justify-content:flex-start;width:100%}
+dialog.address-book{
+  --surface:#fffdf6;--ink:#003f40;--line:#d4e4dd;--tile:white;--detail:#476360;
+  width:min(94vw,480px);max-height:88dvh;padding:0;background:var(--surface);color:var(--ink);
+  box-shadow:0 22px 90px #00171955;border:0;border-radius:24px;overscroll-behavior:contain
+}
+.address-book::backdrop{background:#001c20aa;backdrop-filter:blur(5px)}
+.address-head,.address-title,.address-tools{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.address-head{position:sticky;top:0;background:radial-gradient(ellipse at right top,#00716b,#003f40);color:white;border-bottom:3px solid #ffca31;padding:22px 6%}
+.address-head small{color:#ffcf49;font-size:10px;letter-spacing:.2em;font-weight:850}
+.address-head h2{font:normal clamp(28px,7vw,40px)/1.18 Georgia,serif;letter-spacing:-.045em;margin-top:5px}
+.address-head em{color:#ffdc75}
+.address-body,.address-edit{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.address-body{padding:22px 6%;overflow-wrap:anywhere}
+.address-row,.address-empty{display:grid;gap:10px;background:var(--tile);border:1px solid var(--line);border-radius:16px;padding:16px;color:var(--detail);font-size:15px}
+.address-empty{text-align:center;justify-items:center;padding:30px 18px;border-style:dashed}
+.address-title strong{font-size:19px;color:var(--ink)}
+.address-count,.address-title small{font-size:13px;color:var(--detail);white-space:nowrap}
+.address-tools{flex-wrap:wrap;justify-content:flex-start;font-size:14px}
+.address-book button{justify-content:center;min-height:42px;padding:9px 12px;color:var(--ink);background:transparent;border:1px solid var(--line);font-size:14px}
+.address-book .address-head button{color:white;width:42px;flex:none;padding:0}
+.address-book button.address-primary{background:#ffca31;color:#003f40;border-color:transparent;font-weight:850}
+.address-book button:hover{border-color:#e8a100}
+.address-edit label{display:grid;gap:6px;font-size:14px}
+.address-edit :is(input,select){min-width:0;width:100%;padding:12px;border-radius:12px;background:var(--tile);color:var(--ink);border:1px solid var(--line);font-size:16px}
+.address-body [role=alert]{color:#9b2415}
+[data-theme=dark] dialog.address-book{--surface:var(--card);--ink:var(--paper);--line:#53716e;--tile:var(--raised);--detail:var(--soft)}
+[data-theme=dark] .address-body [role=alert]{color:#ffbfac}
+[data-theme=dark] #root .address-launch{background:var(--raised);color:var(--sun);border-color:var(--edge)}
+[data-theme=dark] #root button.save-heart[aria-pressed=false]{background:#003f40;color:#fffdf6}
+@media(prefers-reduced-motion:no-preference){
+  .address-book[open],.address-row,.address-edit,.saved-announcement span{animation:saved-enter .3s cubic-bezier(.2,.75,.3,1) both}
+  #root button.save-heart[aria-pressed=true] svg{animation:saved-beat .4s ease-out}
+  @keyframes saved-enter{from{opacity:0;transform:translateY(9px)}}
+  @keyframes saved-beat{40%{transform:scale(1.24) rotate(-9deg)}}
+}
+@media(prefers-reduced-motion:reduce){#root button.save-heart{transition:none}}
