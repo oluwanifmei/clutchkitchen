@@ -135,3 +135,19 @@ body:has(.about-page) header .links a[href="/about"]{color:#ffcf49;text-decorati
 }
 
 #contact .contact-channels a[href^="https://wa.me/"] small{color:#ffda6d;font-weight:750}
+
+.social-kitchen{margin-top:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:22px;border-radius:20px;background:linear-gradient(110deg,#004849,#00635e);color:#fffdf5;border-bottom:3px solid #ffca31}
+.social-kitchen>div{display:grid;gap:5px;margin-right:auto}
+.social-kitchen strong{font:26px Georgia,serif;letter-spacing:-.04em}
+.social-kitchen span{color:#ffdc75;font-size:14px}
+.social-kitchen a{display:flex;justify-content:center;align-items:center;gap:8px;border:1px solid #fff7;border-radius:26px;padding:12px 16px;font-size:14px}
+.social-kitchen a:hover,.social-kitchen a:focus-visible{background:#ffca31;color:#003f40}
+@media(max-width:620px){.social-kitchen{padding:16px;gap:8px}.social-kitchen>div{width:100%;margin-bottom:8px}.social-kitchen a{flex:auto;padding:12px 8px}}
+
+.social-codes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin-top:16px}
+.social-codes a{display:flex;align-items:center;gap:16px;border:1px solid #86aba37a;padding:12px;border-radius:20px;font-size:14px;overflow-wrap:anywhere}
+.social-codes img{width:40%;max-width:148px;border-radius:12px;image-rendering:pixelated}
+.social-codes b{font:24px Georgia,serif;display:flex;align-items:center;gap:6px}
+.social-codes span{display:grid;gap:6px}
+.social-codes small{font-size:12px;color:inherit}
+.social-codes a:hover{border-color:#f9bc09}

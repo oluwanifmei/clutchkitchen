@@ -1,4 +1,4 @@
-import {ArrowDown,ArrowUpRight,Clock,MapPin,Truck,Phone,MessageCircle,Utensils,ShoppingBag,Mail} from 'lucide-react'
+import {Camera,Music2,ArrowDown,ArrowUpRight,Clock,MapPin,Truck,Phone,MessageCircle,Utensils,ShoppingBag,Mail} from 'lucide-react'
 import {useState} from 'react'
 import {Copy,Check} from 'lucide-react'
 import {config} from './store'
@@ -50,6 +50,15 @@ export default function AboutPage(){
       <h2>How can we <em>help?</em></h2>
       {contacts.length>0&&<div className="contact-channels">{contacts.map(([Icon,title,label,href])=>
         <a key={href} href={href}><Icon size={20}/><span><small>{title}</small>{label}</span><ArrowUpRight size={18}/></a>)}</div>}
+      <div className="social-kitchen">
+        <div><strong>Fresh from the kitchen</strong><span>@clutchkitchenng</span></div>
+        <a href="https://www.instagram.com/clutchkitchenng/" target="_blank" rel="noopener noreferrer"><Camera size={19}/>Instagram<ArrowUpRight size={16}/></a>
+        <a href="https://www.tiktok.com/@clutchkitchenng" target="_blank" rel="noopener noreferrer"><Music2 size={19}/>TikTok<ArrowUpRight size={16}/></a>
+      </div>
+      <div className="social-codes">
+        {[['WhatsApp','https://wa.link/o35npr','/whatsapp-qr.png','Chat with the kitchen'],['Instagram','https://www.instagram.com/clutchkitchenng/','/instagram-qr.png','Follow @clutchkitchenng']].map(([name,url,src,action])=>
+          <a key={name} href={url} target="_blank" rel="noopener noreferrer"><img src={src} alt={name+' QR code'} width="148" height="148"/><span><b>{name} <ArrowUpRight size={16}/></b>{action}<small>Scan or tap to open</small></span></a>)}
+      </div>
       {details.length>0&&<dl>{details.map(([Icon,label,value])=>
         <div key={label}><dt><Icon size={18}/>{label}</dt><dd>{value}</dd>
         {Icon===MapPin&&<div className="address-actions">

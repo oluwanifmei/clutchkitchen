@@ -58,3 +58,13 @@ test('whatsappLink normalizes Nigerian numbers and sendEmail skips safely withou
   assert.equal(res.sent,false)
   assert.equal(res.reason,'not_configured')
 })
+
+test('guest reactions receive a natural acknowledgement without a placeholder name',()=>{
+  for(const score of [1,2,3,4,5]){
+    const reply=warmFeedbackReply(score,'Guest')
+    assert.ok(reply)
+    assert.doesNotMatch(reply,/Guest|Website Guest/)
+  }
+  assert.match(warmFeedbackReply(1,'Guest'),/sorry/)
+  assert.match(warmFeedbackReply(5,'Guest'),/Perfect/)
+})

@@ -1,3 +1,4 @@
+import {TastePicker,reactions as ratings,thankYou,tasteQuestion,orderAnswer,followUp} from './Taste'
 import {useEffect,useRef,useState} from 'react'
 import {MessageCircle,Send,X,ArrowUpRight} from 'lucide-react'
 import {money} from './MenuPage'
@@ -12,18 +13,10 @@ const categoryLinks={
   Noodles:'/menu#noodles',
   Zobo:'/menu#zobo'
 }
-const quickReplies=['What’s cooking?','Catering packages','How do I order?','Pickup time','Leave feedback']
-const ratings=[[1,'😕','Could be better'],[2,'🙂','Fair'],[3,'😊','Good'],[4,'😍','Very good'],[5,'🤩','Loved it!']]
+const quickReplies=['Leave feedback','Ready now?','What’s cooking?','How do I order?','Catering packages']
 
 function greeting(){
-  const payment=config.bankReady&&config.test
-    ?'At checkout you can pay by bank transfer or Paystack test checkout — whatever feels easiest.'
-    :config.bankReady
-      ?'At checkout you’ll see our bank details and a 30-minute timer. Just transfer the exact total and tap “I have paid”.'
-      :config.test
-        ?'At checkout you can use Paystack test mode — zero real charges while we’re testing.'
-        :'Checkout will show whichever payment options are live. Feel free to reach out before sending money if you don’t see one.'
-  return `Hey, welcome to Clutch Kitchen! Pull up a chair — we’re always happy to see you.\n\nOrdering here is super simple:\n• Browse the menu, tweak your spice, eggs or extras, and drop it in your bag.\n• Check your exact itemized total in the bag before heading to checkout.\n• ${payment}\n• Once payment lands, our kitchen fires it up fresh!\n\nWhat are you craving right now?`
+  return 'Hey! Welcome to Clutch Kitchen 👋 I’m the kitchen’s virtual assistant. What are you craving today?'
 }
 
 function menuPath(category){
@@ -31,10 +24,15 @@ function menuPath(category){
 }
 
 export default function ChatWidget({items,packages,cartCount,add}){
+  const ref=new URLSearchParams(location.search).get('payment')
+  const reference=/^CK-[0-9a-f-]{36}$/i.test(ref||'')?ref:null
+  const [note,setNote]=useState('')
+  const [failure,setFailure]=useState('')
+  const [busy,setBusy]=useState(false)
   const [open,setOpen]=useState(false)
   const [draft,setDraft]=useState('')
   const [pendingRating,setPendingRating]=useState(null)
-  const [messages,setMessages]=useState(()=>[{id:1,from:'bot',text:greeting(),links:[{label:'See the full menu',href:'/menu'}]}])
+  const [messages,setMessages]=useState(()=>[{id:1,from:'bot',text:reference?'Hi there 👋 I can check this order for you. Ask me “Ready now?” or tell me how your meal tasted.':greeting(),links:[{label:'See the full menu',href:'/menu'}]}])
   const nextId=useRef(2)
   const end=useRef(null)
   const input=useRef(null)
@@ -46,40 +44,46 @@ export default function ChatWidget({items,packages,cartCount,add}){
   useEffect(()=>{
     if(!open)return
     end.current?.scrollIntoView({block:'end',behavior:'smooth'})
-    input.current?.focus()
+    if(window.matchMedia('(pointer:fine)').matches)input.current?.focus()
   },[messages,open])
 
   function append(message){
     setMessages(previous=>[...previous,{id:nextId.current++,...message}])
   }
 
-  async function saveChatFeedback(score,label,note){
-    if(staticPreview){
-      return {
-        text:`Appreciate you sharing that (${label})! Once the live backend is connected, notes like this go straight to the owner’s Reviews inbox.`,
-        links:[{label:'Open the menu',href:'/menu'}]
-      }
-    }
+  function askTaste(){
+    return {text:thankYou+'\n\n'+tasteQuestion+' Tap the face that feels right.',showRatings:true}
+  }
+
+  async function checkOrder(){
+    if(!reference)return {text:'Let’s check that for you. Open your tracking link or enter your order reference on the tracking page. Then ask me here again.',links:[{label:'Track my order',href:'/track'}]}
     try{
-      const res=await api('feedback',{
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({name:'Website Guest',rating:score,topic:'service',message:note})
-      })
-      const number=(config.profile.public_whatsapp||'').replace(/\D/g,'').replace(/^0/,'234')
-      const href=number
-        ?`https://wa.me/${number}?text=${encodeURIComponent(`Hi Clutch Kitchen! Just left ${score}/5 feedback: ${note}`)}`
-        :null
-      return {
-        text:res.reply||'Got it — thank you so much! Your note just landed right in our kitchen inbox.',
-        links:href?[{label:'Want to chat more on WhatsApp?',href,external:true}]:[{label:'Explore the menu',href:'/menu'}]
-      }
+      const order=await api('orders/'+reference,{cache:'no-store'})
+      if(order.status==='completed')return askTaste()
+      return {text:orderAnswer(order,config.profile.location),links:[{label:'Contact the kitchen',href:'/about#contact'}]}
     }catch{
-      return {
-        text:'Ah, my connection hiccupped for a second — you can also send your note directly using “Write a review” on the homepage.',
-        links:[{label:'Go to reviews',href:'/#reviews'}]
-      }
+      return {text:'I couldn’t reach the kitchen just now. Please check your tracking page again in a moment.',links:[{label:'Contact the kitchen',href:'/about#contact'}]}
     }
+  }
+
+  async function sendTaste(){
+    if(!pendingRating||busy)return
+    const [,emoji,label]=ratings[pendingRating-1]
+    const message=note.trim()||emoji+' '+label
+    setBusy(true)
+    try{
+      if(staticPreview){append({from:'bot',text:'This is a preview. Your feedback hasn’t been sent.'})}
+      else{
+        const result=await api('feedback',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({name:'Guest',rating:pendingRating,topic:'food',message,order_reference:reference||undefined})})
+        append({from:'customer',text:emoji+' '+label+(note.trim()?' · '+note.trim():'')})
+        append({from:'bot',text:result.reply,links:[{label:'Contact the kitchen',href:'/about#contact'}]})
+      }
+      setPendingRating(null)
+      setNote('')
+      setFailure('')
+    }catch{setFailure('Your rating didn’t go through. Please try again.')}
+    finally{setBusy(false)}
   }
 
   function reply(text){
@@ -91,19 +95,21 @@ export default function ChatWidget({items,packages,cartCount,add}){
       return /\bshawarma\b/.test(query)
     })
 
-    const emojiMatch=ratings.find(([,emoji])=>emoji===text.trim())
-    if(emojiMatch){
-      const [score,emoji,label]=emojiMatch
-      setPendingRating({score,label})
-      return {
-        text:`${emoji} “${label}” — got it! Mind dropping a quick line about what stood out (good or bad)? Just type it below and I’ll pass it straight to the owner.`,
-      }
+    if(/\b(too spicy|too salty|cold food|not happy|bad taste|complaint|didn.t like)\b/.test(query)){
+      return {text:'I’m sorry that happened. How was the taste overall? You can add a note for the kitchen with your rating, or contact the team about this order.',showRatings:true,links:[{label:'Contact the kitchen',href:'/about#contact'}]}
     }
+    if(/\b(feedback|rate|rating|how did we do|review|complaint|suggestion|picked up|finished|enjoyed|taste|tasted|too spicy|too salty)\b/.test(query))return askTaste()
 
-    if(/\b(feedback|rate|rating|how did we do|review|complaint|suggest|suggestion)\b/.test(query)||/\b(received|picked up|delivered|finished|enjoyed)\b/.test(query)){
-      return {text:'Yes please — we genuinely read every single word! Tap the emoji that matches your experience, and tell us anything on your mind.',showRatings:true}
+    if(/\b(thanks|thank you|thank u|thank you so much)\b/.test(query))return {text:'You’re welcome! ❤️ Enjoy every bite.'}
+    if(/\b(deal|deals|offer|offers|discount|combo|combos|promo)\b/.test(query)){
+      return {text:config.offers?.length?'The best eligible saving comes off your bag automatically. Got a private code? Enter it at checkout.':'Have a discount code? Enter it at checkout and tap Apply to see your savings.',links:[{label:'See the menu',href:'/menu'}]}
     }
-
+    const budget=query.match(/(?:under|below|budget(?: of)?|up to|with|for|₦)\s*₦?([0-9,]+(?:\.\d+)?)\s*(k)?\b/)
+    if(budget&&!/\b(guests|people|event|catering)\b/.test(query)){
+      const ceiling=Number(budget[1].replaceAll(',',''))*(budget[2]?1000:1)
+      const products=available.filter(i=>(!category||i.category===category)&&i.price<=ceiling&&i.name!=='Single Egg').sort((a,b)=>b.price-a.price).slice(0,3)
+      if(ceiling>=100)return {text:products.length?'Here’s what fits '+money(ceiling)+' before extras and delivery. Which one sounds good?':'I couldn’t find a match at that price. Want to try a different dish?',products,links:[{label:'Full menu',href:'/menu'}]}
+    }
     if(/\b(package|packages|catering|event|party|office lunch|gathering|crowd)\b/.test(query)){
       if(!activePackages.length)return {text:'Love that you’re planning something! Share your guest count, date and venue on the catering page, and our owner will put together a personal quote for you.',links:[{label:'Request a catering quote',href:'/catering#quote'}]}
       return {
@@ -116,7 +122,7 @@ export default function ChatWidget({items,packages,cartCount,add}){
     if(/\b(payment|pay|paid|receipt|transfer|checkout|queue|paystack)\b/.test(query)){
       if(staticPreview)return {text:'You’re looking at our design preview right now, so payments aren’t live here. Once connected, you’ll be able to pay by bank transfer or Paystack right from checkout.',links:[{label:'Browse the menu',href:'/menu'}]}
       if(!config.bankReady&&!config.test)return {text:'Heads up — online payment isn’t switched on yet, so please don’t transfer anything through this chat. Reach out to the kitchen directly and we’ll sort you out.',links:[{label:'Contact the kitchen',href:'/about#contact'}]}
-      return {text:'When you’re ready, head to checkout — pick bank transfer (we hold your order for 30 minutes while you pay) or Paystack. Every single naira is itemized before you confirm.',links:[{label:cartCount?'Go to checkout':'Open the menu',href:cartCount?'/checkout':'/menu'}]}
+      return {text:config.bankReady?'Choose bank transfer at checkout. Once you place the order, you’ll see the account details and exact amount. Pay within 30 minutes, then tap “I have paid”.':'Only test checkout is available right now. No real payment is needed.',links:[{label:cartCount?'Go to checkout':'Open the menu',href:cartCount?'/checkout':'/menu'}]}
     }
 
     if(/\b(pickup|pick up|collection|ready time|what time|hours|open|closed|paused)\b/.test(query)){
@@ -125,10 +131,11 @@ export default function ChatWidget({items,packages,cartCount,add}){
         return {text:[label,detail,accepting&&minutes&&('About '+minutes+' minutes of prep after payment confirmation'),hours&&('Ibadan time: '+hours)].filter(Boolean).join('. '),links:[{label:'Browse menu',href:'/menu'}]}
       }
       const hours=config.profile.opening_hours?` Our listed hours are: ${config.profile.opening_hours}.`:''
-      return {text:`Just pick “Pickup” at checkout (it’s free!). As soon as payment is confirmed, the kitchen shares your exact pickup time.${hours}`,links:[{label:cartCount?'Finish my order':'Start an order',href:cartCount?'/checkout':'/menu'}]}
+      return {text:`Pickup is free. Check your tracking page for the kitchen’s ready-for-pickup update.${hours}`,links:[{label:cartCount?'Finish my order':'Start an order',href:cartCount?'/checkout':'/menu'}]}
     }
 
-    if(/\b(order|start|bag|place an order)\b/.test(query)){
+    if(!category&&/\b(order|start|bag|place an order)\b/.test(query)){
+      if(config.kitchen?.accepting===false)return {text:config.kitchen.label+'. '+config.kitchen.detail+'. You can still build a bag for later.',links:[{label:'Browse menu',href:'/menu'}]}
       return {text:cartCount
         ?`You already have ${cartCount} ${cartCount===1?'item':'items'} waiting in your bag! Head to checkout whenever you’re ready.`
         :'Let’s build your meal! Pick a dish, customize free spice/cream or paid add-ons, then check out.',
@@ -152,20 +159,22 @@ export default function ChatWidget({items,packages,cartCount,add}){
       return {text:'Hey there! How’s your day going? Hungry for Risky Burger, Shawarma, spicy Noodles, chilled Zobo — or planning an event?',links:[{label:'Browse menu',href:'/menu'},{label:'Catering packages',href:'/catering'}]}
     }
 
-    return {text:'I’ve got your back! I can show prices & options, walk you through transfer or Paystack checkout, help plan catering, or pass your honest feedback straight to the owner. What sounds good?',links:[{label:'Browse menu',href:'/menu'},{label:'Catering',href:'/catering#quote'},{label:'Write a review',href:'/#reviews'}]}
+    return {text:'I’m not quite sure what you mean. Are you choosing a meal, checking an order, or looking to speak to the kitchen?',links:[{label:'Browse menu',href:'/menu'},{label:'Catering',href:'/catering#quote'},{label:'Write a review',href:'/#reviews'}]}
   }
 
   async function send(text=draft){
     const value=text.trim()
-    if(!value)return
+    if(!value||busy)return
+    const reaction=ratings.find(([,emoji])=>emoji===value)
+    if(reaction){setPendingRating(reaction[0]);setDraft('');return}
     append({from:'customer',text:value})
     setDraft('')
 
-    if(pendingRating&&!ratings.some(([,emoji])=>emoji===value)){
-      const picked=pendingRating
-      setPendingRating(null)
-      const outcome=await saveChatFeedback(picked.score,picked.label,value)
-      append({from:'bot',...outcome})
+    if(/\b(ready|my order|where is|how long|on my way|coming now|track|delivered|in progress|i.ve paid|i have paid)\b/i.test(value)&&! /\b(place|start|how do i|feedback|review|taste)\b/i.test(value)){
+      setBusy(true)
+      const result=await checkOrder()
+      setBusy(false)
+      append({from:'bot',...result})
       return
     }
     append({from:'bot',...reply(value)})
@@ -185,7 +194,7 @@ export default function ChatWidget({items,packages,cartCount,add}){
     {open&&<section className="ck-chat-panel" role="dialog" aria-modal="false" aria-labelledby="ck-chat-title">
       <header className="ck-chat-header">
         <div className="ck-chat-avatar"><MessageCircle size={19}/></div>
-        <div><h2 id="ck-chat-title">Chat with Clutch</h2><small>{config.online?'Friendly kitchen help & feedback':'Menu guide & ordering help'}</small></div>
+        <div><h2 id="ck-chat-title">Chat with Clutch</h2><small>{config.online?'Virtual assistant · Orders & feedback':'Menu guide & ordering help'}</small></div>
         <button className="ck-chat-close" type="button" aria-label="Close chat" onClick={()=>setOpen(false)}><X size={20}/></button>
       </header>
       {staticPreview&&<div className="ck-chat-preview" role="status">Design preview mode — live feedback & payments turn on with the backend.</div>}
@@ -204,20 +213,28 @@ export default function ChatWidget({items,packages,cartCount,add}){
               <span><b>{name}</b><small>{max?guests+'–'+max:'From '+guests} guests · {price?'From '+money(price):'Quote required'}</small><span>{description}</span></span>
               <ArrowUpRight size={15}/>
             </a>)}</div>}
-          {message.showRatings&&<div className="ck-chat-ratings">{ratings.map(([score,emoji,label])=>
-            <button type="button" key={score} aria-label={label} title={label} onClick={()=>send(emoji)}>{emoji}</button>)}</div>}
+          {message.showRatings&&message===messages.at(-1)&&<TastePicker rating={pendingRating} onChoose={setPendingRating} disabled={busy}/>}
           {message.links&&<div className="ck-chat-links">{message.links.map(link=>
             <a key={link.label} href={link.href} {...(link.external?{target:'_blank',rel:'noreferrer'}:{})}>{link.label}<ArrowUpRight size={14}/></a>)}</div>}
         </article>)}
-        <div ref={end}/>
+        {busy&&!pendingRating&&<div role="status">Checking your order…</div>}<div ref={end}/>
       </div>
+      {pendingRating?<form className="taste-note" onSubmit={e=>{e.preventDefault();sendTaste()}}>
+        <label>{ratings[pendingRating-1][1]} {followUp(pendingRating)}
+          <textarea rows={2} maxLength={500} value={note} onChange={e=>setNote(e.target.value)} placeholder="Add a note if you like"/>
+        </label>
+        <small>Sent as Guest. The kitchen may feature approved reviews.</small>
+        {failure&&<div role="alert">{failure}</div>}
+        <div><button type="button" disabled={busy} onClick={()=>{setPendingRating(null);setNote('');setFailure('')}}>Cancel</button>
+        <button disabled={busy||note.trim().length===1}>{busy?'Sending…':note.trim()?'Send feedback':'Send rating'}</button></div>
+      </form>:<>
       <div className="ck-chat-quick" aria-label="Quick questions">
         {quickReplies.map(value=><button type="button" key={value} onClick={()=>send(value)}>{value}</button>)}
       </div>
       <form className="ck-chat-form" onSubmit={event=>{event.preventDefault();send()}}>
-        <input ref={input} value={draft} onChange={event=>setDraft(event.target.value)} aria-label="Message Clutch Kitchen" placeholder={pendingRating?'Tell us what stood out…':'Say hi or ask anything…'} maxLength={500}/>
-        <button type="submit" disabled={!draft.trim()} aria-label="Send message"><Send size={18}/></button>
-      </form>
+        <input ref={input} value={draft} onChange={event=>setDraft(event.target.value)} aria-label="Message Clutch Kitchen" placeholder="Try “shawarma under ₦3,000”" maxLength={500}/>
+        <button type="submit" disabled={busy||!draft.trim()} aria-label="Send message"><Send size={18}/></button>
+      </form></>}
     </section>}
     <button className="ck-chat-launcher" type="button" aria-expanded={open} aria-label={open?'Close Clutch Kitchen chat':'Chat with Clutch Kitchen'} onClick={()=>setOpen(value=>!value)}>
       {open?<X size={21}/>:<><MessageCircle size={21}/><span>Chat with us</span></>}

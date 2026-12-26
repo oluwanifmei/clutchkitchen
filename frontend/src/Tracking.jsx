@@ -172,7 +172,7 @@ function Status({order,test=false,onUpdated,sync}){
           <div className="sync-row"><span role="status">{sync.error?'Update failed. Showing the last known status.':sync.checking?'Checking for updates…':'Updates every 15 seconds'}</span>
             <button type="button" disabled={sync.checking} onClick={sync.refresh}><RefreshCw size={15}/>Refresh</button>
           </div>:<p className="preview-guide">This demo updates in this browser only. No payment was taken.</p>}
-        {!cancelled&&stage===4&&<div style={{marginTop:14}}><FeedbackButton label="How was your bite? Leave a review" orderReference={reference}/></div>}
+        {!cancelled&&stage===4&&<div className="taste-invite"><strong>Thank you for choosing us! ❤️</strong><div>Had a chance to taste it yet? We’d love to hear how it went.</div><FeedbackButton label="Rate your meal" dish={order.lines?.[0]?.name} orderReference={test?reference:''}/></div>}
       </div>)
   return <section className={'checkout-grid journey '+(showProgressFirst?'progress-first':'')}>
     <div>

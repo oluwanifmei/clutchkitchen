@@ -5,6 +5,16 @@ export const FEEDBACK_TOPICS=['food','delivery','service','catering','website','
 
 export function warmFeedbackReply(rating,name){
   const first=String(name||'friend').trim().split(/\s+/)[0]||'friend'
+  if(first==='Guest'){
+    return [
+      '',
+      'I’m sorry we missed the mark. Your feedback is with the kitchen. Thank you for telling us.',
+      'Thanks for being honest. We’re sorry it wasn’t quite right. Your feedback is with the kitchen.',
+      'Thanks for taking a moment to tell us! We’ll keep working on that next bite. ❤️',
+      'So glad you enjoyed it! Thanks for showing the kitchen some love. ❤️',
+      'Perfect! 🤩 You’ve made our day. Thank you for choosing Clutch Kitchen!'
+    ][rating]
+  }
   if(rating<=2){
     return `Thank you for being honest with us, ${first}. We’re really sorry we fell short this time — we’ve shared your note with the kitchen so we can look into it and make it right.`
   }

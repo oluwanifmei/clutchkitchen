@@ -1,3 +1,4 @@
+import {reactions} from './Taste'
 import {Deals} from './Offers'
 import {KitchenStatus} from './Kitchen'
 import {Favourite} from './Saved'
@@ -169,12 +170,12 @@ export default function Home({controls}){
       </div>
       {(config.reviews||[]).length>0?<div className="ck-review-grid">
         {config.reviews.map(r=><article className="ck-review-card" key={r.id}>
-          <div className="ck-review-stars" aria-label={`${r.rating} out of 5 stars`}>{'★'.repeat(r.rating)}{'☆'.repeat(5-r.rating)}<span>{r.topic}</span></div>
-          <blockquote>“{r.message}”</blockquote>
+          <div className="ck-review-stars" aria-label={`${r.rating} out of 5 stars`}>{reactions[r.rating-1]?.slice(1).join(' ')}<span>{r.topic}</span></div>
+          {r.message!==reactions[r.rating-1]?.slice(1).join(' ')&&<blockquote>“{r.message}”</blockquote>}
           <footer><b>{r.customer_name}</b></footer>
           {r.owner_reply&&<div className="ck-owner-reply"><small>From the kitchen</small><p>{r.owner_reply}</p></div>}
         </article>)}
-      </div>:<p className="ck-reviews-empty">Tried our Risky Burger, Shawarma, Noodles, or chilled Zobo? Be the first to tell us how it hit — we read every note personally.</p>}
+      </div>:<p className="ck-reviews-empty">Tried something from the kitchen? Tell us how it tasted. A single emoji is enough.</p>}
     </section>
   </main>
 }

@@ -46,3 +46,41 @@
 @media(prefers-reduced-motion:reduce){
   .ck-chat *{scroll-behavior:auto!important;transition:none!important}
 }
+
+/* Shared taste check-in for chat, order tracking and the review form. */
+#root .ck-fb-dialog{overflow-y:auto;max-height:90dvh}
+.ck-fb-form label,.taste-note label{display:grid;gap:6px;min-width:0;font-size:14px;font-weight:750}
+.ck-fb-form :is(input,textarea),.taste-note textarea{width:100%;min-width:0;resize:vertical;background:white;color:#003f40;border:1px solid #b6cec7;border-radius:12px;padding:10px 12px;font:500 16px "DM Sans Variable",sans-serif}
+.ck-fb-form small,.taste-note small{color:inherit;font-size:13px;line-height:1.45}
+#root .taste-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:12px 0}
+#root .taste-grid button{display:flex;flex-direction:column;gap:5px;justify-content:flex-start;align-items:center;background:#fffefb;border:1px solid #bdd6ca;color:#004744;border-radius:14px;padding:10px 2px;min-width:0;font-size:11px;line-height:1.25;font-weight:750;white-space:normal;overflow-wrap:anywhere;text-align:center}
+#root .taste-grid button span{font-size:25px}
+#root .taste-grid button:hover{border-color:#cc8e00}
+#root .ck-chat-message:has(.taste-grid){max-width:100%;width:100%}
+#root .ck-chat-message{overflow-wrap:anywhere}
+#root .ck-chat-message.bot{color:#123d3a}
+#root .ck-chat-form input{flex:1;min-width:0;font-size:16px}
+#root .ck-chat-panel{min-height:0}
+.taste-note{display:grid;gap:9px;border-top:1px solid #7da79b66;padding:14px;max-height:70%;overflow:auto}
+.taste-note>div{display:flex;gap:10px;justify-content:flex-end}
+#root .taste-note button,.taste-invite .ck-fb-trigger{background:#ffca31;color:#003f40;border:none;font-size:14px;min-height:42px}
+#root .taste-note button:first-child{background:transparent;color:inherit;border:1px solid #94b6ae}
+.taste-invite{padding:18px;background:#005958;color:white;margin-top:16px;display:grid;gap:10px;border-radius:18px;font-size:14px}
+.taste-invite strong{font:24px Georgia,serif}
+.taste-invite .ck-fb-trigger{justify-self:start}
+#root .ck-review-stars{color:#005958;letter-spacing:0}
+[data-theme=dark] #root .ck-chat-message.bot{background:#1b4141;color:#fffaf0}
+[data-theme=dark] #root :is(.ck-review-stars,.ck-fb-form small,.ck-fb-form label,.ck-fb-thanks p){color:#e5f8ed}
+[data-theme=dark] #root .taste-grid button{background:#0a292c;color:#fffaf0;border-color:#548481}
+#root .taste-grid button[aria-pressed=true]{background:#ffca31;color:#003f40;border-color:#ffca31}
+#root .ck-fb-form .cta:disabled{opacity:.6}
+@media(max-width:360px){
+  #root .taste-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #root .ck-fb-form{padding:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .taste-note,.ck-chat-message,.taste-invite,.ck-fb-thanks{animation:taste-in .24s ease-out both}
+  .taste-grid button span{transition:transform .25s ease}
+  .taste-grid button:is(:hover,[aria-pressed=true]) span{transform:scale(1.14) rotate(-6deg)}
+  @keyframes taste-in{from{opacity:0;translate:0 5px}}
+}
