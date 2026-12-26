@@ -81,7 +81,7 @@ export default function Checkout({cart,total,edit,user,offer}){
       <a href="/menu"><ArrowLeft size={17}/> Menu</a>
       <h1>{review?<>Review <em>order</em></>:<>Check<em>out</em></>}</h1>
       <ol className="flow-path" aria-label="Order progress">
-        <li>Bag</li><li aria-current="step">Checkout</li><li>Payment</li>
+        <li>Bag</li><li aria-current="step">{review?'Review':'Details'}</li><li>Payment</li>
       </ol>
     </section></div>
     <section className="checkout-grid">

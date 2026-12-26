@@ -138,7 +138,7 @@ function App(){
     {count>0&&(isMenu||location.pathname==='/')&&<button className="quick-bag" onClick={()=>{setConfirmClear(false);bag.current.showModal()}}>
       <ShoppingBag size={19}/> View bag ({count}) <strong>{money(total)}</strong>
     </button>}
-    {!architecture&&<ChatWidget key={user?.accountId||user?.role||"guest"} items={items} packages={packages} cartCount={count} add={change}/>}
+    {!architecture&&<ChatWidget key={'chat-'+(user?.accountId||user?.role||"guest")} items={items} packages={packages} cartCount={count} add={change}/>}
     <footer>
       <div className="foot">
         <div>{logo}<p>Risky Burger, Shawarma, Noodles and chilled Zobo for one or a crowd.</p></div>
@@ -205,7 +205,7 @@ function App(){
         </div>
         <small className="bag-delivery-note">Free pickup · Delivery from ₦800</small>
         {isCheckout
-          ?<button type="button" className="cta bag-cta" onClick={()=>bag.current.close()}>Continue checkout</button>
+          ?<button type="button" className="cta bag-cta" onClick={()=>bag.current.close()}>Done editing</button>
           :<a className="cta bag-cta" href="/checkout">Proceed to checkout <ArrowDownRight size={19}/></a>}
         {isMenu
           ?<button type="button" className="continue" onClick={()=>bag.current.close()}>Add more items</button>
