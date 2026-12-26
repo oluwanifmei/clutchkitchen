@@ -1,3 +1,4 @@
+import {storyMedia} from './lib/stories.js'
 import {clutchie} from './lib/clutchie.js'
 import {storefront} from './lib/storefront.js'
 import accounts from './lib/accounts.js'
@@ -24,6 +25,7 @@ app.use('/api/admin/upload',largeJson)
 app.use(express.json({limit:'24kb'}))
 app.use('/api/account',accounts)
 app.use('/api/admin',admin)
+app.get('/api/stories/:id',storyMedia)
 app.get('/api/profile',profile)
 app.get('/api/storefront',storefront)
 app.get('/api/uploads/config',(_,res)=>res.json({ready:Boolean(process.env.DATABASE_URL)}))

@@ -1,0 +1,50 @@
+.ck-stories,.ck-studio{--ink:#005958;--paper:#fffaf0;--line:#00595830;color:var(--ink)}
+[data-theme=dark] :is(.ck-stories,.ck-studio){--ink:#effff8;--paper:#103234;--line:#ffffff38}
+.ck-stories{display:flex;align-items:center;gap:34px;margin:28px auto;width:min(1180px,91%);padding:18px 0;border-bottom:1px solid var(--line)}
+.ck-stories small{font-size:10px;letter-spacing:2px;font-weight:800}
+.ck-stories strong{display:block;font-size:26px;white-space:nowrap;letter-spacing:-1px}
+.ck-stories em{color:#d94a10;font-family:Georgia,serif}
+[data-theme=dark] .ck-stories em{color:#ffca31}
+.ck-reel{display:flex;gap:14px;overflow:auto;scrollbar-width:thin;padding:5px}
+.ck-reel button{flex:none;display:grid;justify-items:center;align-content:start;gap:8px;width:105px;font:700 13px/1.35 inherit;font-size:13px;font-weight:700;border:none;background:none;color:inherit;padding:0}
+.ck-reel button>span:last-child{max-width:105px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ck-ring{position:relative;display:grid;place-items:center;width:90px;aspect-ratio:1;flex:none;background:linear-gradient(130deg,#ffca31 25%,#ff571b 70%,#c33810);border-radius:50%;padding:3px;transition:transform .25s}
+.ck-ring img{width:100%;height:100%;position:absolute;border:3px solid var(--paper);border-radius:50%;object-fit:cover;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px)}
+.ck-ring svg{position:absolute;color:white;filter:drop-shadow(0 2px 6px black)}
+.ck-reel button:hover .ck-ring{transform:translateY(-4px)}
+dialog.ck-view{margin:auto;padding:0;border:0;border-radius:26px;width:min(430px,94vw);max-height:94dvh;background:#043738;color:white;box-shadow:0 22px 65px #0006}
+.ck-view::backdrop{background:#001819cc;backdrop-filter:blur(7px)}
+.ck-view[open]>div{animation:ck-in .28s ease-out}
+@keyframes ck-in{from{opacity:.35;transform:translateY(7px)}}
+.ck-head,.ck-frame button,.ck-order button{display:flex;align-items:center;justify-content:center}
+.ck-head{justify-content:space-between;padding:9px 16px;font-size:14px}
+.ck-view button,.ck-studio button{border:0;border-radius:30px;font-weight:750;cursor:pointer}
+.ck-head button,.ck-frame button{background:#001919a8;color:white;width:38px;height:38px;display:grid;place-items:center}
+.ck-frame{position:relative;background:#061b1c}
+.ck-frame :is(img,video){display:block;width:100%;height:min(55dvh,540px);object-fit:contain}
+.ck-frame button{position:absolute;top:45%;left:10px}
+.ck-frame button:last-child{left:auto;right:10px}
+.ck-order{padding:18px;display:grid;gap:6px;font-size:14px}
+.ck-order strong{font-size:21px;white-space:normal;overflow-wrap:anywhere}
+.ck-order button,.ck-studio button{margin-top:8px;padding:14px 18px;gap:6px;background:#ffca31;color:#003d3e}
+.ck-studio form,.ck-studio article{background:var(--paper);padding:22px;display:flex;align-items:center;gap:20px;border:1px solid var(--line);border-radius:22px;margin-block:14px}
+.ck-studio fieldset,.ck-studio label,.ck-preview{display:grid;gap:10px;min-width:0;border:none;margin:0;padding:0}
+.ck-studio fieldset{flex:1;font-size:14px}
+.ck-studio label{font-weight:700;gap:4px}
+.ck-studio :is(input,select){font:inherit;min-width:0;width:100%;border:1px solid var(--line);background:var(--paper);color:inherit;padding:11px;border-radius:12px}
+.ck-preview{width:34%;height:360px;place-items:center;align-content:center;background:#003c3e;color:#ffca31;border-radius:16px;overflow:hidden}
+.ck-preview :is(img,video){width:100%;height:360px;object-fit:contain}
+.ck-studio article{flex-wrap:wrap;gap:10px;font-size:14px}
+.ck-studio article div{flex:1;min-width:120px;overflow-wrap:anywhere}
+.ck-studio article button{background:transparent;color:inherit;border:1px solid var(--line)}
+.ck-studio .ck-ring{width:60px}
+.ck-studio button:disabled{opacity:.55}
+@media(max-width:780px){
+.ck-stories,.ck-studio form{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.ck-reel{gap:6px}
+.ck-reel button,.ck-reel button>span:last-child{width:88px}
+.ck-ring{width:76px}
+.ck-preview,.ck-preview :is(img,video){width:100%;height:190px}
+.ck-studio form,.ck-studio article{padding:14px}
+}
+@media(prefers-reduced-motion:reduce){.ck-view[open]>div{animation:none}.ck-ring{transition:none}}

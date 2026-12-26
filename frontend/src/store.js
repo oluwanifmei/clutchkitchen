@@ -49,7 +49,7 @@ async function refresh(items,packages,timeout=10000){
   const fingerprint=JSON.stringify(data)
   if(last===fingerprint&&config.online)return false
   last=fingerprint
-  Object.assign(config,{online:true,offers:data.offers||[],kitchen:data.kitchen,profile:data.profile,test:Boolean(data.test),bankReady:Boolean(data.bankReady),reviews:Array.isArray(data.reviews)?data.reviews:[]})
+  Object.assign(config,{online:true,stories:data.stories||[],offers:data.offers||[],kitchen:data.kitchen,profile:data.profile,test:Boolean(data.test),bankReady:Boolean(data.bankReady),reviews:Array.isArray(data.reviews)?data.reviews:[]})
   // Keep original bag slots stable when products are removed or reactivated.
   const original=[2,1,3,4]
   items.forEach(item=>{if(item)item.available=false})

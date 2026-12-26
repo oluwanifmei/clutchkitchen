@@ -14,8 +14,8 @@ function digest(req){
   const match=req.headers?.cookie?.match(/(?:^|;\s*)ck_session=([a-f0-9]{64})(?:;|$)/)
   return match?hash(match[1]):null
 }
-export function browserWrite(req){
-  return req.is('application/json')&&req.get('X-Clutch')==='storefront'&&
+export function browserWrite(req,story=false){
+  return (req.is('application/json')||story&&req.is('image/*','video/*'))&&req.get('X-Clutch')==='storefront'&&
     (!req.get('origin')||req.get('origin')===(process.env.FRONTEND_URL||'http://127.0.0.1:5173'))
 }
 export async function session(req){

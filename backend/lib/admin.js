@@ -1,3 +1,4 @@
+import {stories,storyRoutes} from './stories.js'
 import {listOffers,manageOffer} from './offers.js'
 import {readKitchen,updateKitchen} from './kitchen.js'
 import {menuPath,menuUpload,proofImage} from './images.js'
@@ -29,7 +30,7 @@ admin.post('/login',rateLimit({windowMs:900000,limit:10,skipSuccessfulRequests:t
 })
 admin.use(async(req,res,next)=>{
   if(!req.get('authorization')){
-    if(req.method!=='GET'&&!browserWrite(req))return res.sendStatus(403)
+    if(req.method!=='GET'&&!browserWrite(req,req.path==='/stories'))return res.sendStatus(403)
     const user=await session(req)
     if(user?.role!=='admin')return res.sendStatus(401)
     req.owner=user
@@ -59,6 +60,7 @@ admin.post('/password',rateLimit({windowMs:900000,limit:5,skipSuccessfulRequests
   if(!req.get('authorization'))await logout(req,res)
   res.json({changed:true})
 })
+storyRoutes(admin)
 admin.post('/offers',manageOffer)
 admin.post('/kitchen',updateKitchen)
 admin.get('/dashboard',async(req,res)=>{
@@ -85,7 +87,7 @@ admin.get('/dashboard',async(req,res)=>{
   const feedback=await db.query(`select id,customer_name buyer,order_reference,rating,topic,message,is_approved approved,owner_reply reply,created_at::text created
     from feedback order by created_at desc limit 100`).then(r=>r.rows).catch(()=>[])
   const profile=await readProfile()
-  res.json({offers:await listOffers(true),kitchen:await readKitchen(),orders,products,catering,packages,feedback,profile,uploadsReady:true,notifications:{email:emailConfigured(),ownerEmail:Boolean(profile.owner_email||process.env.OWNER_ALERT_EMAIL||process.env.OWNER_EMAIL),whatsapp:Boolean(profile.public_whatsapp)}})
+  res.json({stories:await stories(true),offers:await listOffers(true),kitchen:await readKitchen(),orders,products,catering,packages,feedback,profile,uploadsReady:true,notifications:{email:emailConfigured(),ownerEmail:Boolean(profile.owner_email||process.env.OWNER_ALERT_EMAIL||process.env.OWNER_EMAIL),whatsapp:Boolean(profile.public_whatsapp)}})
 })
 admin.post('/orders',async(req,res)=>{
   const {id,step}=req.body

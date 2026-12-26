@@ -1,3 +1,5 @@
+import Stories from './Stories'
+import MealFinder from './MealFinder'
 import {reactions} from './Taste'
 import {Deals} from './Offers'
 import {KitchenStatus} from './Kitchen'
@@ -94,7 +96,7 @@ function DishPhoto({dish}){
   </>
 }
 
-export default function Home({controls}){
+export default function Home({controls,addMeal}){
   const available=items.map((p,i)=>({...p,i})).filter(p=>p.available)
   const hits=available.filter(p=>p.featured).slice(0,2)
   const more=available.filter(p=>!hits.includes(p)).slice(0,4)
@@ -120,7 +122,9 @@ export default function Home({controls}){
       </div>
     </section>
     <Services/>
+    <Stories available={available} addMeal={addMeal}/>
     <Deals/>
+    {available.length>0&&<MealFinder available={available} addMeal={addMeal}/>}
     {hits.length>0&&<section id="bestsellers">
       <div className="eyebrow">Kitchen favourites</div>
       <h2>Our <em>bestsellers</em></h2>

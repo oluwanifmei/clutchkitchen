@@ -1,3 +1,4 @@
+import {stories} from './stories.js'
 import {listOffers} from './offers.js'
 import {availability} from './kitchen.js'
 import {database} from './db.js'
@@ -23,6 +24,7 @@ export async function storefront(req,res){
     database().query(`select id,customer_name,rating,topic,message,owner_reply,created_at
       from feedback where is_approved=true order by created_at desc limit 6`).catch(()=>({rows:[]}))
   ])
+  snapshot.stories=await stories()
   snapshot.offers=await listOffers()
   snapshot.kitchen=availability(snapshot.kitchen)
   if(snapshot.kitchen.hours)snapshot.profile.opening_hours=snapshot.kitchen.hours
