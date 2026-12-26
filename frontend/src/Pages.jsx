@@ -30,11 +30,15 @@ export function About(){
 }
 export function PaymentResult({reference}){
   const [order,set]=useState()
+  const [attempt,retry]=useState(0)
+  const [checking,setChecking]=useState(true)
+  const [error,setError]=useState(false)
   useEffect(()=>{
     let active=true
     async function check(){
       try{const data=await api('orders/'+encodeURIComponent(reference));if(active){
         set(data)
+        setError(false)
         const key='ck-checkout:'+reference
         if(data.payment_status==='paid'&&sessionStorage.getItem(key)&&sessionStorage.getItem(key)===sessionStorage.getItem('ck-bag')){
           sessionStorage.removeItem(key)
@@ -42,11 +46,12 @@ export function PaymentResult({reference}){
           location.reload()
         }
       }}
-      catch{if(active)set(null)}
+      catch{if(active){setError(true);set(previous=>previous??null)}}
+      finally{if(active)setChecking(false)}
     }
     check()
     const timer=setInterval(check,15000)
     return ()=>{active=false;clearInterval(timer)}
-  },[reference])
-  return <PaymentTracking reference={reference} order={order} onUpdated={updated=>set(prev=>prev?{...prev,...updated}:prev)}/>
+  },[reference,attempt])
+  return <PaymentTracking sync={{checking,error,refresh:()=>{setChecking(true);retry(n=>n+1)}}} reference={reference} order={order} onUpdated={updated=>set(prev=>prev?{...prev,...updated}:prev)}/>
 }

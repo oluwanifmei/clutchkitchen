@@ -3,7 +3,7 @@ import {PreviewInbox,usePreviews} from './PreviewOrders'
 import {AccountForm,accountRequest,signOut,useAccount} from './Account'
 import {notifyStore} from './store'
 import {useState,useRef,useEffect} from 'react'
-import {LayoutDashboard, ShoppingBag, Landmark, Utensils, CalendarDays, ChartColumn, ArrowUpRight, X, Plus, ChevronRight, Wallet, Clock, Store, Package, Settings, MessageSquareHeart} from 'lucide-react'
+import {ChefHat, Bike, LayoutDashboard, ShoppingBag, Landmark, Utensils, CalendarDays, ChartColumn, ArrowUpRight, X, Plus, ChevronRight, Wallet, Clock, Store, Package, Settings, MessageSquareHeart} from 'lucide-react'
 import {items,money} from './MenuPage'
 import './admin.css'
 
@@ -113,9 +113,12 @@ export default function Admin(){
   const {orders,products,catering,feedback=[]}=db
   const pendingReviews=feedback.filter(f=>!f.approved).length
   const waiting=orders.filter(o=>!paid(o)&&o.step===0)
+  const proofs=waiting.filter(o=>o.payment_status==='proof_uploaded')
+  const cooking=orders.filter(o=>o.step===1||o.step===2)
+  const handoff=orders.filter(o=>o.step===3)
   const activeOrders=orders.filter(o=>o.step<4)
   const revenue=orders.filter(paid)
-  const sales=revenue.filter(o=>o.day<period)
+  const sales=revenue.filter(o=>o.day>=0&&o.day<period)
   const days=Array.from({length:period},(_,i)=>period-i-1)
   const daily=days.map(day=>sum(sales.filter(o=>o.day===day)))
   const counts=Object.create(null)
@@ -157,22 +160,32 @@ export default function Admin(){
   const row=current?.row
   const group=page===8?'feedback':page===6?'packages':page===3?'products':page===4?'catering':'orders'
   const list=page===0?orders.slice(0,5):(db[group]||[])
-  const matches=o=>[o.id,o.name,o.buyer,o.dish,o.category,o.payment_status,o.provider,o.topic,o.message,o.order_reference].join(' ').toLowerCase().includes(search.trim().toLowerCase())
-  const label=o=>group==='feedback'?o.approved?'Approved':'Pending':(['products','packages'].includes(group)?o.available?'Available':'Hidden':group==='catering'?o.status:o.payment_status==='expired'?'Expired':page===2?paid(o)?'Verified':o.step===5?'Cancelled':'Pending':stage(o))
-  const visible=list.filter(o=>matches(o)&&(filter==='All'||(filter==='Active'&&page===1?o.step<4:label(o)===filter)))
+  const matches=o=>[o.id,o.phone,o.name,o.buyer,o.dish,o.category,o.payment_status,o.provider,o.topic,o.message,o.order_reference].join(' ').toLowerCase().includes(search.trim().toLowerCase())
+  const label=o=>group==='feedback'?o.approved?'Approved':'Pending':(['products','packages'].includes(group)?o.available?'Available':'Hidden':group==='catering'?o.status:o.payment_status==='expired'?'Expired':page===2?paid(o)?'Verified':o.step===5?'Cancelled':o.payment_status==='proof_uploaded'?'Review transfers':'Pending':stage(o))
+  const visible=list.filter(o=>matches(o)&&(filter==='All'||(filter==='Pending'&&page===2?waiting.includes(o):filter==='Active'&&page===1?o.step<4:filter==='In kitchen'?cooking.includes(o):filter==='Handoff'?handoff.includes(o):filter==='Review transfers'?proofs.includes(o):label(o)===filter)))
   return <div className="admin">
     <aside className="rail">
       <a href="/"><img src="/clutch-kitchen.png" alt="Clutch Kitchen"/></a>
-      <div className="tabs">{tabs.map((name,i)=>{
+      <div className="tabs" aria-label="Dashboard sections">{tabs.map((name,i)=>{
         const Icon=icons[i]
         return <button key={name} aria-pressed={page===i} onClick={()=>go(i)}><Icon size={19}/>{name}{i===1&&activeOrders.length>0&&<b>{activeOrders.length}</b>}{i===2&&!!waiting.length&&<b>{waiting.length}</b>}{i===8&&!!pendingReviews&&<b>{pendingReviews}</b>}</button>
       })}</div>
+      <select className="mobile-sections" aria-label="Go to section" value={page} onChange={e=>go(Number(e.target.value))}>{tabs.map((name,i)=><option key={name} value={i}>{name}</option>)}</select>
       <a href="/" className="store"><Store size={17}/> View storefront <ArrowUpRight size={16}/></a>
     </aside>
-    <main>
+    <main className="owner-content">
       <div className="ad-top"><div><small>OWNER DASHBOARD</small><h1>{tabs[page]}</h1></div><div className="owner-controls"><PasswordSettings request={request}/><button onClick={()=>signOut().catch(()=>setError('Could not sign out. Please retry.'))}>Sign out</button></div></div>
       {error&&error.startsWith('Could not sign out')&&<div role="alert">{error}</div>}
-      <div className="ad-mode" role="status"><b>Bank transfer &amp; Paystack</b>{stale?'Refresh failed. Showing previous data. Retrying in 15 seconds.':'Updates every 15 seconds. Menu edits are public.'}</div>
+      <div className={'ad-mode'+(stale?' offline':'')} role="status"><span>{stale?'Connection interrupted':'Auto-refresh · 15 sec'}</span>{stale?'Showing the last update while we reconnect.':page===3||page===7||page===6?'Saved changes appear on the storefront.':new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'Africa/Lagos'})}</div>
+      {page===0&&<section className="shift-card" aria-label="Kitchen activity">
+        <div className="shift-heading"><small>KITCHEN ACTIVITY</small><h2>{proofs.length?proofs.length+(proofs.length===1?' transfer to review':' transfers to review'):cooking.length?'Orders in progress':handoff.length?'Ready for handoff':'Kitchen overview'}</h2>
+          <p>{proofs.length?'Check your bank for each deposit before confirming payment.':activeOrders.length?'Follow your active orders from payment to pickup or delivery.':'New orders and transfer notices will appear here.'}</p>
+        </div>
+        <div className="shift-actions">
+          {[[Landmark,'Review transfers',proofs.length,2],[ChefHat,'In kitchen',cooking.length,1],[Bike,'Handoff',handoff.length,1]].map(([Icon,title,n,to])=>
+            <button key={title} onClick={()=>go(to,title)}><Icon size={18}/>{title}<b>{n}</b><ChevronRight size={16}/></button>)}
+        </div>
+      </section>}
       {activePreviews>0&&page!==1&&<button className="preview-alert" onClick={()=>go(1)}>View demo orders ({activePreviews}) <ChevronRight size={16}/></button>}
       {page===1&&previews.length>0&&<PreviewInbox orders={previews}/>}
       {(page===0||page===5)&&<>
@@ -180,12 +193,15 @@ export default function Admin(){
           {[[Wallet,'Verified payments',money(sum(sales)),5],[ShoppingBag,'Active orders',activeOrders.length,1],[Clock,'Awaiting verification',waiting.length,2],[CalendarDays,'New enquiries',catering.filter(o=>o.status==='New').length,4]].map(([Icon,title,value,to])=>
             <button key={title} onClick={()=>go(to,({1:'Active',2:'Pending',4:'New'})[to])}><Icon/><span>{title}{to===5&&(period===1?' today':' ('+period+' days)')}</span><strong>{value}</strong><ArrowUpRight size={16}/></button>)}
         </div>
+        {page===5&&<div className="sales-breakdown">
+          {[[ShoppingBag,'Paid orders',sales.length],[Wallet,'Average order',money(sales.length?Math.round(sum(sales)/sales.length):0)],[Bike,'Delivery orders',sales.filter(o=>!o.pickup).length],[Store,'Pickup orders',sales.filter(o=>o.pickup).length]].map(([Icon,title,value])=><div key={title}><Icon size={19}/><span>{title}</span><strong>{value}</strong></div>)}
+        </div>}
         <div className="charts">
           <div className="box">
             <div className="ad-line"><h2>Payment trends</h2><select aria-label="Period" value={period} onChange={e=>setPeriod(+e.target.value)}><option value="7">7 days</option><option value="3">3 days</option><option value="1">Today</option></select></div>
             <div className="ad-note">{money(sum(sales))} verified · {sales.length} payments by order date</div>
             <div className="bars">{days.map((day,i)=><div key={day} title={date(-day)+' · '+money(daily[i])}>
-              <small>{daily[i]/1000}k</small><div style={{height:Math.round(daily[i]/Math.max(...daily,1)*114)}}/>{day?date(-day):'Today'}
+              <small>{new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(daily[i])}</small><div style={{height:Math.round(daily[i]/Math.max(...daily,1)*114)}}/>{day?date(-day):'Today'}
             </div>)}</div>
           </div>
           <div className="box"><h2>Top dishes</h2><div className="ad-note">Units on verified orders · {period===1?'Today':period+' days'}</div>
@@ -194,8 +210,8 @@ export default function Admin(){
           </div>
         </div>
       </>}
-      {page===7&&<div className="box business" onChange={()=>setNotice('')}><h2>Public business information</h2>
-        <p>Saved details appear in About &amp; contact on the homepage. Enter all three bank fields to enable transfers, or clear all three to disable them. Double-check the account before saving.</p>
+      {page===7&&<div className="box business" onChange={()=>setNotice('')}><h2>Business settings</h2>
+        <p>Contact details appear on your website. Owner alerts stay private. Enter all three bank fields to enable transfers, or clear all three to disable them. Double-check the account before saving.</p>
         <form onSubmit={e=>{e.preventDefault();setError('');save('profile',Object.fromEntries(new FormData(e.currentTarget)))}}>
           {Object.entries({story:'Kitchen story',location:'Pickup location',opening_hours:'Opening hours',service_areas:'Delivery areas',public_email:'Public email',public_phone:'Public phone',public_whatsapp:'Public WhatsApp number',bank_name:'Bank name (transfers)',account_number:'Account number (transfers)',account_name:'Account name (transfers)',owner_email:'Owner alert email (private — feedback & orders)',owner_whatsapp:'Owner alert WhatsApp (private)'}).map(([k,title])=>
             <label key={k}>{title}{k==='story'?<textarea maxLength={600} name={k} defaultValue={db.profile[k]}/>:<input maxLength={600} name={k} defaultValue={db.profile[k]} {...(k==='public_email'||k==='owner_email'?{type:'email'}:k==='account_number'?{inputMode:'numeric',pattern:'[0-9]{10}',title:'10 digits, no spaces'}:k.includes('phone')||k.includes('whatsapp')?{type:'tel',placeholder:'+234…',title:'10 to 15 digits, no spaces'}:{})}/>}</label>)}
@@ -213,14 +229,14 @@ export default function Admin(){
         </div>
         {(page===1||page===2)&&expiryNote&&<p className="ad-note" role="status">{expiryNote}</p>}
         {page!==0&&<div className="tools">
-          <input type="search" aria-label="Search" placeholder="Search records…" value={search} onChange={e=>setSearch(e.target.value)}/>
+          <input type="search" aria-label="Search" placeholder={group==='orders'?'Name, phone or reference…':'Search records…'} value={search} onChange={e=>setSearch(e.target.value)}/>
           <select aria-label="Filter" value={filter} onChange={e=>setFilter(e.target.value)}>
-            {[...new Set(['All',...(page===1?['Active']:[]),filter,...list.map(label)])].map(v=><option key={v}>{v}</option>)}</select>
+            {[...new Set(['All',...(page===1?['Active','In kitchen','Handoff']:page===2?['Pending','Review transfers']:[]),filter,...list.map(label)])].map(v=><option key={v}>{v}</option>)}</select>
         </div>}
         {visible.map(o=><button key={o.id} className="record" onClick={()=>open(group,o)}>
-          {group==='products'?<img src={imageSrc(o.image)} alt=""/>:group==='feedback'?<b>{'★'.repeat(o.rating)}</b>:<b>{o.id}</b>}
+          {group==='products'?<img src={imageSrc(o.image)} alt=""/>:group==='feedback'?<b>{'★'.repeat(o.rating)}</b>:<b title={String(o.id)}>{group==='orders'?<><span className="full-ref">{o.id}</span><span aria-hidden="true">#{String(o.id).slice(-8).toUpperCase()}</span></>:o.id}</b>}
           <div>{o.buyer||o.name}<small>{group==='feedback'?`${o.topic} · ${(o.message||'').slice(0,70)}${(o.message||'').length>70?'…':''}`:o.dish?date(-o.day)+' · '+(o.pickup?'Pickup':'Delivery'):o.category||o.description||o.name}</small></div>
-          <em className={['Pending','Verify payment','New'].includes(label(o))?'amber':''}>{label(o)}</em>
+          <em className={['Pending','Review transfers','Verify payment','New'].includes(label(o))?'amber':''}>{label(o)==='Review transfers'?'Review transfer':label(o)}</em>
           <b>{group==='feedback'?o.rating+'/5':['catering','packages'].includes(group)?o.guests+' guests':money(Number(o.price??o.amount))}</b><ChevronRight size={16}/>
         </button>)}
         {!visible.length&&<p className="ad-empty">{search||filter!=='All'?'No matches. Try another search or filter.':'No records yet.'}</p>}
@@ -239,9 +255,9 @@ function Editor({type,row:o,save,busy}){
 
   const [status,setStatus]=useState(o.status)
   if(type==='orders')return <>
-    <h2>{o.id}</h2>
-    <p>{o.buyer} · {o.pickup?'Pickup':'Delivery'} · {o.provider==='bank_transfer'?'Bank transfer':'Paystack test'} · {stage(o)}</p>
-    <div>{o.dish} · {o.phone}<br/>{o.address} {o.notes}</div>
+    <div className="order-label">ORDER DETAILS</div><h2>{o.buyer}</h2><div className="owner-ref">{o.id}</div>
+    <p>{o.pickup?'Pickup':'Delivery'} · {o.provider==='bank_transfer'?'Bank transfer':'Paystack test'} · {stage(o)}</p>
+    <div className="kitchen-ticket"><strong>{o.dish}</strong><span>{o.phone}</span>{o.address&&<span>{o.address}</span>}{o.notes&&<span>Notes · {o.notes}</span>}</div>
     <p>{money(o.amount)} {o.pickup?'':'including delivery'}</p>
     {o.payment_proof_url?.startsWith('/api/admin/proofs/')?
       <a className="proof-link" href={imageSrc(o.payment_proof_url)} target="_blank" rel="noreferrer">

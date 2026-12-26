@@ -46,7 +46,7 @@ router.post(['/login','/register'],rateLimit({windowMs:900000,limit:15,skipSucce
   const name=typeof req.body?.name==='string'?req.body.name.trim():''
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||
     typeof password!=='string'||!password.trim()||Buffer.byteLength(password)>72||
-    (register&&(!name||name.length>90||Array.from(password).length<15)))return res.sendStatus(400)
+    (register&&(!name||name.length>90||Array.from(password).length<8)))return res.sendStatus(400)
   const db=database()
   const {rows:[admin]}=await db.query('select id,email,password_hash,session_version from admins where email=$1',[email])
   let customer

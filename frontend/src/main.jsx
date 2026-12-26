@@ -15,6 +15,8 @@ import {ShoppingBag, ArrowDownRight, Plus, Minus, X, ArrowUp, Menu, Trash2} from
 import '@fontsource/anton/latin-400.css'
 import '@fontsource-variable/dm-sans'
 import './style.css'
+import './polish.css'
+import './order-flow.css'
 
 import MenuPage,{items,line,cartSummary,money} from './MenuPage'
 const payment=new URLSearchParams(location.search).get('payment')
@@ -23,7 +25,8 @@ const isTrack=location.pathname.replace(/\/$/,'')==='/track'
 const isCheckout=location.pathname.replace(/\/$/,'')==='/checkout'
 const isMenu=location.pathname.replace(/\/$/,'')==='/menu'
 
-const links = <><a href="/">Home</a><a href="/menu">Our menu</a><a href="/catering">Catering</a><a href="/track">Track order</a><a href="/about">About & contact</a></>
+const links = [['/','Home'],['/menu','Our menu'],['/catering','Catering'],['/track','Track order'],['/about','About & contact']].map(([href,title])=>
+  <a key={href} href={href} aria-current={(location.pathname.replace(/\/$/,'')||'/')===href?'page':undefined}>{title}</a>)
 const logo = <a href="/" className="brand"><img src="/clutch-kitchen.png" width="668" height="166" alt="Clutch Kitchen"/></a>
 
 function App(){
@@ -57,6 +60,8 @@ function App(){
   const summary=cartSummary(cart)
   const count=summary.itemCount
   const total=summary.subtotal
+  const drink=items.findIndex(item=>item?.available&&item.category==='Zobo')
+  const suggestDrink=isMenu&&count>0&&drink>=0&&!Object.keys(cart).some(key=>line(key)?.category==='Zobo')
   function change(i,n){
     const info=line(i)
     if(!info)return
@@ -91,19 +96,22 @@ function App(){
     </nav></header>
     {!config.online&&!architecture&&<div className="sync-note" role="status">{staticPreview?'Static design preview on GitHub Pages — live ordering, accounts and database sync require the backend API.':'Store updates unavailable. Retrying automatically.'}</div>}
     {/^\/about\/?$/.test(location.pathname)?<AboutPage/>:architecture?<Architecture/>:isTrack&&payment?<PaymentResult reference={payment}/>: /^\/catering\/?$/.test(location.pathname)?<CateringPage/>:isTrack?<Tracking/>:isCheckout?<Checkout user={user} cart={cart} total={total} edit={()=>bag.current.showModal()}/>:isMenu?<MenuPage add={change} showBag={()=>{setConfirmClear(false);bag.current.showModal()}}/>:<Home controls={controls}/> }
+    {count>0&&(isMenu||location.pathname==='/')&&<button className="quick-bag" onClick={()=>{setConfirmClear(false);bag.current.showModal()}}>
+      <ShoppingBag size={19}/> View bag ({count}) <strong>{money(total)}</strong>
+    </button>}
+    {!architecture&&<ChatWidget items={items} packages={packages} cartCount={count} add={change}/>}
     <footer>
       <div className="foot">
         <div>{logo}<p>Risky Burger, Shawarma, Noodles and chilled Zobo for one or a crowd.</p></div>
         <div><b>EXPLORE</b>{links}</div>
         <div><b>QUICK LINKS</b><button onClick={()=>bag.current.showModal()}>View bag ({count})</button><a href="/catering">Plan an event</a><a href="#privacy">Privacy</a></div>
       </div>
-      <details id="privacy"><summary>How we use your information</summary><p>We use your contact details, order and delivery information to fulfil orders and respond to enquiries. Your bag is stored in this browser tab. Demo items and status are stored in this browser for up to 24 hours, without your contact details. Test checkout sends your email and payment amount to Paystack. Please use sample data during testing.</p></details>
+      <details id="privacy"><summary>How we use your information</summary><p>We use your contact details, order and delivery information to fulfil orders and respond to enquiries. Your bag is stored in this browser tab. If you send a payment screenshot, only authorized staff can review it. Crop out balances and unrelated transactions before uploading.</p></details>
       <div className="base">© {new Date().getFullYear()} Clutch Kitchen<a href="#top">Back to top <ArrowUp size={16}/></a></div>
     </footer>
-    {!architecture&&<ChatWidget items={items} packages={packages} cartCount={count} add={change}/>}
     <dialog className="cart-drawer" ref={bag} aria-label="Your bag">
       <div className="cart-heading">
-        <div><h2>Your <em>bag</em></h2><small>{count===0?'Nothing added yet':`${count} ${count===1?'item':'items'} ready to order`}</small></div>
+        <div><div className="flow-label">Clutch Kitchen</div><h2>Your <em>bag</em></h2><small>{count===0?'Nothing added yet':`${count} ${count===1?'item':'items'} ready to order`}</small></div>
         <div className="cart-head-actions">
           {count>0&&!confirmClear&&<button type="button" className="clear-bag" onClick={()=>setConfirmClear(true)}><Trash2 size={15}/> Clear</button>}
           {confirmClear&&<span className="clear-confirm">Clear all? <button type="button" onClick={clearBag}>Yes</button> <button type="button" onClick={()=>setConfirmClear(false)}>No</button></span>}
@@ -137,12 +145,17 @@ function App(){
               </div>
               <div className="bag-row">
                 {controls(i)}
-                <b className="bag-line-total">{money(info.price*qty)}</b>
-                <button type="button" className="delete-line" aria-label={'Remove all '+info.name} onClick={()=>change(i,-qty)}>Remove</button>
+                <b className="bag-line-total" key={qty}>{money(info.price*qty)}</b>
+                <button type="button" className="delete-line" aria-label={'Remove all '+info.name} onClick={()=>change(i,-qty)}><Trash2 size={16}/></button>
               </div>
             </div>
           </article>
         })}
+        {suggestDrink&&<div className="bag-pair">
+          <img src={items[drink].image} alt=""/>
+          <div><small>Pair it with</small><b>{items[drink].name}</b></div>
+          <button type="button" onClick={()=>change(drink,1)} aria-label={'Add '+items[drink].name}><Plus size={16}/>{money(items[drink].price)}</button>
+        </div>}
       </div>
       {count>0&&<div className="bag-actions">
         <div className="bag-summary">
@@ -150,7 +163,7 @@ function App(){
           {summary.extrasSubtotal>0&&<div><span>Add-ons &amp; extras</span><b>{money(summary.extrasSubtotal)}</b></div>}
           <div className="bag-grand" aria-live="polite"><span>Subtotal</span><b>{money(total)}</b></div>
         </div>
-        <small className="bag-delivery-note">Delivery is chosen at checkout (Zone A ₦800 · B ₦1,500 · C ₦2,200). Pickup is free.</small>
+        <small className="bag-delivery-note">Free pickup · Delivery from ₦800</small>
         {isCheckout
           ?<button type="button" className="cta bag-cta" onClick={()=>bag.current.close()}>Continue checkout</button>
           :<a className="cta bag-cta" href="/checkout">Proceed to checkout <ArrowDownRight size={19}/></a>}

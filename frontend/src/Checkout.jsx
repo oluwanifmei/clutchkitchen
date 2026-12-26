@@ -65,31 +65,33 @@ export default function Checkout({cart,total,edit,user}){
     window.scrollTo(0,0)
   }
   const hasRealPayment=config.bankReady||config.test
-  const headline=method==='paystack_test'?'Paystack test mode · No real charges':method==='bank_transfer'?'Pay by bank transfer · 30-min reservation':'Demo only · Use sample details'
-  if(!Object.keys(cart).length)return <main id="top" className="checkout"><section className="empty">
+  if(!Object.keys(cart).length)return <main id="top" className="checkout checkout-order"><section className="empty">
     <ShoppingBag size={48}/><h2>Your bag is <em>empty</em></h2>
     <a href="/menu" className="cta">Explore the menu <ArrowRight/></a>
   </section></main>
-  return <main id="top" className="checkout">
+  return <main id="top" className="checkout checkout-order">
     <div className="checkout-head"><section>
       <a href="/menu"><ArrowLeft size={17}/> Menu</a>
       <h1>{review?<>Review <em>order</em></>:<>Check<em>out</em></>}</h1>
-      <div>{headline}</div>
+      <ol className="flow-path" aria-label="Order progress">
+        <li>Bag</li><li aria-current="step">Checkout</li><li>Payment</li>
+      </ol>
     </section></div>
     <section className="checkout-grid">
       <form id="details" hidden={!!review} onSubmit={proceed}>
         <div className="panel">
           <h3>Delivery or <em>pickup?</em></h3>
           <div className="methods">
-            <button type="button" aria-pressed={delivery} onClick={()=>setDelivery(true)}><Bike/> Delivery</button>
-            <button type="button" aria-pressed={!delivery} onClick={()=>setDelivery(false)}><Store/> Pickup</button>
+            <button type="button" aria-pressed={delivery} onClick={()=>setDelivery(true)}><Bike/><span>Delivery<small aria-hidden="true">From {money(fees['Zone A'])}</small></span></button>
+            <button type="button" aria-pressed={!delivery} onClick={()=>setDelivery(false)}><Store/><span>Pickup<small aria-hidden="true">Free at the kitchen</small></span></button>
           </div>
-          {delivery?<div className="fields">
-            <label>Delivery zone{config.profile.service_areas&&<small>{config.profile.service_areas}</small>}<select required value={zone} onChange={e=>setZone(e.target.value)}>
+          {delivery?<div className="zone-fields fields">
+            <label>Delivery zone<select required value={zone} onChange={e=>setZone(e.target.value)}>
               <option value="">Select a delivery zone</option>
               {Object.entries(fees).map(([name,value])=><option key={name} value={name}>{name} · {money(value)}</option>)}
             </select></label>
             <label>Delivery address<input name="address" autoComplete="street-address" required pattern=".*\S.*" placeholder="House number, street and area"/></label>
+            {config.profile.service_areas&&<small className="zone-list">Delivery areas · {config.profile.service_areas}</small>}
           </div>:<p>Free pickup · {config.profile.location||'Clutch Kitchen'}{config.profile.opening_hours&&<><br/>{config.profile.opening_hours}</>}</p>}
         </div>
         <div className="panel">
@@ -107,7 +109,7 @@ export default function Checkout({cart,total,edit,user}){
             <button type="button" disabled={!config.bankReady} aria-pressed={method==='bank_transfer'} onClick={()=>setMethod('bank_transfer')}><Landmark/> Bank transfer</button>
             {config.test&&<button type="button" disabled={!config.test} aria-pressed={method==='paystack_test'} onClick={()=>setMethod('paystack_test')}><CreditCard/> Paystack</button>}
           </div>
-          {method==='bank_transfer'&&<p>We’ll show our bank account details and reserve your order for 30 minutes. Transfer the exact total, then send your receipt or tap “I have paid”.</p>}
+          {method==='bank_transfer'&&<p>The kitchen’s bank details appear after you place the order. Transfer the exact total within 30 minutes, then let us know you’ve paid.</p>}
           {method==='paystack_test'&&<p>Pay securely with card, transfer or USSD via Paystack test checkout (no real money charged).</p>}
           {!hasRealPayment&&<p>Neither live bank transfer details nor Paystack test keys are configured yet. You can still place a practice demo order below.</p>}
         </div>
@@ -143,12 +145,12 @@ export default function Checkout({cart,total,edit,user}){
           <div className="bill">Items ({s.itemCount})<b>{money(s.baseSubtotal)}</b></div>
           {s.extrasSubtotal>0&&<div className="bill">Add-ons &amp; extras<b>{money(s.extrasSubtotal)}</b></div>}
         </>})()}
-        <div className="bill">Subtotal<b>{money(total)}</b></div>
-        <div className="bill">{delivery?'Delivery fee':'Pickup'}<b>{delivery?fee===undefined?'Select zone':money(fee):'Free'}</b></div>
-        <div className="bill grand" aria-live="polite">Total<b>{amount}</b></div>
+        {cartSummary(cart).extrasSubtotal>0&&<div className="bill">Subtotal<b>{money(total)}</b></div>}
+        <div className="bill">{delivery?'Delivery fee':'Pickup'}<b>{delivery?fee===undefined?'Choose a zone':money(fee):'Free'}</b></div>
+        <div className="bill grand" aria-live="polite">Total<b key={amount}>{amount}</b></div>
         {!review&&<><div className="bank">{method==='paystack_test'?<CreditCard size={19}/>:<Landmark size={19}/>} {method==='paystack_test'?'Paystack test mode':method==='bank_transfer'?'Manual bank transfer':'Demo checkout · No charge'}</div>
         {error&&<p role="alert">{error}</p>}
-        <button form="details" disabled={busy||!config.online} type="submit" className="cta">{busy?'Opening…':method==='paystack_test'?'Pay with Paystack (test)':method==='bank_transfer'?'Place order & view bank details':'Review order'} <ArrowRight size={20}/></button></>}
+        <button form="details" disabled={busy||!config.online} type="submit" className="cta">{busy?'Placing order…':method==='paystack_test'?'Pay with Paystack (test)':method==='bank_transfer'?'Place order & view bank details':'Review order'} <ArrowRight size={20}/></button></>}
       </aside>
     </section>
   </main>

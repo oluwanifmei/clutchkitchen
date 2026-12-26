@@ -71,3 +71,69 @@
 .order-lines small{display:block}
 .tracking .bill>span,.tracking .bill>b{min-width:0;overflow-wrap:anywhere}
 .tracking .bill span b{min-width:0;overflow-wrap:anywhere}
+
+/* Order status and receipt */
+.tracking .checkout-head section{padding-block:24px 30px}
+.tracking .checkout-head h1{font-size:clamp(44px,5vw,72px)}
+.tracking .journey>div{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.tracking .journey .panel{margin:0}
+.tracking .journey .timeline{padding:12px;overflow:hidden;border-radius:26px}
+.tracking .timeline .now{isolation:isolate;position:relative;overflow:hidden;padding:28px;align-items:center;gap:20px;border-radius:18px;background:radial-gradient(ellipse at top right,#08756e,transparent 65%),#003e3e}
+.tracking .now:after{content:"";position:absolute;z-index:-1;right:-60px;bottom:-145px;width:230px;height:230px;border:1px solid #ffd25455;border-radius:50%;box-shadow:0 0 0 14px #fff1,0 0 0 30px #ffffff0a,0 0 0 48px #ffffff08}
+.tracking .now .stage-mark{flex:none;display:grid;place-items:center;background:#ffca36;border-radius:50%;width:66px;height:66px;box-shadow:0 0 0 7px #ffcc3621}
+.tracking .now .stage-mark svg{color:#003f40}
+.tracking .now h3{font-size:clamp(30px,3vw,41px);margin:6px 0 10px;color:#fffdf6}
+.tracking .now small{font-size:10px;color:#ffda72;letter-spacing:.15em}
+.tracking .now>div{color:#e1f2ed}
+.tracking .progress-title,.tracking .sync-row,.tracking .collection-point{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.tracking .progress-title{margin:24px 22px 0}
+.tracking .progress-title h3{font-size:26px}
+.tracking .progress-title span{font-size:13px;color:#476660;font-weight:750}
+.tracking .timeline ol{margin:0;padding:22px 24px 26px}
+.tracking .timeline li{font-size:15px;gap:15px}
+.tracking .timeline li>div{flex:none}
+.tracking .timeline li small{margin-left:auto;font-size:11px;background:#fff2c3;color:#615016;padding:5px 10px;border-radius:25px}
+.tracking .timeline li.done{font-weight:650}
+.tracking .timeline li[aria-current]{font-weight:850}
+.tracking .sync-row{border-top:1px dashed #c1d3cc;margin:0 19px;padding:13px 0 3px;font-size:13px;color:#496860}
+.tracking .sync-row button{padding:11px 14px;background:#e9f4ed;color:#004c49;border:none;font-size:13px;gap:6px}
+.tracking .timeline .reorder{width:calc(100% - 32px);margin:16px;text-decoration:none;color:#003f40}
+.tracking .collection-point{justify-content:flex-start;background:#fff7df;margin:14px 12px 0;padding:14px;border-radius:14px;font-size:14px}
+.collection-point b{display:block;margin-bottom:3px}
+.collection-point svg{flex:none}
+.tracking .receipt .track-ref{font:600 15px/1.6 "DM Sans Variable",sans-serif;letter-spacing:.03em}
+.tracking .receipt .bill:nth-child(2){padding-bottom:18px;border-bottom:1px dashed #ffffff4a;margin-top:10px}
+.tracking .receipt .bank{margin:20px 0;padding:16px;gap:12px}
+.tracking .receipt a{display:inline-flex;align-items:center;min-height:40px;font-size:14px}
+.tracking .ticket-mark{color:#00665d;padding:11px;background:#ffedb7;border-radius:16px;width:54px;height:54px;margin-bottom:20px}
+.tracking .find-order.panel{border-top:4px solid #ffc72d;box-shadow:0 20px 60px #00413c0e}
+.tracking .find-order.panel p{background:none;padding:0;color:#45645e}
+.tracking .find-order form{margin-top:24px}
+@media(min-width:1000px){
+ .tracking .journey .receipt{position:sticky;top:100px}
+}
+@media(max-width:810px){
+ .tracking .checkout-head section{padding:24px 0}
+ .tracking .journey .timeline{padding:9px}
+ .tracking .timeline .now{padding:21px 17px;flex-direction:row;align-items:flex-start;gap:13px}
+ .tracking .now .stage-mark{width:39px;height:39px;box-shadow:0 0 0 4px #ffcc3621}
+ .tracking .now .stage-mark svg{width:22px}
+ .tracking .now h3{font-size:27px;line-height:1.08}
+ .tracking .now small{font-size:9px;letter-spacing:.08em}
+ .tracking .timeline ol{padding:18px 13px 22px}
+ .tracking .progress-title{margin:20px 14px 0}
+ .tracking .timeline li{font-size:14px;gap:11px}
+ .tracking .timeline li small{padding:5px 8px}
+ .tracking .sync-row{margin:0 10px;padding:10px 0 2px;font-size:12px}
+ .tracking .journey>div{gap:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .tracking .now h3{animation:checkout-rise .42s ease-out backwards}
+ .tracking .stage-mark{animation:status-arrival .55s cubic-bezier(.2,.8,.3,1.2)}
+ .tracking .sync-row button:disabled svg{animation:status-turn .9s linear infinite}
+ .tracking .timeline li{transition:color .3s}
+ .tracking .timeline li>div{transition:background .35s}
+ .tracking .timeline li small{animation:checkout-rise .35s ease-out backwards}
+}
+@keyframes status-arrival{from{opacity:0;transform:scale(.72) rotate(-12deg)}}
+@keyframes status-turn{to{transform:rotate(360deg)}}

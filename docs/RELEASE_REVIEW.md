@@ -1,0 +1,36 @@
+# Clutch Kitchen release review
+
+Scope covers the Internal Developer Project Guide (pages 4, 6 and 9), Architecture Design (pages 4–7), architecture drawing and database drawing. The current ordering method is manual bank transfer. A successful local test does not certify a production service.
+
+## Functional requirements
+
+| Guide | Current evidence | Remaining acceptance work |
+| --- | --- | --- |
+| FR-01 | Home, services, business profile and About & Contact are present. | Confirm opening hours, pickup directions and each delivery zone with the owner. |
+| FR-02 | Menu has categories, search, price, description, photos and availability filtering. | Check each real food photo and price against the kitchen menu. |
+| FR-03 | Browser bag supports additions, quantity changes, removal and totals. | Check on physical devices and after availability changes during checkout. |
+| FR-04–05 | Checkout captures customer and fulfilment details. Express prices the submitted items. Orders preserve references and historical line prices. | Confirm the bank recipient independently and reconcile a controlled payment before public orders. |
+| FR-06 | Catering collects event details, guests, service needs and contact information. Requests are subject to review. | Walk a request through with staff, including date availability. |
+| FR-07 | Admin manages categories, products, prices, visibility and images. | Verify final catalogue with staff. |
+| FR-08 | Protected owner dashboard reviews receipts and confirms and advances orders. | Define handling for rejected proofs, late deposits, cancellations and refunds. A screenshot is never evidence of settlement by itself. |
+| FR-09 | Staff record a quote, notes and status. | Sending the quote, customer acceptance and deposit collection are manual. No integrated customer approval or deposit checkout was verified. |
+| FR-10 | Backend validation, role checks, authentication and private receipt routes exist. | Test production access, rate limits, session expiry and error handling. |
+
+## Differences from the drawings
+
+All eight core tables were found in Supabase. Categories and products provide the catalogue. Customers, orders and order_items retain purchases. Catering_packages and catering_requests store offers and enquiries. Admins supports owner access. Additional tables support sessions, settings, reviews and images.
+
+- Orders use order_number for the payment reference. The separate payment_reference column in the drawing is absent.
+- The package editor exposes minimum guests. The database also has guests_max and price. Expose them if publishing fixed-price packages.
+- The backend uses Express with a combined admin dashboard response and POST actions. Several URLs and methods differ from the sample API map.
+- Paystack is test-only and currently disabled. The bank transfer path uses manual confirmation. Decide whether automated checkout is required for launch.
+- Menu uploads can use database storage. Cloudinary delivery is unverified. Private receipts must stay out of the public catalogue.
+- The notification helper prepares a WhatsApp link. It does not automatically send WhatsApp messages. Verify actual email delivery for orders, receipts and catering.
+
+## Before accepting public traffic
+
+1. Confirm real prices, service hours, delivery areas and fees. Reconcile the receiving account and train staff to check deposits.
+2. Decide how to handle disputes, refunds, cancellation and expired transfers. Agree on a retention period for receipts and personal details.
+3. Check Vercel and Render configuration, production secrets, HTTPS, cookie behaviour, domain and allowed origins. Test the deployed checkout and private uploads from a separate browser.
+4. Verify error monitoring and backup restoration. Exercise slow connections, retry behaviour, keyboard navigation and physical iOS and Android devices.
+5. Demonstrate the complete flow to the owner and record acceptance before launch.

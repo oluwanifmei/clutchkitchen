@@ -59,7 +59,7 @@ try{
  const a=await page(width,'/admin')
  await fill(a,owner)
  await btn(a,'Sign in').click()
- const tab=name=>a.locator('.tabs button').filter({hasText:name}).click()
+ const tab=name=>width<=620?a.locator('.mobile-sections').selectOption({label:name}):a.locator('.tabs button').filter({hasText:name}).click()
  await tab('Menu')
  await a.locator('.record').filter({hasText:'Available'}).first().click()
  await a.locator('input[type=file]').setInputFiles('../frontend/public/10.jpg')

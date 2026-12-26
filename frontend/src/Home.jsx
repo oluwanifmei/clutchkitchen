@@ -21,15 +21,16 @@ function Seal(){
 
 function Spotlight({available,controls}){
   const [pick,setPick]=useState(null)
-  const dish=available.find(p=>p.id===pick)
-  const others=available.filter(p=>p.id!==pick)
+  const picks=Array.from(new Set(available.map(p=>p.category))).map(category=>available.find(p=>p.category===category))
+  const dish=available.find(p=>p.id===pick)||picks.find(p=>p.category==='Shawarma')||picks[0]
+  const others=available.filter(p=>p.id!==dish?.id)
   function surprise(){
     setPick(others[Math.floor(Math.random()*others.length)].id)
   }
   return <div className="ck-spotlight">
     <div className="hero-plate">
       <img key={dish?.id??'hero'} src={dish?.image||'/5.jpg'} alt={dish?.name||'Two freshly grilled Clutch Kitchen shawarma wraps'} fetchPriority="high"/>
-      {!dish&&<svg className="ck-steam" aria-hidden="true" viewBox="0 0 100 70">
+      {dish?.category==='Shawarma'&&<svg className="ck-steam" aria-hidden="true" viewBox="0 0 100 70">
         <path d="M25 65C45 40 4 39 25 15"/>
         <path d="M49 61C72 38 29 27 53 3"/>
         <path d="M76 68C93 48 58 42 78 22"/>
@@ -41,6 +42,9 @@ function Spotlight({available,controls}){
         <path d="M9 1Q10 11 18 12Q10 13 9 23Q8 13 0 12Q8 11 9 1Z"/>
       </svg>
       {others.length>0&&<button className="ck-shuffle" onClick={surprise}><Shuffle size={17}/> Surprise me</button>}
+    </div>
+    <div className="plate-tabs" role="group" aria-label="Featured dishes">
+      {picks.map(p=><button key={p.id} aria-pressed={p.id===dish?.id} onClick={()=>setPick(p.id)}>{p.category}</button>)}
     </div>
     <div aria-live="polite" aria-atomic="true">
       {dish&&<div className="ck-pick" key={dish.id}>
@@ -93,19 +97,19 @@ export default function Home({controls}){
   const steps=[
     [Utensils,'Choose','Pick a dish and make it yours.'],
     [ShoppingBag,'Order','Review your bag and choose pickup or delivery.'],
-    [Wallet,config.test?'Test payment':'Review',config.test?'Use Paystack in test mode.':'Check your demo total. No payment is taken.'],
+    [Wallet,config.bankReady?'Transfer':config.test?'Test payment':'Review',config.bankReady?'Use the bank details on your order, then send your receipt.':config.test?'Use Paystack in test mode.':'Check your demo total. No payment is taken.'],
     [Bike,'Track','Follow your order from the kitchen to handoff.']
   ]
   return <main id="top" className="home-page">
     <section className="hero">
       <div className="ck-hero-inner">
         <div className="hero-copy">
-          <div className="eyebrow">Risky Burger · Shawarma · Noodles · Zobo</div>
+          <div className="eyebrow">Agbowo, Ibadan · Pickup & delivery</div>
           <h1>BIG BITES.<br/><span>NO DULLING.<svg className="ck-stroke" viewBox="0 0 350 22" aria-hidden="true">
             <path pathLength="1" d="M4 17 Q126 -2 345 9 Q243 6 185 16"/>
           </svg></span></h1>
-          <p>Loaded Risky Burgers, grilled Shawarma, spicy Noodles and chilled Zobo. Pick up a bite or let us bring it to you.</p>
-          <div className="hero-links"><a className="cta" href="/menu">Order now <ArrowRight size={19}/></a><a href="/catering">Book catering <ArrowUpRight size={17}/></a></div>
+          <p>Grilled shawarma, loaded Risky Burgers and spicy noodles. Finish with an ice-cold Zobo.</p>
+          <div className="hero-links"><a className="cta" href="/menu">Order now <ArrowRight size={19}/></a><a href="/catering">Plan an event <ArrowUpRight size={17}/></a></div>
         </div>
         <Spotlight available={available} controls={controls}/>
       </div>

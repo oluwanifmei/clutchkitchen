@@ -113,3 +113,90 @@ body:has(.events) header .links a[href="/catering"]{color:#ffcf49;text-decoratio
 @keyframes event-table{from{opacity:0;scale:.94}}
 @media(prefers-reduced-motion:reduce){.events *{transition:none!important}.events .photo-grid button:hover img{transform:none}}
 @keyframes event-scroll{from{translate:0 18px}}
+
+/* Catering and event planning */
+.events .event-hero{background:radial-gradient(ellipse at 75% 45%,#086e65,transparent 60%),#003637}
+.events .label{font-weight:850;font-size:11px;letter-spacing:.16em}
+.events .event-photo{position:relative;min-width:0}
+.events .event-table{box-shadow:0 22px 50px #001c1d42}
+.events .event-stamp{position:absolute;left:-4%;bottom:7%;padding:13px 19px;border-radius:32px;background:#fffaf0;box-shadow:0 10px 35px #002a2c45;color:#003f40;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:800}
+.events .event-stamp svg{color:#a15b00}
+.events #packages>.label,#quote dialog .label{color:#00625b;margin-bottom:13px}
+.events .party-sizes,.party-sizes span,.party-sizes a{display:flex;align-items:center;gap:10px}
+.events .party-sizes{flex-wrap:wrap;margin:26px 0 0;padding:14px 18px;background:#f6f1df;border-radius:19px}
+.party-sizes span{font-size:14px;font-weight:800;margin-right:8px}
+.party-sizes button{color:#005450;background:white;border:1px solid #ceddd3;min-height:44px;min-width:57px;padding:9px 14px}
+.party-sizes button[aria-pressed=true]{color:white;background:#004944;border-color:#004944;box-shadow:inset 0 -3px #f9bc09}
+.party-sizes a{margin-left:auto;color:#005651;font-size:14px;font-weight:800}
+.events .package{position:relative;border:1px solid #e3e2d2;box-shadow:0 12px 32px #003f4010}
+.events .package small{position:absolute;top:16px;left:15px;background:#fffdf6;padding:9px 13px;border-radius:30px;font-size:11px;box-shadow:0 5px 17px #0027272b}
+.events .package h3,#quote form h3,.event-success h3{font:normal clamp(26px,2.4vw,34px)/1.1 Georgia,serif;letter-spacing:-.045em;margin:0}
+.events .package p{font-size:15px;line-height:1.6}
+.events .package.selected a{background:#ffca36;color:#003f40}
+.events .photo-grid{grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,clamp(115px,13vw,186px))}
+.events .photo-grid button{aspect-ratio:auto}
+.events .photo-grid button:first-child{grid-column:span 2;grid-row:span 2}
+.events .photo-grid button:nth-child(4){grid-column:span 2}
+.events .photo-grid button:nth-child(6){grid-column:span 3}
+.events .quote-wrap{background:radial-gradient(ellipse at 18% 20%,#07605b,transparent 52%),#003637}
+#quote .event-plan{display:flex;align-items:center;gap:15px;padding:12px;background:#ffffff12;border:1px solid #ffffff36;border-radius:19px;margin-top:26px}
+.event-plan img{width:82px;aspect-ratio:1;object-fit:cover;border-radius:13px}
+.event-plan div{display:grid;gap:4px;overflow-wrap:anywhere}
+.event-plan small{font-size:10px;letter-spacing:.13em;color:#ffcf49;font-weight:800}
+.event-plan strong{font-size:18px}
+.event-plan span{font-size:14px;color:#e7f5ec}
+#quote form[hidden]{display:none}
+#quote form,#quote .event-success{background:#fffdf6;color:#003f40;gap:17px 16px;padding:clamp(20px,3vw,38px);border-radius:26px;box-shadow:0 24px 55px #00252638}
+#quote form h3{display:flex;align-items:center;gap:12px;font-size:26px}
+#quote form h3 svg{color:#006861}
+#quote form h3:not(:first-child){margin-top:6px;border-top:1px dashed #b7cfc5;padding-top:21px}
+#quote :is(input,select,textarea){border-radius:13px;min-height:48px;border-color:#c2d6cd}
+#quote textarea{min-height:94px;resize:vertical}
+#quote .guest-count button{height:44px;width:44px;flex:none;justify-content:center}
+#quote .guest-count button:disabled{background:#e4ede6;color:#56736f}
+#quote .event-success b{display:inline-block;padding:8px 14px;border-radius:30px;background:#ffebad;margin-top:18px}
+#quote dialog{width:min(92vw,560px);max-height:90dvh;border:0;border-radius:24px;padding:clamp(20px,3vw,34px);overscroll-behavior:contain}
+#quote dialog::backdrop{background:#002727ae;backdrop-filter:blur(7px)}
+#quote dialog .quote-close{position:absolute;top:10px;right:14px;padding:9px;background:#eaf2ec;color:#003f40}
+#quote dialog .label{font-size:10px;letter-spacing:.1em;margin-right:30px}
+#quote dialog h3{margin:20px 0 10px}
+#quote dialog dl{padding:10px 18px;background:white;border:1px solid #e5e5d9;border-radius:17px;margin:16px 0}
+#quote dialog dl>div{display:grid;grid-template-columns:25% 1fr;gap:10px;padding:9px 0;font-size:14px}
+#quote dialog dl>div+div{border-top:1px dashed #d7e4da}
+#quote dialog dt{color:#536e69}
+#quote dialog dd{font-weight:750;text-align:right;margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+#quote dialog small{font-size:14px;line-height:1.5}
+#quote dialog .cta{margin:16px 0 0}
+.quote-actions,.quote-ref{display:flex;justify-content:center;gap:10px;align-items:center}
+#quote .quote-actions button{padding:10px;background:transparent;color:#005952;font-size:14px}
+.quote-ref{background:#e4f4e9;border-radius:14px;padding:12px;font-weight:800}
+@media(min-width:901px){#quote>div:first-child{position:sticky;top:110px}}
+@media(max-width:740px){
+ .events .event-stamp{left:0;bottom:5%;font-size:12px;padding:9px 13px}
+ .events .party-sizes{gap:7px;padding:14px}
+ .party-sizes span{width:100%}
+ .party-sizes a{margin:6px 0 0;width:100%}
+ .party-sizes button{flex:1;min-width:0;padding:8px}
+ .events .photo-grid{grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,32vw)}
+ .events .photo-grid button:first-child,.events .photo-grid button:nth-child(6){grid-row:span 1;grid-column:span 2}
+ .events .photo-grid button:nth-child(4){grid-column:span 1}
+ #quote ol{font-size:14px}
+ #quote .event-plan img{width:65px}
+ #quote .event-plan strong{font-size:16px}
+ #quote form{gap:15px;padding:18px}
+ #quote form h3{font-size:24px}
+ #quote dialog dl{padding:6px 12px}
+ #quote dialog dl>div{font-size:13px}
+ #quote dialog h3{font-size:30px}
+ .events+.ck-chat:not(:has(.ck-chat-panel)){position:static;background:#003637;display:flex;justify-content:center;padding-bottom:24px}
+ .events+.ck-chat .ck-chat-launcher{width:auto;padding-inline:20px}
+ .events+.ck-chat .ck-chat-launcher span{display:inline}
+}
+@media(prefers-reduced-motion:no-preference){
+ .events .event-stamp{animation:event-rise .55s .4s backwards}
+ .events .event-plan img,.events .quote-ref,.events .event-success{animation:event-table .36s ease-out}
+ .events .party-sizes button,.events .package,#quote input,#quote textarea,#quote select{transition:background .22s,transform .3s,box-shadow .22s}
+ #quote :is(input,select,textarea):focus{box-shadow:0 0 0 5px #00646112}
+ #quote .guest-count button:active{scale:.92}
+ @media(hover:hover){.events .package:hover{transform:translateY(-5px);box-shadow:0 16px 34px #003f401a}}
+}

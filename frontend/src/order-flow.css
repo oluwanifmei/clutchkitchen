@@ -1,0 +1,112 @@
+/* Bag and checkout share a warm paper surface and dark teal receipt. */
+.flow-label{display:flex;align-items:center;gap:9px;font-size:10px;font-weight:850;letter-spacing:.18em;text-transform:uppercase;color:#ffcf49;margin-bottom:8px}
+.cart-drawer::backdrop{background:#001f21a8;backdrop-filter:blur(6px)}
+.cart-drawer[open]{width:min(100%,510px);background:#fbf8ef}
+.cart-drawer .cart-heading,.checkout aside.panel,.pay-card{background:radial-gradient(ellipse at top right,#076c65,transparent 68%),#003f40}
+.cart-drawer .cart-heading{padding:22px 24px;align-items:center;border-bottom:3px solid #ffc72d}
+.cart-drawer .cart-heading h2{font:normal 42px/1 Georgia,serif;letter-spacing:-.055em}
+.cart-drawer .cart-close{width:42px;height:42px}
+.cart-drawer .cart-lines{padding:20px;min-height:0}
+.cart-drawer .cart-lines .cart-item{grid-template-columns:88px minmax(0,1fr);gap:15px;align-items:start;justify-items:stretch;background:white;padding:14px;border:1px solid #e7e3d6;border-radius:20px;box-shadow:0 6px 16px #003f4007}
+.cart-drawer .cart-item img{width:100%;height:auto;aspect-ratio:1;grid-row:1;object-fit:cover;border-radius:14px}
+.cart-drawer .bag-info{font-weight:500}
+.cart-drawer .bag-info h4{font-size:16px}
+.cart-drawer .bag-row{gap:8px;border-top:1px dashed #dce4dd;padding-top:9px}
+.cart-drawer .bag-row .delete-line{color:#985043;padding:8px}
+.cart-drawer .bag-row .ck-stepper{background:#f1f6f0;border-radius:30px;gap:3px}
+.cart-drawer .bag-row .ck-stepper button{padding:0;width:38px;height:38px;justify-content:center}
+.cart-drawer .bag-row .ck-stepper button:last-child{background:#004c49;color:white}
+.cart-drawer .bag-summary .bag-grand{font-size:22px;padding-top:12px;margin-top:5px;border-top:1px dashed #b5ccc2}
+.cart-drawer .bag-actions{box-shadow:0 -8px 32px #002c2c08;gap:10px}
+.cart-drawer .bag-actions .bag-delivery-note{font-size:13px}
+.cart-drawer .bag-actions :is(.continue,.bag-browse){border:0;background:none;padding:6px}
+.checkout-order .checkout-head section{padding-block:20px}
+.checkout-order .checkout-head h1{font-size:clamp(47px,5vw,74px);margin:10px 0 14px}
+.flow-path{display:flex;align-items:center;list-style:none;padding:0;margin:0;gap:10px;color:#e0f1eb;font-size:13px;font-weight:650}
+.flow-path li{display:flex;align-items:center;gap:10px}
+.flow-path li+li:before{content:"";width:24px;height:1px;background:#ffffff75}
+.flow-path li[aria-current]{color:#ffcf49}
+.checkout-order #details{counter-reset:part}
+.checkout-order #details h3:before{counter-increment:part;content:counter(part,decimal-leading-zero);display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;vertical-align:middle;margin-right:11px;background:#fff0bd;color:#00534e;font:800 13px "DM Sans Variable",sans-serif;letter-spacing:0}
+.checkout-order .methods button{gap:12px;min-height:62px}
+.checkout-order .methods button small{display:block;font-size:12px;font-weight:500;margin-top:3px}
+.checkout-order .methods button[aria-pressed=true] svg{color:#ffcf49}
+.checkout-order .methods button:only-child{grid-column:1/-1}
+.checkout-order .zone-list{grid-column:1/-1;font-size:13px;line-height:1.5;color:#476561}
+.checkout-order .fields :is(input,select){border-radius:13px;background:#fffefa;border-color:#c7d8d0}
+.checkout-order .fields :is(input,select):focus{outline:2px solid #08665f;box-shadow:0 0 0 5px #dceee7}
+.checkout-order .panel p{margin:16px 0 0;line-height:1.55;font-size:15px}
+.checkout .order-item{align-items:flex-start}
+.checkout .order-item div{min-width:0}
+.checkout .order-item div b{white-space:normal}
+.checkout .order-item img{flex-shrink:0}
+.checkout aside.panel .bill.grand{background:#ffffff12;border:1px solid #ffffff26;color:white;padding:15px;border-radius:15px}
+.checkout aside .bill.grand b{color:#ffcf49}
+.checkout .order-lines .bill.grand{margin-bottom:0;border:0}
+.checkout .panel.payment-panel{margin-bottom:20px;border-top:0}
+.payment-panel .flow-label{color:#00645e}
+.checkout .payment-panel h3{margin:10px 0 16px}
+.checkout .payment-panel p{font-size:14px;line-height:1.5;padding:12px 14px;margin:12px 0}
+.checkout .payment-panel .pay-clock{display:inline-flex;margin:0 0 14px;background:#fff2c8;color:#704400;border-radius:30px;padding:8px 14px;font-size:13px}
+.pay-clock span{display:flex;align-items:center;gap:6px}
+.pay-card{position:relative;isolation:isolate;overflow:hidden;border-radius:20px;color:#e6f5f0;padding:22px;box-shadow:0 12px 25px #003f4018;font-variant-numeric:tabular-nums}
+.pay-card:before{content:"";position:absolute;z-index:-1;right:-90px;top:-120px;width:235px;height:235px;border-radius:50%;border:1px solid #ffda6b40;box-shadow:0 0 0 18px #ffda6b0b,0 0 0 36px #ffda6b0b,0 0 0 54px #ffda6b0b}
+.checkout .pay-card .bill{margin:0 0 13px;font-size:14px}
+.checkout .pay-card .bill:last-child{margin:0}
+.checkout .pay-card .bill:first-child{border-bottom:1px dashed #ffffff4d;padding-bottom:13px}
+.pay-card .bill:first-child b{font-size:28px;color:#ffcf49;letter-spacing:-.04em}
+.pay-number b{font-size:21px;letter-spacing:.05em}
+.payment-panel .bill button{padding:0;min-width:42px;height:42px;justify-content:center;background:#ffcf49;color:#003f40;border:0}
+.checkout .bill.pay-ref{display:grid;gap:4px;font-size:13px}
+.pay-ref b{font-size:14px}
+.checkout .payment-panel [role=status]{color:#00544f;font-weight:750}
+@media(min-width:1010px){
+  .checkout-order aside.panel{position:sticky;top:98px;max-height:calc(100dvh - 116px);overflow-y:auto;scrollbar-width:thin}
+}
+@media(max-width:600px){
+  .cart-drawer .cart-heading{padding:18px 16px;gap:6px}
+  .cart-drawer .cart-heading h2{font-size:34px}
+  .cart-drawer .cart-lines{padding:14px}
+  .cart-drawer .cart-lines .cart-item{grid-template-columns:65px minmax(0,1fr);gap:11px;padding:12px}
+  .cart-drawer .bag-row{gap:4px}
+  .cart-drawer .bag-row .delete-line{padding:7px}
+  .cart-drawer .bag-row .ck-stepper button{width:34px;height:36px}
+  .checkout-order .checkout-head section{padding:20px 0}
+  .checkout-order .methods button{padding:12px 4px;gap:6px;font-size:14px}
+  .checkout-order .methods button small{font-size:11px}
+  .checkout-order #details h3{font-size:25px}
+  .checkout .pay-card{padding:16px}
+  .checkout .pay-card .pay-number{align-items:start;flex-direction:column;gap:2px}
+  .pay-number span{width:100%;justify-content:space-between}
+  .pay-number b{font-size:24px}
+  .checkout .pay-card .bill:last-child{flex-wrap:wrap;gap:5px}
+  .checkout .payment-panel .bill:first-child b{font-size:23px}
+  .checkout .panel .cta{font-size:14px;padding:15px 9px}
+  .checkout .checkout-grid{padding-bottom:90px}
+}
+@media(max-height:560px){
+  .cart-drawer[open]{overflow:auto}
+  .cart-drawer .cart-lines{flex:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  .cart-drawer[open]::backdrop{animation:flow-fade .28s ease-out}
+  .checkout .bill.grand b,.bag-line-total{animation:flow-count .32s ease-out}
+  .checkout .pay-card,.checkout .zone-fields,.payment-panel [role=status]{animation:checkout-rise .36s ease-out backwards}
+  .checkout .fields :is(input,select),.checkout .methods button{transition:box-shadow .22s,background .22s,color .22s}
+  .checkout .cta:active,.bag-actions .cta:active{scale:.98}
+}
+@keyframes flow-fade{from{opacity:0}}
+@keyframes flow-count{from{opacity:.4;transform:translateY(4px)}}
+.bag-pair{display:flex;gap:12px;align-items:center;border-radius:16px;background:#f5ebce;padding:12px;font-size:14px}
+.cart-lines .bag-pair img{width:50px;height:50px;object-fit:cover}
+.bag-pair small{color:#44615a}
+.bag-pair button{margin-left:auto;gap:4px;padding:10px;background:#fffdf6;color:#004440}
+.checkout .panel.order-lines{width:100%;padding-block:20px}
+.checkout .order-lines .bill{margin-block:10px}
+.checkout .order-lines .grand{margin-bottom:0}
+@media(max-width:810px){
+  .checkout+.ck-chat:not(:has(.ck-chat-panel)){position:static;display:flex;justify-content:center;padding:0 0 26px;background:#fffdf6}
+  .checkout+.ck-chat .ck-chat-launcher span{display:inline}
+  .checkout+.ck-chat .ck-chat-launcher{width:auto;padding:0 18px}
+  .checkout .checkout-grid{padding-bottom:32px}
+}

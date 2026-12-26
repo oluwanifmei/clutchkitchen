@@ -2,7 +2,8 @@ import ImagePicker from './ImagePicker'
 import {useState,useEffect,useRef} from 'react'
 import {Landmark, BadgeCheck, CookingPot, Bike, Store, Check, ShoppingBag, ArrowRight, Copy, Clock} from 'lucide-react'
 import {money,line} from './MenuPage'
-import {api} from './store'
+import {api,config} from './store'
+import {RefreshCw,MapPin,TicketCheck} from 'lucide-react'
 import FeedbackButton from './FeedbackForm'
 import './tracking.css'
 
@@ -66,21 +67,24 @@ function TransferInstructions({reference,order,onUpdated}){
       setNotice(err.message==='409'?'This order is no longer accepting proof. Refresh to check its status.':'Could not send your payment notice. Check the file or link and try again.')
     }finally{setBusy(false)}
   }
-  return <div className="panel transfer" style={{marginBottom:'1.2rem'}}>
-    <Landmark size={30}/>
-    <h3>{uploaded?'Transfer marked as sent':'Complete your bank transfer'}</h3>
-    {!uploaded&&order.payment_expires_at&&<p><Countdown expiresAt={order.payment_expires_at} onExpired={()=>onUpdated?.({payment_status:'expired',status:'cancelled'})}/></p>}
+  return <div className="panel transfer payment-panel">
+    <div className="flow-label"><Landmark size={17}/> Bank transfer</div>
+    <h3>{uploaded?'Checking your transfer':'Complete your payment'}</h3>
+    {!uploaded&&order.payment_expires_at&&<p className="pay-clock"><Countdown expiresAt={order.payment_expires_at} onExpired={()=>onUpdated?.({payment_status:'expired',status:'cancelled'})}/></p>}
     {uploaded&&<p><b>Payment notice received.</b> This order will stay open while the owner verifies your transfer.</p>}
     {uploaded?<p>Please don’t pay again. Keep your reference while we check the deposit.</p>:!bank?<p role="alert">Bank details unavailable. Please contact the kitchen before paying.</p>:<>
-    <p>Check the account name in your bank app. Transfer the exact amount and use your order reference as the description.</p>
+    <div className="pay-card">
     <div className="bill">Amount to transfer<b>{money(Number(order.total))}</b></div>
     {bank&&<>
       <div className="bill">Bank<b>{bank.bank_name}</b></div>
-      <div className="bill">Account number<span style={{display:'flex',gap:8,alignItems:'center'}}><b>{bank.account_number}</b><button type="button" aria-label="Copy account number" onClick={()=>copy(bank.account_number,'Account number')}><Copy size={16}/></button></span></div>
+      <div className="bill pay-number">Account number<span style={{display:'flex',gap:8,alignItems:'center'}}><b>{bank.account_number}</b><button type="button" aria-label="Copy account number" onClick={()=>copy(bank.account_number,'Account number')}><Copy size={16}/></button></span></div>
       <div className="bill">Account name<b>{bank.account_name}</b></div>
     </>}
-    <div className="bill">Transfer reference<span style={{display:'flex',gap:8,alignItems:'center'}}><b>{reference}</b><button type="button" aria-label="Copy reference" onClick={()=>copy(reference,'Reference')}><Copy size={16}/></button></span></div>
+    </div>
+    <p>Check the account name in your bank app and use this reference as the transfer description.</p>
+    <div className="bill pay-ref">Transfer reference<span style={{display:'flex',gap:8,alignItems:'center'}}><b>{reference}</b><button type="button" aria-label="Copy reference" onClick={()=>copy(reference,'Reference')}><Copy size={16}/></button></span></div>
     </>}
+    {notice&&<p role="status">{notice}</p>}
     <form onSubmit={markPaid} className="proof-form">
       <ImagePicker label="Upload payment screenshot" image={image} setImage={setImage} disabled={busy}/>
       <small>Optional. Crop out your balance and unrelated transactions. The kitchen will verify the transfer.</small>
@@ -89,7 +93,6 @@ function TransferInstructions({reference,order,onUpdated}){
       </details>}
       <button className="cta" disabled={busy||image===null}>{busy?'Sending…':image?'Send screenshot':uploaded?'Update proof / remind kitchen':'I have paid'}</button>
     </form>
-    {notice&&<p role="status">{notice}</p>}
   </div>
 }
 
@@ -104,18 +107,18 @@ function FindOrder({missing}){
     else setError(true)
   }
   return <section className="find-order panel">
-    <h3>Find your <em>order</em></h3>
-    <p>Enter the reference from checkout (e.g. <b>CK-…</b> or <b>DEMO-…</b>).</p>
+    <TicketCheck className="ticket-mark" size={40}/><h3>Find your <em>order</em></h3>
+    <p>Paste the order reference you received at checkout to see the latest update.</p>
     <form onSubmit={find}>
       <label>Order reference<input required name="reference" placeholder="CK-…" onChange={()=>setError(false)}/></label>
-      {error&&<small role="alert">No matching preview in this browser. Check the reference or start a new order.</small>}
+      {error&&<small role="alert">Check the full reference, including the CK- or DEMO- prefix.</small>}
       <button className="cta">Track order <ArrowRight size={18}/></button>
     </form>
     {recent?<a href={'/track?order='+recent.reference}>Latest order · {recent.reference} →</a>:<a href="/menu">Browse the menu →</a>}
   </section>
 }
 
-function Status({order,test=false,onUpdated}){
+function Status({order,test=false,onUpdated,sync}){
   const {reference,delivery,items=[],fee,zone}=order
   const stage=order.stage
   const [notice,setNotice]=useState('')
@@ -128,7 +131,7 @@ function Status({order,test=false,onUpdated}){
   const modeLabel=test?(isTransfer?'BANK TRANSFER':'PAYSTACK TEST'):'DEMO'
   const steps=[
     [Landmark,paid?'Payment verified':order.payment_status==='proof_uploaded'?'Checking transfer':'Awaiting payment',paid?'Waiting for the kitchen to confirm your order.':isTransfer?(order.payment_status==='proof_uploaded'?'We received your notice and will confirm once the transfer lands.':'Complete your bank transfer to start preparation.'):test?'Waiting for Paystack to verify your test payment.':'Your demo order is in the kitchen queue. Waiting for owner confirmation.'],
-    [BadgeCheck,'Order confirmed','The kitchen has accepted your order. The kitchen will start preparing it next.'],
+    [BadgeCheck,'Order confirmed','We’ve accepted your order. Next, the kitchen will start cooking.'],
     [CookingPot,'Preparing your food','The team is cooking and packing your order.'],
     delivery?[Bike,'Out for delivery','Your rider is on the way. Keep your phone nearby.']:[Store,'Ready for pickup','Show your order reference at the counter when you arrive.'],
     [ShoppingBag,delivery?'Delivered':'Picked up','Enjoy your food. Thanks for choosing Clutch Kitchen!']
@@ -138,10 +141,31 @@ function Status({order,test=false,onUpdated}){
     try{await navigator.clipboard.writeText(reference);setNotice('Copied')}
     catch{setNotice('Select the reference above to copy it manually.')}
   }
-  return <section className="checkout-grid">
+  const showProgressFirst=!awaitingTransfer||order.payment_status==='proof_uploaded'
+  const pickupLocation=!delivery&&stage===3&&!cancelled&&config.profile.location
+  const timeline=(<div className="panel timeline" data-finished={stage===4||cancelled}>
+        <div className="now" role="status">
+          <span className="stage-mark" key={title}><Icon size={34}/></span><div><small>{modeLabel} · {cancelled?(expired?'EXPIRED':'CANCELLED'):'STEP '+(stage+1)+' OF 5'}</small><h3 key={title}>{title}</h3><div>{description}</div></div>
+        </div>
+        {pickupLocation&&<div className="collection-point"><MapPin size={19}/><span><b>Pickup location</b>{pickupLocation}</span></div>}
+        {!cancelled&&<div className="progress-title"><h3>Order <em>progress</em></h3><span>{stage+1} / 5</span></div>}
+        {!cancelled&&<ol aria-label="Order progress">{steps.map(([Symbol,label],i)=>
+          <li key={label} aria-current={stage===i?'step':undefined} className={stage>i?'done':''}>
+            <div>{stage>i?<Check size={19}/>:<Symbol size={19}/>}</div>
+            <span>{label}</span>
+            {stage===i&&<small>{stage===4?'Complete':'Current'}</small>}
+          </li>)}</ol>}
+        {cancelled||stage===4?<a href="/menu" className="cta reorder">Order again <ArrowRight size={17}/></a>:test?
+          <div className="sync-row"><span role="status">{sync.error?'Update failed. Showing the last known status.':sync.checking?'Checking for updates…':'Updates every 15 seconds'}</span>
+            <button type="button" disabled={sync.checking} onClick={sync.refresh}><RefreshCw size={15}/>Refresh</button>
+          </div>:<p className="preview-guide">This demo updates in this browser only. No payment was taken.</p>}
+        {stage===4&&<div style={{marginTop:14}}><FeedbackButton label="How was your bite? Leave a review" orderReference={reference}/></div>}
+      </div>)
+  return <section className={'checkout-grid journey '+(showProgressFirst?'progress-first':'')}>
     <div>
+      {showProgressFirst&&timeline}
       {order.lines?.length>0&&<section className="panel order-lines">
-        <h3>Your order</h3>
+        <h3>Your <em>order</em></h3>
         {order.lines.map(({name,count,price,options},i)=><div className="bill" key={i}>
           <span>{count} × {name}<small>{[options?.choice,...(options?.extras||[])].filter(Boolean).join(' · ')}</small></span>
           <b>{money(count*price)}</b>
@@ -150,25 +174,14 @@ function Status({order,test=false,onUpdated}){
         <div className="bill grand">Total<b>{money(Number(order.total))}</b></div>
       </section>}
       {awaitingTransfer&&<TransferInstructions reference={reference} order={order} onUpdated={onUpdated}/>}
-      <div className="panel timeline">
-        <div className="now" role="status">
-          <Icon key={title} size={36}/><div><small>{modeLabel} · {cancelled?(expired?'EXPIRED':'CANCELLED'):'STEP '+(stage+1)+' OF 5'}</small><h3>{title}</h3><div>{description}</div></div>
-        </div>
-        {!cancelled&&<ol>{steps.map(([Symbol,label],i)=>
-          <li key={label} aria-current={stage===i?'step':undefined} className={stage>i?'done':''}>
-            <div>{stage>i?<Check size={19}/>:<Symbol size={19}/>}</div>
-            {label}
-          </li>)}</ol>}
-        <p className="preview-guide">{expired?<a href="/menu" className="cta">Order again from menu <ArrowRight size={17}/></a>:test?'Status refreshes every 15 seconds.':stage===4?<a href="/menu">Order again</a>:<>Updates appear here when the owner changes this demo in the same browser. No payment was taken.</>}</p>
-        {stage===4&&<div style={{marginTop:14}}><FeedbackButton label="How was your bite? Leave a review" orderReference={reference}/></div>}
-      </div>
+      {!showProgressFirst&&timeline}
     </div>
     <aside className="panel receipt">
       <small>ORDER REFERENCE</small>
       <div className="bill"><b className="track-ref">{reference}</b><button aria-label="Copy reference" onClick={copy}><Copy size={17}/></button></div>
       <div role="status">{notice}</div>
       <div className="bank">{delivery?<Bike/>:<Store/>}{delivery?zone?'Delivery · '+zone:'Delivery':'Kitchen pickup'}</div>
-      <div className="bill">Payment<b>{test?order.payment_status.replaceAll('_',' '):'Demo only'}</b></div>
+      <div className="bill">Payment<b>{test?paid?'Verified':order.payment_status==='proof_uploaded'?'Under review':order.payment_status.replaceAll('_',' '):'Demo only'}</b></div>
       {!test&&<>{items.map(({name,image,details,count,price},i)=><div className="order-item" key={i}>
         <img src={image} alt=""/><div>{count} × {name}<br/><small>{details}</small></div><b>{money(count*price)}</b>
       </div>)}
@@ -198,14 +211,15 @@ function TrackingFrame({received,children}){
   </main>
 }
 
-export function PaymentTracking({reference,order,onUpdated}){
+export function PaymentTracking({reference,order,onUpdated,sync}){
   const stage={received:0,confirmed:1,preparing:2,out_for_delivery:3,ready_for_pickup:3,completed:4,cancelled:0}[order?.status]
   return <TrackingFrame received={order?.status==='received'}>
     {stage===undefined?<section className="panel find-order">
       <h3 role="status">{order===undefined?'Checking your order…':'Status unavailable'}</h3>
       <p>We’ll check again automatically. Keep your reference and avoid repeating payment.</p>
+      {sync.error&&<button className="cta" onClick={sync.refresh} disabled={sync.checking}>Try again</button>}
       <div className="track-ref">{reference}</div>
       <a href="/track">Find another order →</a>
-    </section>:<Status test order={{...order,reference,stage,delivery:order.type==='delivery'}} onUpdated={onUpdated}/>}
+    </section>:<Status test sync={sync} order={{...order,reference,stage,delivery:order.type==='delivery'}} onUpdated={onUpdated}/>}
   </TrackingFrame>
 }

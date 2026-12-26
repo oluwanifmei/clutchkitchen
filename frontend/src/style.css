@@ -15,7 +15,7 @@ nav{height:76px}
 .feature{position:absolute;right:0;top:0;width:64%;height:100%;object-fit:cover;object-position:center 70%;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 45%)}
 .label{font-size:12px;font-weight:850;letter-spacing:.16em;color:#f9bc09;margin-bottom:24px}
 h1{font-size:min(9.4vw,132px);line-height:1.03;letter-spacing:-.025em}
-span{color:#f9bc09}
+h1 > span{color:#f9bc09}
 p{font-size:clamp(16px,1.4vw,19px);max-width:min(38vw,410px);margin:22px 0;line-height:1.5;font-weight:500}
 .cta{background:#f9bc09;color:#003f40;width:fit-content;padding:15px 27px;gap:22px;border:0;font-weight:850}
 .cta:hover{background:#fffdf5}

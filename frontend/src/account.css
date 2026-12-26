@@ -19,3 +19,42 @@ header nav .account-open:hover{background:#004343;color:white}
 @media(min-width:761px) and (max-width:960px){header nav{width:96%;gap:4px}header nav .brand{width:135px}header nav .links{gap:8px;font-size:12px}}
 @media(max-width:760px){header nav{width:94%}header nav .brand{width:min(40vw,200px)}header nav .account-open{padding:6px}}
 @media(prefers-reduced-motion:no-preference){.account-dialog[open]{animation:owner-rise .32s ease-out backwards}}
+/* Shared sign-in controls and customer account */
+.account-dialog[open]{position:fixed;inset:0;margin:auto;padding:0;width:min(92vw,470px);border:none;border-radius:26px;box-shadow:0 25px 100px #00282952;overscroll-behavior:contain;max-height:92dvh}
+.account-dialog::backdrop{background:#002627aa;backdrop-filter:blur(7px)}
+.member-art{height:106px;background:linear-gradient(95deg,#003b3a 32%,#003b3a99 60%,transparent),url('/5.jpg') right 63%/65% auto no-repeat,#003b3a;display:flex;align-items:center;padding:0 7%;border-bottom:3px solid #ffca31}
+.member-art img{width:47%}
+.account-dialog .account-close{background:#fffdf6;right:14px;top:14px;min-width:40px;min-height:40px;justify-content:center}
+.account-dialog .ck-auth{padding:26px 7% 22px;gap:15px;grid-template-columns:minmax(0,1fr)}
+.account-dialog form.ck-auth>small:first-child{display:none}
+.account-dialog .ck-auth h2{margin:0}
+.ck-auth .auth-intro{font-weight:450;font-size:14px;color:#516864;margin:-6px 0 2px;line-height:1.5}
+.ck-auth label{display:grid;gap:6px;font-size:14px;font-weight:750}
+.ck-auth input{width:100%;font-weight:450;min-height:48px}
+.ck-auth input:focus{outline:2px solid #006861;box-shadow:0 0 0 5px #08655d13}
+.ck-auth .pass-field{position:relative;min-width:0}
+.ck-auth .pass-field input{padding-right:48px}
+.ck-auth .pass-field button{position:absolute;right:4px;bottom:4px;background:transparent;color:#075952;height:41px;width:42px;padding:0;justify-content:center;border:none}
+.ck-auth .pass-hint{display:flex;align-items:center;gap:6px;color:#00645e;font-size:13px;margin-top:-6px}
+.account-dialog .ck-auth .auth-switch{display:flex;gap:7px;align-items:center;font-weight:750;font-size:14px;text-underline-offset:4px;padding:6px}
+.ck-auth [role=alert]{background:#ffebde;border-radius:12px;padding:12px;font-size:14px}
+.member-id,.member-link{display:flex;align-items:center;gap:14px}
+.member-id{margin-bottom:8px;font-size:14px}
+.member-id>span{display:grid;place-items:center;flex:none;width:56px;height:56px;background:#ffedb1;border-radius:50%;font:normal 24px Georgia,serif}
+.member-id small{font-size:10px;letter-spacing:.15em;font-weight:800;color:#00645e}
+.account-dialog .member-id h2{font-size:31px;margin:3px 0}
+.member-link{background:#fff;border:1px solid #dae3d9;padding:16px;border-radius:15px;color:#003f40;font-size:15px;font-weight:750}
+.member-link svg:last-child{margin-left:auto}
+.member-link:hover{background:#f5efda}
+@media(max-width:480px){
+ .member-art{height:84px}
+ .account-dialog .ck-auth{padding:22px 18px 16px;gap:14px}
+ .account-dialog .member-id h2{font-size:26px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .account-dialog[open],.member-home,.ck-auth .pass-hint{animation:member-enter .35s ease-out backwards}
+ .member-link,.member-link svg,.ck-auth input{transition:background .2s,translate .2s,box-shadow .2s}
+ .member-link:hover svg:last-child{translate:3px}
+ .member-home .member-link{animation:member-enter .32s .08s backwards}
+}
+@keyframes member-enter{from{opacity:0;translate:0 12px}}

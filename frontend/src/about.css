@@ -86,3 +86,52 @@ body:has(.about-page) header .links a[href="/about"]{color:#ffcf49;text-decorati
 .story-photo{animation:story-scroll linear both;animation-timeline:view();animation-range:entry 0% entry 35%}
 }
 }
+
+/* Kitchen story and contact directory */
+.about-page .label{font-size:11px;font-weight:850;letter-spacing:.16em}
+.story-band{background:radial-gradient(ellipse at 74% 40%,#0e7068,transparent 55%),#003839}
+.story-copy h1 span{color:#ffca31}
+.story-frame{position:relative}
+.story-frame a{position:absolute;left:-4%;bottom:8%;display:flex;align-items:center;gap:10px;padding:14px 18px;border-radius:28px;background:#fffaf0;color:#003f40;box-shadow:0 12px 24px #00262642;font-size:14px;font-weight:850}
+.story-links .cta,.about-menu .cta{background:#ffca31;color:#003f40}
+#our-story .label{margin-bottom:15px}
+#our-story .story-signoff{border-left:3px solid #f9bc09;padding-left:16px}
+#contact .contact-channels{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:16px}
+#contact .contact-channels a{border-radius:18px;padding:20px;background:white;border:1px solid #dedfd2;font-weight:800;font-size:15px;box-shadow:0 9px 24px #003f4008}
+.contact-channels a>svg:first-child{box-sizing:content-box;flex:none;background:#fff0bd;padding:12px;border-radius:50%}
+.contact-channels a>svg:last-child{margin-left:auto;flex:none}
+.contact-channels small{display:block;font-size:12px;font-weight:550;margin-bottom:3px}
+#contact .contact-channels a[href^="https://wa.me/"]{background:#005450;color:white}
+#contact .contact-channels a[href^="https://wa.me/"]>svg:first-child{color:#003f40;background:#ffca31}
+#contact dl{background:#f6f0df;border:none;border-radius:22px;gap:24px;padding:30px;margin:20px 0}
+#contact dl>div{min-width:0}
+#contact dt{font:normal 25px Georgia,serif;letter-spacing:-.035em}
+#contact dd{margin:10px 0 0;line-height:1.55}
+.address-actions{display:flex;flex-wrap:wrap;gap:0 18px;align-items:center;margin-top:5px}
+.address-actions a,.address-actions button{font-size:14px;font-weight:800;background:none;border:none;color:#00605c;display:flex;align-items:center;gap:5px;padding:0;min-height:42px}
+.address-actions small{color:#005450}
+.about-page .help-grid{margin-top:20px;gap:18px}
+.help-grid h3{font:normal 30px/1.1 Georgia,serif;letter-spacing:-.045em}
+@media(max-width:1000px){
+ #contact .contact-channels{grid-template-columns:1fr}
+ #contact .contact-channels a{padding:13px 15px}
+}
+@media(max-width:740px){
+ .story-frame a{font-size:12px;left:0;padding:11px 14px}
+ .story-copy .label{font-size:10px}
+ #contact dl{padding:22px}
+ #contact .contact-channels{gap:10px}
+ #contact .contact-channels a{font-size:14px}
+ .about-page+.ck-chat:not(:has(.ck-chat-panel)){position:static;display:flex;justify-content:center;padding-bottom:24px;background:#fffdf6}
+ .about-page+.ck-chat .ck-chat-launcher{width:auto;padding-inline:18px}
+ .about-page+.ck-chat .ck-chat-launcher span{display:inline}
+}
+@media(prefers-reduced-motion:no-preference){
+ .story-frame a{animation:story-in .48s .4s backwards}
+ #contact .contact-channels a:hover>svg:last-child{translate:2px -2px}
+ @supports(animation-timeline:view()){
+  .contact-channels,#contact dl{animation:story-scroll linear both;animation-timeline:view();animation-range:entry 0% entry 30%}
+ }
+}
+
+#contact .contact-channels a[href^="https://wa.me/"] small{color:#ffda6d;font-weight:750}

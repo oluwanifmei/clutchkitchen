@@ -1,5 +1,5 @@
 import {useState,useRef,useEffect} from 'react'
-import {Plus,Minus,X,SlidersHorizontal} from 'lucide-react'
+import {Plus,Minus,X,Search,SlidersHorizontal} from 'lucide-react'
 import './menu.css'
 
 export const money = n => '₦'+Number(n||0).toLocaleString('en-NG')
@@ -152,6 +152,8 @@ export default function MenuPage({add,showBag}){
     if(h==='#drinks'||h==='#zobo')return 'Zobo'
     return 'All'
   })
+  const [query,setQuery]=useState('')
+  const search=query.trim().toLowerCase()
   const [selected,select]=useState(null)
   const modal=useRef(null)
   const availableItems=items.map((item,i)=>item&&item.available!==false?{item,i}:null).filter(Boolean)
@@ -163,17 +165,20 @@ export default function MenuPage({add,showBag}){
   const categoryPosition=category=>order.includes(category)?order.indexOf(category):order.length
   const found=[...new Set(availableItems.map(({item})=>item.category))]
   const categories=[...order.filter(c=>found.includes(c)),...found.filter(c=>!order.includes(c))]
-  const visible=availableItems.filter(({item})=>filter==='All'||item.category===filter)
+  const visible=availableItems.filter(({item})=>(filter==='All'||item.category===filter)&&[item.name,item.category,item.desc].join(' ').toLowerCase().includes(search))
     .sort((a,b)=>categoryPosition(a.item.category)-categoryPosition(b.item.category)||
       (a.item.sortOrder??a.item.id??a.i)-(b.item.sortOrder??b.item.id??b.i))
   const countIn=cat=>cat==='All'?availableItems.length:availableItems.filter(({item})=>item.category===cat).length
   const hashFor=name=>({Noodles:'#noodles',Shawarma:'#shawarma','Risky Burger':'#risky-burger',Zobo:'#zobo'})[name]||location.pathname
   return <main id="top" className="catalog">
     <div className="menu-intro"><section>
-      <div className="menu-kicker">Clutch Kitchen · Official Menu</div>
-      <h1>Make it <em>your clutch.</em></h1>
-      <p>Risky Burger, grilled Shawarma, spicy Noodles &amp; chilled Zobo — transparent prices, live totals, made fresh.</p>
-      <a className="menu-order-link" href="#menu-items">Browse the menu <span aria-hidden="true">↓</span></a>
+      <div className="menu-kicker">Made in Agbowo · Ibadan</div>
+      <h1>The <em>menu.</em></h1>
+      <p>Choose your bite, pick your extras and see the total as you go.</p>
+      <div className="dish-search"><Search size={20}/>
+        <input type="search" aria-label="Search the menu" placeholder="Search shawarma, noodles, Zobo…" value={query} onChange={e=>setQuery(e.target.value)} />
+        {query&&<button aria-label="Clear search" onClick={()=>setQuery('')}><X size={17}/></button>}
+      </div>
     </section></div>
     <section className="selection" id="menu-items">
       <nav className="menu-categories" aria-label="Menu categories">
@@ -184,8 +189,9 @@ export default function MenuPage({add,showBag}){
           }}>{name}<small>{countIn(name)}</small></button>)}
       </nav>
       <div className="menu-meta"><p className="menu-count" role="status">
-        {filter==='All'?`${availableItems.length} menu choices`:`${visible.length} ${visible.length===1?'choice':'choices'} in ${filter}`}
+        {search?visible.length+' matching '+(visible.length===1?'dish':'dishes'):filter==='All'?`${availableItems.length} menu choices`:`${visible.length} ${visible.length===1?'choice':'choices'} in ${filter}`}
       </p><a href="/catering">Planning for a group? Explore catering packages →</a></div>
+      {!visible.length&&<div className="no-results"><h3>No dishes found</h3><p>Try another name or view all categories.</p><button onClick={()=>{setFilter('All');setQuery('');history.replaceState(null,'',location.pathname)}}>Show full menu</button></div>}
       <div className="dishes" key={filter}>
         {visible.map(({item,i})=>{
           const extraCount=Object.keys(item.extras||{}).length

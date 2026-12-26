@@ -174,3 +174,99 @@
 @keyframes owner-rise{from{opacity:0;translate:0 12px}}
 @keyframes bar-rise{from{transform:scaleY(0)}}
 @media(prefers-reduced-motion:reduce){.admin button,.admin-login button{transition:none;transform:none}}
+
+/* Owner workspace */
+.admin .rail{background:linear-gradient(160deg,#005854,#002e31);gap:15px}
+.admin .rail .tabs{margin-top:18px;gap:5px}
+.admin .rail .tabs button{font-size:14px;text-align:left;padding:13px 14px;gap:11px}
+.admin .tabs button[aria-pressed=true]{background:#ffca31;box-shadow:0 6px 18px #00232126;font-weight:850}
+.admin .tabs b{background:#ffffff22;color:white}
+.admin .tabs button:is(:hover,[aria-pressed=true]) b{background:#003f40;color:#fff}
+.admin .rail .store{border-top:1px solid #ffffff26;padding-top:18px}
+.admin .rail .mobile-sections{display:none}
+.admin .owner-content{min-width:0;padding-top:28px;padding-bottom:68px}
+.admin .ad-top h1{margin:5px 0 0;font-size:clamp(40px,4vw,56px)}
+.admin .owner-controls>button{border:1px solid #c9dcd3;background:#fffef9;color:#004947;padding:11px 16px}
+.admin .owner-controls>button:last-child{background:transparent;border:0}
+.admin .ad-mode{margin:12px 0 21px;gap:16px}
+.admin .ad-mode span{display:flex;align-items:center;gap:7px;font-weight:750;color:#006354}
+.admin .ad-mode span:before{content:"";border-radius:50%;width:7px;height:7px;background:#168762;box-shadow:0 0 0 4px #16876214}
+.admin .ad-mode.offline span{color:#a03714}
+.admin .ad-mode.offline span:before{background:#c14522}
+.admin .shift-card{width:100%;margin:0;position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:22px;padding:26px 30px;border-radius:24px;background:radial-gradient(ellipse at 74% 0%,#0a756b,transparent 65%),#003f40;color:#fffdf6}
+.admin .shift-card:after{content:"";position:absolute;z-index:-1;bottom:-255px;left:23%;width:320px;height:320px;border-radius:50%;border:1px solid #ffcf4933;box-shadow:0 0 0 18px #ffcf4908,0 0 0 38px #ffcf4908,0 0 0 60px #ffcf4908}
+.admin .shift-heading small,.admin .order-label{color:#ffcf49;font-weight:850;letter-spacing:.16em;font-size:10px}
+.admin .shift-heading h2{font:normal clamp(30px,3vw,43px)/1.08 Georgia,serif;letter-spacing:-.05em;margin:9px 0}
+.admin .shift-heading p{font-size:14px;max-width:360px;color:#e2f1ec;margin:0;line-height:1.55}
+.admin .shift-actions{display:grid;gap:7px}
+.admin .shift-actions button{padding:10px 14px;border-radius:13px;color:white;background:#ffffff10;border:1px solid #ffffff30;gap:10px;min-height:44px;font-weight:700;font-size:14px}
+.admin .shift-actions button:first-child{background:#ffca31;color:#003f40}
+.admin .shift-actions b{margin-left:auto;font-size:16px}
+.admin .metrics,.admin .charts{margin:18px 0;gap:16px}
+.admin .metrics button{padding:18px 20px;border-radius:19px}
+.admin .metrics strong,.sales-breakdown strong,.admin .record b{font-variant-numeric:tabular-nums}
+.admin .metrics button:first-child{background:#fff1c6;color:#00413f;border-color:#efdca4}
+.admin .metrics button:first-child strong{color:#003f40}
+.admin .metrics button:first-child svg:first-child{background:#004a47;color:#ffcf49}
+.admin .metrics button:not(:first-child) svg:first-child{background:#e9f4ed}
+.admin .sales-breakdown{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:22px 12px;background:#003f40;border-radius:19px;color:white;gap:16px}
+.sales-breakdown>div{display:grid;gap:6px;padding:0 15px}
+.sales-breakdown svg,.sales-breakdown strong{color:#ffcf49}
+.sales-breakdown strong{font-size:22px}
+.admin .bars>div>div{background:linear-gradient(#10827a,#004b49)}
+.admin .bars>div:last-child>div{background:#ffbf16}
+.admin .bars small{font-size:11px}
+.admin .rank{font-size:14px}
+.admin .rank img,.admin .record img{box-shadow:0 2px 10px #003f4014}
+.admin .record{padding:15px 6px;gap:10px}
+.admin .record small{font-weight:500;font-size:12px}
+.admin .record em{font-size:12px;font-weight:750}
+.admin .record b:first-child{font-size:12px;color:#416561}
+.admin .full-ref{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.admin .tools :is(input,select),.admin .business :is(input,textarea),.admin dialog :is(input,textarea,select){background:#fffef9;border:1px solid #c8dad2;border-radius:12px;min-height:44px}
+.admin .tools input{min-width:0}
+.admin dialog::backdrop{background:#002726a6;backdrop-filter:blur(6px)}
+.admin .order-label{color:#006760;margin:8px 0}
+.owner-ref{font-size:13px;overflow-wrap:anywhere;color:#496663;margin:8px 0}
+.kitchen-ticket{display:grid;gap:9px;padding:16px;background:white;border:1px dashed #c4d8cb;border-radius:14px}
+@media(max-width:850px){
+ .admin .rail{position:relative;padding:15px 4% 12px;gap:10px}
+ .admin .rail .store{padding:7px 0;border:none;right:4%}
+ .admin .rail .tabs{display:flex;margin:0;overflow-x:auto;scrollbar-width:thin;gap:6px;padding-bottom:4px}
+ .admin .rail .tabs button{flex:none;flex-direction:row;min-height:42px;padding:9px 12px;gap:6px;font-size:13px;border:1px solid #ffffff30}
+ .admin .rail .mobile-sections{display:block;width:100%;border:1px solid #ffffff40;background:#003e3f;color:white;font-weight:650;padding:9px 12px;border-radius:11px;min-height:42px}
+ .admin .owner-content{padding:20px 4% 56px}
+ .admin .ad-top{flex-direction:row;align-items:center;flex-wrap:wrap}
+ .admin .ad-top h1{font-size:35px}
+ .admin .ad-top small{font-size:9px}
+ .admin .owner-controls{gap:0}
+ .admin .owner-controls>button{font-size:12px;padding:8px 10px;min-height:38px}
+ .admin .ad-mode{margin:10px 0 16px;gap:10px}
+ .admin .metrics,.admin .charts{gap:10px;margin:12px 0}
+ .admin .metrics button{padding:14px}
+ .admin .metrics span{min-height:auto}
+ .admin .sales-breakdown{grid-template-columns:1fr 1fr;font-size:13px}
+ .admin .record{padding:14px 0;gap:7px}
+ .admin .record img{grid-row:1;grid-column:1}
+ .admin .tools select{max-width:43%;font-size:14px}
+}
+@media(max-width:620px){
+ .admin .rail .tabs{display:none}
+ .admin .shift-card{grid-template-columns:1fr;gap:16px;padding:20px}
+ .admin .shift-heading p{font-size:13px}
+ .admin .shift-actions button{padding:8px 12px;min-height:42px}
+ .admin .owner-controls{width:100%;justify-content:space-between}
+ .admin .metrics strong{font-size:23px}
+ .admin .metrics span{font-size:12px}
+ .admin .bars small{font-size:10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .admin .shift-card,.admin .sales-breakdown{animation:owner-rise .4s ease-out backwards}
+ .admin .shift-actions button,.admin .record,.admin .metrics button,.admin .tabs button{transition:background .24s,box-shadow .24s,translate .24s}
+ .admin .record{animation:owner-rise .28s ease-out backwards}
+ .admin .shift-actions button:active{scale:.98}
+ @media(hover:hover){
+  .admin .shift-actions button:hover{translate:3px 0}
+  .admin .metrics button:hover{translate:0 -3px;box-shadow:0 12px 26px #003f4014}
+ }
+}
