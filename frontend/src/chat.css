@@ -84,3 +84,7 @@
   .taste-grid button:is(:hover,[aria-pressed=true]) span{transform:scale(1.14) rotate(-6deg)}
   @keyframes taste-in{from{opacity:0;translate:0 5px}}
 }
+
+.clutchie-notice{padding:8px 15px;font-size:12px;line-height:1.4;border-bottom:1px solid #789b9740}
+.clutchie-source{display:block;color:inherit;font-size:11px;letter-spacing:.04em;font-weight:800;margin-bottom:5px}
+.ck-chat-messages [role=status]{font-size:13px;padding:6px 12px}

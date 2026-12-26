@@ -16,7 +16,7 @@ const categoryLinks={
 const quickReplies=['Leave feedback','Ready now?','What’s cooking?','How do I order?','Catering packages']
 
 function greeting(){
-  return 'Hey! Welcome to Clutch Kitchen 👋 I’m the kitchen’s virtual assistant. What are you craving today?'
+  return 'Hey! Welcome to Clutch Kitchen 👋 I’m Clutchie, your virtual kitchen assistant. What are you craving today?'
 }
 
 function menuPath(category){
@@ -33,6 +33,7 @@ export default function ChatWidget({items,packages,cartCount,add}){
   const [draft,setDraft]=useState('')
   const [pendingRating,setPendingRating]=useState(null)
   const [messages,setMessages]=useState(()=>[{id:1,from:'bot',text:reference?'Hi there 👋 I can check this order for you. Ask me “Ready now?” or tell me how your meal tasted.':greeting(),links:[{label:'See the full menu',href:'/menu'}]}])
+  const context=useRef([])
   const nextId=useRef(2)
   const end=useRef(null)
   const input=useRef(null)
@@ -177,15 +178,36 @@ export default function ChatWidget({items,packages,cartCount,add}){
       append({from:'bot',...result})
       return
     }
-    append({from:'bot',...reply(value)})
+    // Keep order, feedback and payment workflows in the kitchen app.
+    const local=()=>append({from:'bot',...reply(value)})
+    if(staticPreview||!config.online||quickReplies.includes(value)||/\b(rating|review|feedback|complaint|too spicy|too salty|bad taste|paid|transfer|receipt|payment|paystack|checkout|discount|promo|hours|open|closed|picked up|finished|tasted|taste|enjoyed)\b/i.test(value)){
+      local()
+      return
+    }
+    setBusy(true)
+    try{
+      const answer=await api('clutchie',{method:'POST',headers:{'Content-Type':'application/json','X-Clutch':'storefront'},
+        body:JSON.stringify({message:value,history:context.current})})
+      if(answer.source!=='groq'){local();return}
+      if(answer.action==='track'){append({from:'bot',...await checkOrder()});return}
+      if(answer.action==='feedback'){append({from:'bot',...askTaste()});return}
+      const products=answer.ids.map(id=>available.find(p=>p.id===id)).filter(Boolean)
+      const routes={menu:['Browse menu','/menu'],checkout:cartCount?['Review bag & checkout','/checkout']:['Choose a meal','/menu'],
+        catering:['Plan an event','/catering'],contact:['Contact the kitchen','/about#contact'],offers:['See offers','/menu#offers']}
+      const route=routes[answer.action]||(products.length?routes.menu:null)
+      context.current=[...context.current,{role:'user',text:value},{role:'assistant',text:answer.text+' '+products.map(p=>p.name).join(', ')}].slice(-6)
+      append({from:'bot',ai:true,text:answer.text,products:products.length?products:null,links:route?[{label:route[0],href:route[1]}]:null})
+    }catch{local()}
+    finally{setBusy(false)}
   }
 
   function addProduct(item){
-    const index=items.indexOf(item)
+    const index=items.findIndex(p=>p?.id===item.id&&p.available&&p.price===item.price)
     if(index<0){
       append({from:'bot',text:'Oops, couldn’t drop that in automatically — open the menu and tap Add from there!'})
       return
     }
+    if(config.kitchen?.accepting===false){append({from:'bot',text:config.kitchen.label+'. '+config.kitchen.detail});return}
     add(String(index),1)
     append({from:'bot',text:`Added ${item.name} (${money(item.price)}) straight to your bag! Want extra eggs, protein, or chilled Zobo to wash it down?`,links:[{label:'Open Zobo',href:'/menu#zobo'},{label:'Go to checkout',href:'/checkout'}]})
   }
@@ -194,12 +216,14 @@ export default function ChatWidget({items,packages,cartCount,add}){
     {open&&<section className="ck-chat-panel" role="dialog" aria-modal="false" aria-labelledby="ck-chat-title">
       <header className="ck-chat-header">
         <div className="ck-chat-avatar"><MessageCircle size={19}/></div>
-        <div><h2 id="ck-chat-title">Chat with Clutch</h2><small>{config.online?'Virtual assistant · Orders & feedback':'Menu guide & ordering help'}</small></div>
+        <div><h2 id="ck-chat-title">Clutchie</h2><small>{config.online?'Virtual assistant · Orders & feedback':'Menu guide & ordering help'}</small></div>
         <button className="ck-chat-close" type="button" aria-label="Close chat" onClick={()=>setOpen(false)}><X size={20}/></button>
       </header>
       {staticPreview&&<div className="ck-chat-preview" role="status">Design preview mode — live feedback & payments turn on with the backend.</div>}
+      {!staticPreview&&<div className="clutchie-notice">Menu questions may go to Groq AI. Keep personal and payment details out of chat.</div>}
       <div className="ck-chat-messages" aria-live="polite">
         {messages.map(message=><article key={message.id} className={`ck-chat-message ${message.from}`}>
+          {message.ai&&<small className="clutchie-source">Clutchie · Groq AI</small>}
           <p>{message.text}</p>
           {message.products&&<div className="ck-chat-products">{message.products.map((item,index)=>
             <div className="ck-chat-product" key={`${item.id??item.name}-${index}`}>
@@ -217,7 +241,7 @@ export default function ChatWidget({items,packages,cartCount,add}){
           {message.links&&<div className="ck-chat-links">{message.links.map(link=>
             <a key={link.label} href={link.href} {...(link.external?{target:'_blank',rel:'noreferrer'}:{})}>{link.label}<ArrowUpRight size={14}/></a>)}</div>}
         </article>)}
-        {busy&&!pendingRating&&<div role="status">Checking your order…</div>}<div ref={end}/>
+        {busy&&!pendingRating&&<div role="status">Clutchie is checking…</div>}<div ref={end}/>
       </div>
       {pendingRating?<form className="taste-note" onSubmit={e=>{e.preventDefault();sendTaste()}}>
         <label>{ratings[pendingRating-1][1]} {followUp(pendingRating)}
@@ -236,8 +260,8 @@ export default function ChatWidget({items,packages,cartCount,add}){
         <button type="submit" disabled={busy||!draft.trim()} aria-label="Send message"><Send size={18}/></button>
       </form></>}
     </section>}
-    <button className="ck-chat-launcher" type="button" aria-expanded={open} aria-label={open?'Close Clutch Kitchen chat':'Chat with Clutch Kitchen'} onClick={()=>setOpen(value=>!value)}>
-      {open?<X size={21}/>:<><MessageCircle size={21}/><span>Chat with us</span></>}
+    <button className="ck-chat-launcher" type="button" aria-expanded={open} aria-label={open?'Close Clutchie chat':'Chat with Clutchie'} onClick={()=>setOpen(value=>!value)}>
+      {open?<X size={21}/>:<><MessageCircle size={21}/><span>Ask Clutchie</span></>}
     </button>
   </div>
 }

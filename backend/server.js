@@ -1,3 +1,4 @@
+import {clutchie} from './lib/clutchie.js'
 import {storefront} from './lib/storefront.js'
 import accounts from './lib/accounts.js'
 import admin,{catering,profile} from './lib/admin.js'
@@ -29,6 +30,7 @@ app.get('/api/uploads/config',(_,res)=>res.json({ready:Boolean(process.env.DATAB
 app.get('/api/menu-images/:id',menuImage)
 app.post('/api/catering-requests',writes,catering)
 app.get('/api/reviews',listApprovedReviews)
+app.post('/api/clutchie',rateLimit({windowMs:60000,limit:10}),rateLimit({windowMs:86400000,limit:95,keyGenerator:()=> 'shared'}),clutchie)
 app.post('/api/feedback',writes,submitFeedback)
 app.get('/api/payments/config',async(_,res)=>{
   const bank=await readBankDetails().catch(()=>({ready:false}))

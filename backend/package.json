@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env.local server.js",
     "test": "node --test",
+    "clutchie:check": "node --env-file-if-exists=.env.local scripts/check-clutchie.js",
     "email:check": "node --env-file-if-exists=.env.local scripts/check-email.js",
     "db:check": "node --env-file-if-exists=.env.local check-db.js",
     "start": "node server.js"
