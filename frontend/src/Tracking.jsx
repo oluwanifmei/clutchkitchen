@@ -1,3 +1,4 @@
+import WhatsAppDraft from './WhatsAppDraft'
 import ImagePicker from './ImagePicker'
 import {useState,useEffect,useRef} from 'react'
 import {Landmark, BadgeCheck, CookingPot, Bike, Store, Check, ShoppingBag, ArrowRight, Copy, Clock} from 'lucide-react'
@@ -188,6 +189,7 @@ function Status({order,test=false,onUpdated,sync}){
       <div className="bill">Subtotal<b>{money(subtotal)}</b></div>
       <div className="bill">{delivery?'Delivery fee':'Pickup'}<b>{fee?money(fee):'Free'}</b></div></>}
       <div className="bill grand">Total<b>{money(test?Number(order.total):subtotal+fee)}</b></div>
+      {isTransfer&&<WhatsAppDraft phone={config.profile.public_whatsapp} text={'Hello Clutch Kitchen, '+(order.payment_status==='proof_uploaded'?'I submitted a transfer notice for ':'I have a question about ')+reference+'. Could you check the status?'}>Message kitchen on WhatsApp</WhatsAppDraft>}
       <a href="/track">Find another order →</a>
     </aside>
   </section>

@@ -1,7 +1,7 @@
 import {createHmac,timingSafeEqual,randomUUID} from 'node:crypto'
 import {database} from './db.js'
 import {expireUnpaidOrders} from './expiry.js'
-import {notifyOwner,newOrderMessage,proofUploadedMessage,paymentConfirmedCustomerMessage,sendEmail} from './notify.js'
+import {notifyOwner,newOrderMessage,proofUploadedMessage,orderEmail} from './notify.js'
 import {validateImageDataUrl} from './uploads.js'
 
 const env=process.env
@@ -74,7 +74,7 @@ async function createOrder(body,provider,{requireEmail}){
     expiresAt=order.rows[0].payment_expires_at
     for(const row of lines)await db.query('insert into order_items(order_id,product_id,quantity,unit_price,selection,product_name) values($1,$2,$3,$4,$5,$6)',[order.rows[0].id,...row])
     await db.query('commit')
-    return {status:201,ref,total,fee,expiresAt,email:cleanEmail}
+    return {status:201,ref,total,fee,expiresAt,email:cleanEmail,summary:lines.map(([id,quantity,unit,options,name])=>quantity+' × '+name+' — ₦'+(quantity*unit).toLocaleString('en-NG')).join('\n')}
   }catch(e){
     await db.query('rollback')
     if(e.message==='invalid')return {status:409}
@@ -88,6 +88,7 @@ export async function createTransferOrder(req,res){
   if(!bank.ready)return res.status(503).json({error:'Bank transfer details are not configured yet.'})
   const result=await createOrder(req.body,'bank_transfer',{requireEmail:false})
   if(result.status!==201)return res.sendStatus(result.status)
+  orderEmail({email:result.email,total:result.total,type:req.body.delivery?'delivery':'pickup',status:'received'},result.ref,result.summary).catch(()=>{})
   notifyOwner(
     `New bank transfer order ${result.ref} — Clutch Kitchen`,
     newOrderMessage({reference:result.ref,customer:req.body.customer.trim(),phone:req.body.phone,delivery:req.body.delivery,zone:req.body.zone,total:result.total,provider:'bank_transfer'})
@@ -195,12 +196,9 @@ export async function webhook(req,res){
      returning o.total, o.type, c.email`,
     [ref,data.amount]
   )
-  if(rows[0]?.email){
-    sendEmail({
-      to:rows[0].email,
-      subject:`Order ${ref} confirmed — Clutch Kitchen`,
-      text:paymentConfirmedCustomerMessage({reference:ref,total:rows[0].total,delivery:rows[0].type==='delivery'})
-    }).catch(()=>{})
+  if(rows[0]){
+    orderEmail({...rows[0],status:'confirmed'},ref,'Paystack test only. No real funds were transferred.').catch(()=>{})
+    notifyOwner('Paystack test order confirmed',ref+' · Test payment only.').catch(()=>{})
   }
   return res.sendStatus(200)
 }

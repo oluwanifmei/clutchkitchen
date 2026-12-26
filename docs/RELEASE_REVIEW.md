@@ -34,3 +34,11 @@ All eight core tables were found in Supabase. Categories and products provide th
 3. Check Vercel and Render configuration, production secrets, HTTPS, cookie behaviour, domain and allowed origins. Test the deployed checkout and private uploads from a separate browser.
 4. Verify error monitoring and backup restoration. Exercise slow connections, retry behaviour, keyboard navigation and physical iOS and Android devices.
 5. Demonstrate the complete flow to the owner and record acceptance before launch.
+## Notification readiness
+
+- Set RESEND_API_KEY and EMAIL_FROM in the backend environment. Use a verified sending address and set FRONTEND_URL to the HTTPS storefront origin. Restart the backend. The business settings panel reports configuration only.
+- In Admin → Business info confirm the private owner email and public WhatsApp contact. The private owner WhatsApp field is reserved for owner links, never published as the customer destination.
+- WhatsApp uses click-to-chat. Open the draft in tracking, the enquiry confirmation or an admin order or enquiry, verify the recipient and contents, then send manually. No automatic WhatsApp service is enabled.
+- Customer email is optional. Order receipts and paid status updates use the checkout email. Catering acknowledgements and changed quotes or statuses use the enquiry email. Owner alerts cover new transfer orders, payment notices, enquiries and feedback.
+- Email is best effort. A provider failure does not undo the order or automatically retry. Check server warnings and provider delivery logs. Keep the owner dashboard open for operational alerts.
+- From backend run node --env-file=.env.local scripts/notification-qa.js against a configured test database. The script intercepts outbound messages and rolls back database rows. Before launch test delivery to authorized real inboxes, including spam placement and HTTPS tracking links.

@@ -1,3 +1,4 @@
+import WhatsAppDraft from './WhatsAppDraft'
 import ImagePicker,{imageSrc} from './ImagePicker'
 import {PreviewInbox,usePreviews} from './PreviewOrders'
 import {AccountForm,accountRequest,signOut,useAccount} from './Account'
@@ -212,6 +213,11 @@ export default function Admin(){
       </>}
       {page===7&&<div className="box business" onChange={()=>setNotice('')}><h2>Business settings</h2>
         <p>Contact details appear on your website. Owner alerts stay private. Enter all three bank fields to enable transfers, or clear all three to disable them. Double-check the account before saving.</p>
+        {db.notifications&&<div className="alert-readiness"><strong>Notifications</strong>
+          <span>{db.notifications.email?'Email sender configured · delivery unverified':'Email off · configure RESEND_API_KEY and EMAIL_FROM on the server'}</span>
+          <span>{db.notifications.ownerEmail?'Owner email saved':'Owner email missing'}</span>
+          <span>{db.notifications.whatsapp?'WhatsApp drafts available · tap Send in WhatsApp':'Add a public WhatsApp number for customer enquiries'}</span>
+        </div>}
         <form onSubmit={e=>{e.preventDefault();setError('');save('profile',Object.fromEntries(new FormData(e.currentTarget)))}}>
           {Object.entries({story:'Kitchen story',location:'Pickup location',opening_hours:'Opening hours',service_areas:'Delivery areas',public_email:'Public email',public_phone:'Public phone',public_whatsapp:'Public WhatsApp number',bank_name:'Bank name (transfers)',account_number:'Account number (transfers)',account_name:'Account name (transfers)',owner_email:'Owner alert email (private — feedback & orders)',owner_whatsapp:'Owner alert WhatsApp (private)'}).map(([k,title])=>
             <label key={k}>{title}{k==='story'?<textarea maxLength={600} name={k} defaultValue={db.profile[k]}/>:<input maxLength={600} name={k} defaultValue={db.profile[k]} {...(k==='public_email'||k==='owner_email'?{type:'email'}:k==='account_number'?{inputMode:'numeric',pattern:'[0-9]{10}',title:'10 digits, no spaces'}:k.includes('phone')||k.includes('whatsapp')?{type:'tel',placeholder:'+234…',title:'10 to 15 digits, no spaces'}:{})}/>}</label>)}
@@ -258,6 +264,7 @@ function Editor({type,row:o,save,busy}){
     <div className="order-label">ORDER DETAILS</div><h2>{o.buyer}</h2><div className="owner-ref">{o.id}</div>
     <p>{o.pickup?'Pickup':'Delivery'} · {o.provider==='bank_transfer'?'Bank transfer':'Paystack test'} · {stage(o)}</p>
     <div className="kitchen-ticket"><strong>{o.dish}</strong><span>{o.phone}</span>{o.address&&<span>{o.address}</span>}{o.notes&&<span>Notes · {o.notes}</span>}</div>
+    <WhatsAppDraft phone={o.phone} text={'Clutch Kitchen · '+o.id+' · '+money(o.amount)+' — '+(o.payment_status==='expired'?'Reservation expired':o.step===0?(o.payment_status==='proof_uploaded'?'We are checking your transfer. Please do not pay again.':'Awaiting payment'):stage(o))+'.'}>Update customer on WhatsApp</WhatsAppDraft>
     <p>{money(o.amount)} {o.pickup?'':'including delivery'}</p>
     {o.payment_proof_url?.startsWith('/api/admin/proofs/')?
       <a className="proof-link" href={imageSrc(o.payment_proof_url)} target="_blank" rel="noreferrer">
@@ -331,7 +338,8 @@ function Editor({type,row:o,save,busy}){
         <label>Request status<select name="status" value={status} onChange={e=>setStatus(e.target.value)}>
           {['New','Quoted','Accepted','Deposit paid','Completed','Declined'].map(v=><option key={v}>{v}</option>)}</select></label>
         <label>Kitchen notes<textarea name="notes" defaultValue={o.notes||''}/></label>
-        <small>Saving updates this request. No message is sent.</small>
+        <small>Save changes before sharing. WhatsApp opens a draft using the last saved details.</small>
+        <WhatsAppDraft phone={o.phone} text={'Clutch Kitchen · EV-'+o.id+' · '+o.date+' · '+o.guests+' guests. '+o.status+(o.quote&&o.status!=='Declined'?' · Quote '+money(o.quote):'')+'.'}>Share saved update on WhatsApp</WhatsAppDraft>
       </>}
       <button disabled={busy||upload===null}>{busy?(upload?'Uploading and saving…':'Saving…'):'Save changes'}</button>
     </form>

@@ -110,3 +110,7 @@
   .checkout+.ck-chat .ck-chat-launcher{width:auto;padding:0 18px}
   .checkout .checkout-grid{padding-bottom:32px}
 }
+
+:is(.admin dialog,.events #quote,.tracking .receipt) a.wa-draft{display:flex;align-items:center;justify-content:center;gap:9px;padding:12px 14px;margin:14px 0;min-height:46px;border-radius:24px;color:#004c42;background:#e2f6e9;text-decoration:none;font:750 14px/1.4 "DM Sans Variable",sans-serif}
+:is(.admin dialog,.events #quote,.tracking .receipt) a.wa-draft:hover{background:#c0eed4}
+.admin .alert-readiness{display:grid;gap:6px;padding:16px;background:#f6f2e4;border-radius:15px;margin-top:14px;font-size:14px}

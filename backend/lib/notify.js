@@ -14,30 +14,45 @@ export async function readAlertContacts(client=database()){
   )
   const map=Object.fromEntries(rows.map(r=>[r.key,(r.value||'').trim()]))
   return {
-    ownerEmail:map.owner_email||process.env.OWNER_ALERT_EMAIL||'',
-    ownerWhatsapp:map.owner_whatsapp||map.public_whatsapp||process.env.OWNER_WHATSAPP||''
+    ownerEmail:map.owner_email||process.env.OWNER_ALERT_EMAIL||process.env.OWNER_EMAIL||'',
+    ownerWhatsapp:map.owner_whatsapp||process.env.OWNER_WHATSAPP||map.public_whatsapp||''
   }
 }
 
-export async function sendEmail({to,subject,text}){
+export function emailConfigured(){
+  return Boolean(process.env.RESEND_API_KEY?.trim()&&process.env.EMAIL_FROM?.trim())
+}
+
+export function storefrontLink(path){
+  try{
+    const site=new URL(process.env.FRONTEND_URL)
+    return site.protocol==='https:'?site.origin+path:''
+  }catch{return ''}
+}
+
+export async function sendEmail({to,subject,text,key}){
   const apiKey=process.env.RESEND_API_KEY
-  const from=process.env.EMAIL_FROM||'Clutch Kitchen <onboarding@resend.dev>'
-  if(!apiKey||!to||!/^\S+@\S+\.\S+$/.test(to))return {sent:false,reason:'not_configured'}
+  const from=process.env.EMAIL_FROM
+  if(!emailConfigured()||!to||!/^\S+@\S+\.\S+$/.test(to))return {sent:false,reason:'not_configured'}
   try{
     const res=await fetch('https://api.resend.com/emails',{
       method:'POST',
-      headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},
-      body:JSON.stringify({from,to:[to],subject,text}),
+      headers:{...(key?{'Idempotency-Key':key}:{}),Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},
+      body:JSON.stringify({from,to:[to],subject:subject.replace(/[\r\n]+/g,' ').slice(0,240),text}),
       signal:AbortSignal.timeout(8000)
     })
+    if(!res.ok)console.warn('Email request rejected',res.status)
     return {sent:res.ok,status:res.status}
   }catch{
+    console.warn('Email provider unavailable')
     return {sent:false,reason:'network_error'}
   }
 }
 
 export async function notifyOwner(subject,text){
   const contacts=await readAlertContacts().catch(()=>({ownerEmail:'',ownerWhatsapp:''}))
+  const dashboard=storefrontLink('/admin')
+  if(dashboard)text+='\n\n'+dashboard
   const email=contacts.ownerEmail?await sendEmail({to:contacts.ownerEmail,subject,text}):{sent:false,reason:'no_owner_email'}
   return {email,whatsappUrl:whatsappLink(contacts.ownerWhatsapp,text)}
 }
@@ -56,10 +71,30 @@ export function paymentConfirmedCustomerMessage({reference,total,delivery}){
 }
 
 export function newCateringMessage({reference,name,phone,eventType,date,guests,location}){
-  return `New event enquiry just landed!\n\nReference: ${reference}\nFrom: ${name} (${phone})\nEvent: ${eventType} · ${guests} guests\nDate: ${date}\nVenue: ${location}\n\nOpen Admin → Catering to send them a personal quote.`
+  return `New event enquiry just landed!\n\nReference: ${reference}\nFrom: ${name} (${phone})\nEvent: ${eventType} · ${guests} guests\nDate: ${date}\nVenue: ${location}\n\nOpen Admin → Catering to review the request.`
 }
 
 export function newFeedbackMessage({customerName,rating,topic,message,orderReference}){
   const stars='★'.repeat(rating)+'☆'.repeat(5-rating)
   return `A guest just left feedback for Clutch Kitchen!\n\nFrom: ${customerName}${orderReference?` (Order ${orderReference})`:''}\nRating: ${stars} (${rating}/5)\nAbout: ${topic}\n\n"${message}"\n\nOpen Admin → Reviews to reply warmly or approve it for the homepage.`
+}
+
+export function orderEmail(order,reference,summary=''){
+  const labels={received:'Order received',confirmed:'Payment verified',preparing:'Preparing your food',
+    ready_for_pickup:'Ready for pickup',out_for_delivery:'Out for delivery',completed:order.type==='pickup'?'Picked up':'Delivered'}
+  const label=labels[order.status]
+  if(!label||!order.email)return Promise.resolve({sent:false,reason:'no_recipient'})
+  const detail={
+    received:'Payment is pending. Follow the bank transfer instructions on your tracking page. If you already paid, do not transfer again.',
+    confirmed:'Your payment is confirmed. The kitchen has accepted your order.',
+    preparing:'The team is preparing and packing your order.',
+    ready_for_pickup:'Show your reference at the kitchen when you arrive.',
+    out_for_delivery:'Your order is on the way. Please keep your phone nearby.',
+    completed:'Thank you for choosing Clutch Kitchen!'
+  }
+  const link=storefrontLink('/track?payment='+encodeURIComponent(reference))
+  const text=[label,reference,order.provider==='paystack_test'?'Test payment only.':'',detail[order.status],summary,
+    (order.type==='pickup'?'Pickup':'Delivery')+' · Total ₦'+Number(order.total).toLocaleString('en-NG'),
+    link?'Track this order privately: '+link:'Keep this reference to track your order on the Clutch Kitchen website.'].filter(Boolean).join('\n\n')
+  return sendEmail({to:order.email,subject:'Clutch Kitchen · '+label,text,key:reference+'-'+order.status})
 }

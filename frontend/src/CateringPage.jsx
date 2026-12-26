@@ -1,4 +1,5 @@
-import {api} from './store'
+import WhatsAppDraft from './WhatsAppDraft'
+import {api,config} from './store'
 import {useRef,useState,useEffect} from 'react'
 import {ArrowRight,ArrowDownRight,ChevronLeft,ChevronRight,Copy,X,Minus,Plus,Users,CalendarDays,Check,PartyPopper,Utensils,UserRound} from 'lucide-react'
 import './catering.css'
@@ -155,6 +156,7 @@ export default function CateringPage(){
         <h3 className="wide"><UserRound size={21}/> Contact details</h3>
         <label>Full name<input name="Name" autoComplete="name" required pattern=".*\S.*"/></label>
         <label>Phone number<input name="Phone" type="tel" autoComplete="tel" required pattern="(?:0|\+234)\s*[789](?:\s*\d){9}" title="Nigerian mobile number e.g. 08012345678" placeholder="0801 234 5678"/></label>
+        <label className="wide">Email for updates (optional)<input name="Email" type="email" maxLength={254} autoComplete="email" placeholder="you@example.com"/></label>
         <h3 className="wide"><Utensils size={21}/> Food &amp; service</h3>
         <label className="wide">Service needed<select name="Service">
           <option>Discuss with the kitchen</option><option>Pickup</option><option>Delivery to venue</option><option>On-site service enquiry</option>
@@ -171,6 +173,7 @@ export default function CateringPage(){
         <dl>{summary.map(([key,value])=><div key={key}><dt>{key==='Location'?'Venue':key}</dt><dd>{key==='Date'?new Date(value+'T12:00:00').toLocaleDateString('en-GB',{dateStyle:'long'}):value}</dd></div>)}</dl>
         <small>{receipt?'We’ll contact you to discuss availability and pricing. Your date is not yet reserved.':'We’ll check availability and contact you with a quote. Sending this request does not reserve your date.'}</small>
         {payload?<button className="cta" disabled={sending} onClick={send}>{sending?'Sending…':'Send request'} <ArrowRight size={18}/></button>:<button className="cta" onClick={()=>preview.current.close()}>Done</button>}
+        {receipt&&<WhatsAppDraft phone={config.profile.public_whatsapp} text={'Hello Clutch Kitchen, I’d like to discuss catering enquiry '+receipt+'.'}>Discuss on WhatsApp</WhatsAppDraft>}
         <div className="quote-actions">{payload&&<button disabled={sending} onClick={()=>preview.current.close()}>Edit request</button>}<button onClick={copy}><Copy size={16}/> Copy request</button></div>
         <div role="status">{notice}</div>
       </dialog>

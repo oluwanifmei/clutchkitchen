@@ -6,7 +6,7 @@ import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import {database} from './db.js'
 import {expireUnpaidOrders} from './expiry.js'
-import {notifyOwner,newCateringMessage,paymentConfirmedCustomerMessage,sendEmail} from './notify.js'
+import {notifyOwner,newCateringMessage,orderEmail,emailConfigured,sendEmail} from './notify.js'
 import {isAllowedUploadedImageUrl} from './uploads.js'
 
 const status=['New','Quoted','Accepted','Deposit paid','Completed','Declined']
@@ -79,13 +79,15 @@ admin.get('/dashboard',async(req,res)=>{
   const {rows:packages}=await db.query('select id,name,description,guests_min guests,is_active available from catering_packages order by id')
   const feedback=await db.query(`select id,customer_name buyer,order_reference,rating,topic,message,is_approved approved,owner_reply reply,created_at::text created
     from feedback order by created_at desc limit 100`).then(r=>r.rows).catch(()=>[])
-  res.json({orders,products,catering,packages,feedback,profile:await readProfile(),uploadsReady:true})
+  const profile=await readProfile()
+  res.json({orders,products,catering,packages,feedback,profile,uploadsReady:true,notifications:{email:emailConfigured(),ownerEmail:Boolean(profile.owner_email||process.env.OWNER_ALERT_EMAIL||process.env.OWNER_EMAIL),whatsapp:Boolean(profile.public_whatsapp)}})
 })
 admin.post('/orders',async(req,res)=>{
   const {id,step}=req.body
   if(![2,3,4].includes(step))return res.sendStatus(400)
-  const {rowCount}=await database().query(`update orders set status=case when $2='out_for_delivery' and type='pickup' then 'ready_for_pickup' else $2 end
-    where order_number=$1 and payment_status='paid' and (status=$3 or (status='ready_for_pickup' and $3='out_for_delivery'))`,[id,stages[step],stages[step-1]])
+  const {rowCount,rows}=await database().query(`update orders o set status=case when $2='out_for_delivery' and type='pickup' then 'ready_for_pickup' else $2 end
+    from customers c where c.id=o.customer_id and order_number=$1 and payment_status='paid' and (status=$3 or (status='ready_for_pickup' and $3='out_for_delivery')) returning c.email,o.type,o.total,o.status,o.provider`,[id,stages[step],stages[step-1]])
+  if(rows?.[0])orderEmail(rows[0],id).catch(()=>{})
   res.status(rowCount?200:409).json({updated:rowCount})
 })
 admin.post('/orders/confirm-payment',async(req,res)=>{
@@ -104,13 +106,7 @@ admin.post('/orders/confirm-payment',async(req,res)=>{
      returning o.total, o.type, c.email`,
     [id]
   )
-  if(rows[0]?.email){
-    sendEmail({
-      to:rows[0].email,
-      subject:`Order ${id} confirmed — Clutch Kitchen`,
-      text:paymentConfirmedCustomerMessage({reference:id,total:rows[0].total,delivery:rows[0].type==='delivery'})
-    }).catch(()=>{})
-  }
+  if(rows[0])orderEmail({...rows[0],status:'confirmed'},id).catch(()=>{})
   res.status(rows.length?200:409).json({confirmed:Boolean(rows.length)})
 })
 admin.post('/feedback',async(req,res)=>{
@@ -147,18 +143,30 @@ admin.post('/catering',async(req,res)=>{
   const state=values[status.indexOf(req.body.status)]
   const amount=quote?Number(quote):null
   if(!state||(!amount&&!['new','declined'].includes(state))||(amount!==null&&(!Number.isSafeInteger(amount)||amount<1)))return res.sendStatus(400)
-  const result=await database().query('update catering_requests set status=$1,quote_amount=$2,kitchen_notes=$3 where id=$4',[state,amount,notes,id])
+  const result=await database().query(`with previous as (
+    select id,status,quote_amount from catering_requests where id=$4 for update
+  ) update catering_requests r set status=$1,quote_amount=$2,kitchen_notes=$3
+    from previous p, customers c where r.id=p.id and r.customer_id=c.id
+    returning c.email,p.status as prior,p.quote_amount as prior_amount,r.event_date::text as day`,[state,amount,notes,id])
+  const row=result.rows[0]
+  if(row?.email&&state!=='new'&&(row.prior!==state||Number(row.prior_amount)!==Number(amount))){
+    const quote=amount&&state!=='declined'?' · Quote ₦'+amount.toLocaleString('en-NG'):''
+    const next=state==='quote_sent'?' Please contact the kitchen to discuss your quote. Your date is not yet reserved.':''
+    sendEmail({to:row.email,subject:'Clutch Kitchen · EV-'+id+' · '+req.body.status,text:'Catering request EV-'+id+' · '+row.day+' · '+req.body.status+quote+'.'+next}).catch(()=>{})
+  }
   res.status(result.rowCount?200:404).json({updated:result.rowCount})
 })
 export async function catering(req,res){
-  const {Name,Phone,Location,Guests,Date:day,Event,Package,Notes}=req.body||{}
+  const {Name,Phone,Location,Guests,Date:day,Event,Package,Notes,Email=''}=req.body||{}
+  if(typeof Email!=='string'||Email.length>254||(Email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(Email.trim())))return res.sendStatus(400)
   if(![Name,Phone,Location,day,Event,Package].every(valid)||!/^(0|\+234)[789]\d{9}$/.test(Phone.replaceAll(' ',''))||
     !Number.isInteger(+Guests)||+Guests<1||!/^\d{4}-\d{2}-\d{2}$/.test(day)||day<new Date().toLocaleDateString('sv-SE',{timeZone:'Africa/Lagos'}))return res.sendStatus(400)
-  const {rows:[r]}=await database().query(`with buyer as (insert into customers(name,phone) values($1,$2) returning id)
+  const {rows:[r]}=await database().query(`with buyer as (insert into customers(name,phone,email) values($1,$2,$9) returning id)
     insert into catering_requests(customer_id,event_date,guests,location,event_type,package_id,notes)
     select id,$3,$4,$5,$6,(select id from catering_packages where name=$7 and is_active limit 1),$8 from buyer returning id`,
-    [Name,Phone,day,Guests,Location,Event,Package,Notes])
+    [Name,Phone,day,Guests,Location,Event,Package,Notes,Email.trim()||null])
   const reference='EV-'+r.id
+  if(Email)sendEmail({to:Email.trim(),subject:'Clutch Kitchen · Catering request '+reference,text:'We received your enquiry for '+Guests+' guests on '+day+'. Your reference is '+reference+'. We will contact you about availability and pricing. This does not reserve your date.',key:'enquiry-'+reference}).catch(()=>{})
   notifyOwner(
     `New catering request ${reference} — Clutch Kitchen`,
     newCateringMessage({reference,name:Name,phone:Phone,eventType:Event,date:day,guests:Guests,location:Location})
