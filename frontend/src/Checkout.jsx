@@ -1,3 +1,4 @@
+import {KitchenStatus} from './Kitchen'
 import {AddressBook,fees} from './Saved'
 import {startPreview} from './Tracking'
 import {useEffect,useState} from 'react'
@@ -20,12 +21,14 @@ export default function Checkout({cart,total,edit,user}){
     if(method==='bank_transfer'&&!config.bankReady)setMethod(config.test?'paystack_test':'demo')
     if(method==='paystack_test'&&!config.test)setMethod(config.bankReady?'bank_transfer':'demo')
   },[config.bankReady,config.test])
+  const closed=config.kitchen?.accepting===false
   const fee=delivery?fees[zone]:0
   const amount=fee===undefined?'—':money(total+fee)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   async function proceed(event){
     event.preventDefault()
+    if(closed||!config.online)return
     setError('')
     const data=Object.fromEntries(new FormData(event.currentTarget))
     const selections=Object.entries(cart).map(([key,quantity])=>{
@@ -41,8 +44,8 @@ export default function Checkout({cart,total,edit,user}){
           body:JSON.stringify({...data,saveToAccount:user?.role==='customer',delivery,zone,items:selections,expected:total+fee})})
         sessionStorage.setItem('ck-checkout:'+result.reference,JSON.stringify(cart))
         location.assign(result.url)
-      }catch{
-        setError('Unable to start Paystack test checkout. Check availability and prices, then try again.')
+      }catch(err){
+        setError(err.message==='423'?'The kitchen stopped taking orders. Your bag is saved.':'Unable to start Paystack test checkout. Check availability and prices, then try again.')
         setBusy(false)
       }
       return
@@ -56,7 +59,7 @@ export default function Checkout({cart,total,edit,user}){
         sessionStorage.removeItem('ck-bag')
         location.assign('/track?payment='+result.reference)
       }catch(err){
-        setError(err.message==='401'?'Please sign in again to save this order.':'Unable to place bank transfer order. Check availability, details and prices, then try again.')
+        setError(err.message==='423'?'The kitchen stopped taking orders. Your bag is saved.':err.message==='401'?'Please sign in again to save this order.':'Unable to place bank transfer order. Check availability, details and prices, then try again.')
         setBusy(false)
       }
       return
@@ -130,6 +133,7 @@ export default function Checkout({cart,total,edit,user}){
         <button className="back" onClick={()=>setReview(null)}>Edit checkout details</button>
       </div>}
       <aside className="panel">
+        <KitchenStatus/>
         <div className="bill"><h3>Order <em>summary</em></h3><button className="back" onClick={()=>{setReview(null);edit()}}>Edit bag</button></div>
         {Object.entries(cart).map(([key,n])=>{
           const item=line(key)
@@ -152,7 +156,7 @@ export default function Checkout({cart,total,edit,user}){
         <div className="bill grand" aria-live="polite">Total<b key={amount}>{amount}</b></div>
         {!review&&<><div className="bank">{method==='paystack_test'?<CreditCard size={19}/>:<Landmark size={19}/>} {method==='paystack_test'?'Paystack test mode':method==='bank_transfer'?'Manual bank transfer':'Demo checkout · No charge'}</div>
         {error&&<p role="alert">{error}</p>}
-        <button form="details" disabled={busy||!config.online} type="submit" className="cta">{busy?'Placing order…':method==='paystack_test'?'Pay with Paystack (test)':method==='bank_transfer'?'Place order & view bank details':'Review order'} <ArrowRight size={20}/></button></>}
+        <button form="details" disabled={busy||closed||!config.online} type="submit" className="cta">{closed?config.kitchen.label:busy?'Placing order…':method==='paystack_test'?'Pay with Paystack (test)':method==='bank_transfer'?'Place order & view bank details':'Review order'} <ArrowRight size={20}/></button></>}
       </aside>
     </section>
   </main>

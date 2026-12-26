@@ -119,7 +119,11 @@ export default function ChatWidget({items,packages,cartCount,add}){
       return {text:'When you’re ready, head to checkout — pick bank transfer (we hold your order for 30 minutes while you pay) or Paystack. Every single naira is itemized before you confirm.',links:[{label:cartCount?'Go to checkout':'Open the menu',href:cartCount?'/checkout':'/menu'}]}
     }
 
-    if(/\b(pickup|pick up|collection|ready time|what time|hours|open)\b/.test(query)){
+    if(/\b(pickup|pick up|collection|ready time|what time|hours|open|closed|paused)\b/.test(query)){
+      if(config.online&&config.kitchen){
+        const {label,detail,hours,minutes,accepting}=config.kitchen
+        return {text:[label,detail,accepting&&minutes&&('About '+minutes+' minutes of prep after payment confirmation'),hours&&('Ibadan time: '+hours)].filter(Boolean).join('. '),links:[{label:'Browse menu',href:'/menu'}]}
+      }
       const hours=config.profile.opening_hours?` Our listed hours are: ${config.profile.opening_hours}.`:''
       return {text:`Just pick “Pickup” at checkout (it’s free!). As soon as payment is confirmed, the kitchen shares your exact pickup time.${hours}`,links:[{label:cartCount?'Finish my order':'Start an order',href:cartCount?'/checkout':'/menu'}]}
     }

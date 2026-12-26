@@ -1,3 +1,4 @@
+import {KitchenStatus} from './Kitchen'
 import {Favourite,useSaved} from './Saved'
 import {useState,useRef,useEffect} from 'react'
 import {Plus,Minus,X,Search,SlidersHorizontal} from 'lucide-react'
@@ -190,6 +191,7 @@ export default function MenuPage({add,showBag}){
       <div className="menu-kicker">Made in Agbowo · Ibadan</div>
       <h1>The <em>menu.</em></h1>
       <p>Choose your bite, pick your extras and see the total as you go.</p>
+      <KitchenStatus/>
       <div className="dish-search"><Search size={20}/>
         <input type="search" aria-label="Search the menu" placeholder="Search shawarma, noodles, Zobo…" value={query} onChange={e=>setQuery(e.target.value)} />
         {query&&<button aria-label="Clear search" onClick={()=>setQuery('')}><X size={17}/></button>}

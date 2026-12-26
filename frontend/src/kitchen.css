@@ -1,0 +1,57 @@
+.k-status,.k-status strong,.k-status span,.k-toolbar,.k-actions,.k-day,.k-day>div,.k-day label,.k-auto,.k-estimate,.k-estimate span{
+  display:flex;align-items:center;gap:9px
+}
+.k-status{flex-wrap:wrap;gap:6px 14px;font:600 13px/1.45 "DM Sans Variable",sans-serif;letter-spacing:normal}
+.k-status strong{font-weight:850}
+.k-status i{height:9px;width:9px;border-radius:50%;background:#57e5ad;box-shadow:0 0 0 4px #49de9826;flex:none}
+.k-status[data-open=false] i{background:#ffbd39;box-shadow:0 0 0 4px #ffbf2929}
+.k-status svg{flex:none}
+.k-status span:last-child:has(svg){flex-basis:100%}
+#root :is(.hero-copy,.menu-intro,.checkout aside) .k-status,.k-toolbar .k-status{color:#f8fff7}
+#root :is(.hero-copy,.menu-intro,.checkout aside) .k-status{margin:18px 0;padding-left:5px}
+#root :is(.hero-copy,.menu-intro,.checkout aside) .k-status strong,.k-toolbar .k-status strong{color:#ffda70;font-size:14px}
+.cart-drawer .k-status{padding:6px 4px 12px}
+.cart-drawer .k-status i{background:#008066}
+.cart-drawer .k-status[data-open=false] i{background:#e08415}
+.k-control{
+  --ks-bg:#fffdf6;--ks-ink:#003f40;--ks-muted:#426360;--ks-line:#d9e6dd;
+  margin:16px 0 22px;border-radius:20px;overflow:hidden;background:var(--ks-bg);color:var(--ks-ink);
+  border:1px solid var(--ks-line);box-shadow:0 8px 24px #003e4009
+}
+[data-theme=dark] .k-control{--ks-bg:var(--card);--ks-ink:var(--paper);--ks-muted:var(--soft);--ks-line:var(--edge)}
+.k-toolbar{background:radial-gradient(ellipse at 95% 0,#08716b,transparent 64%),#003f40;justify-content:space-between;flex-wrap:wrap;gap:18px;padding:22px 24px;color:white;border-bottom:3px solid #ffca31}
+.k-cap{font:normal 30px/1.15 Georgia,serif;letter-spacing:-.04em;margin-bottom:9px}
+.k-toolbar .k-status{padding-left:4px}
+.k-actions{flex-wrap:wrap;gap:8px}
+#root .k-control .k-actions button{border:1px solid #94bdb6;border-radius:24px;background:transparent;color:inherit;gap:7px;font-weight:800;font-size:13px;justify-content:center;min-height:44px;padding:10px 15px}
+#root .k-control .k-actions button:first-child{background:#ffca31;color:#003f40;border-color:#ffca31}
+#root .k-control .k-actions button:hover{border-color:#ffd04a;box-shadow:0 4px 16px #001b2330}
+#root .k-control button:disabled{opacity:.58;cursor:default}
+.k-editor{display:grid;gap:20px;padding:22px 24px}
+.k-editor fieldset{min-width:0;border:0;padding:0;margin:0}
+.k-editor label{font-size:15px;font-weight:750}
+.k-day,.k-estimate{justify-content:space-between}
+.k-day{padding:10px 0;border-bottom:1px solid var(--ks-line)}
+.k-day>span,.k-note{color:var(--ks-muted);font-size:13px;line-height:1.55}
+.k-note{margin:6px 0 14px}
+#root .k-editor input{font:600 15px "DM Sans Variable",sans-serif;accent-color:#008674;width:auto;min-width:0}
+#root .k-editor input:not([type=checkbox]){padding:8px 9px;border:1px solid var(--ks-line);border-radius:10px;min-height:42px}
+#root .k-editor input[type=checkbox]{width:19px;height:19px;padding:0}
+#root .k-editor input[type=number]{width:82px}
+.k-response{padding:14px 24px;font-size:14px}
+@media(max-width:680px){
+  .k-editor,.k-toolbar{padding:17px 14px}
+  .k-day{align-items:stretch;flex-direction:column}
+  .k-day>div input{flex:1}
+  .k-actions{width:100%}
+  #root .k-control .k-actions button{flex:auto;padding:9px;font-size:12px}
+  .k-cap{font-size:26px}
+  .home-page .hero-copy .k-status{justify-content:center}
+  .home-page .hero-copy .k-status span{justify-content:center}
+}
+@media(prefers-reduced-motion:no-preference){
+  .k-editor,.k-response,.k-status{animation:k-arrive .32s ease-out both}
+  .k-status i{animation:k-pulse 2.6s ease-in-out 2}
+  @keyframes k-arrive{from{opacity:0;translate:0 6px}}
+  @keyframes k-pulse{50%{scale:1.18}}
+}

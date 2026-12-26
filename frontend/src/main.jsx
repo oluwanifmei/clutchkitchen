@@ -1,3 +1,4 @@
+import {KitchenStatus} from './Kitchen'
 import {SavedProvider} from './Saved'
 import {ResetPage} from './Account'
 import OrderHistory from './OrderHistory'
@@ -169,7 +170,7 @@ function App(){
           <button type="button" onClick={()=>change(drink,1)} aria-label={'Add '+items[drink].name}><Plus size={16}/>{money(items[drink].price)}</button>
         </div>}
       </div>
-      {count>0&&<div className="bag-actions">
+      {count>0&&<div className="bag-actions"><KitchenStatus/>
         <div className="bag-summary">
           <div><span>Base items ({count})</span><b>{money(summary.baseSubtotal)}</b></div>
           {summary.extrasSubtotal>0&&<div><span>Add-ons &amp; extras</span><b>{money(summary.extrasSubtotal)}</b></div>}

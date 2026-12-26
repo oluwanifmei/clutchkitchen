@@ -1,3 +1,4 @@
+import {KitchenControls} from './Kitchen'
 import ThemeSwitch from './ThemeSwitch'
 import WhatsAppDraft from './WhatsAppDraft'
 import ImagePicker,{imageSrc} from './ImagePicker'
@@ -88,7 +89,7 @@ export default function Admin(){
     async function refresh(){
       try{
         const fresh=await request('dashboard')
-        if(active){setDB(fresh);setStale(false)}
+        if(active){setDB(old=>old?.kitchen?.data.revision>fresh.kitchen?.data.revision?{...fresh,kitchen:old.kitchen}:fresh);setStale(false)}
       }catch(e){
         if(!active)return
         if(e.message==='401'){setDB(null);setUser(null)}
@@ -180,6 +181,8 @@ export default function Admin(){
       <div className="ad-top"><div><small>OWNER DASHBOARD</small><h1>{tabs[page]}</h1></div><div className="owner-controls"><ThemeSwitch/><PasswordSettings request={request}/><button onClick={()=>signOut().catch(()=>setError('Could not sign out. Please retry.'))}>Sign out</button></div></div>
       {error&&error.startsWith('Could not sign out')&&<div role="alert">{error}</div>}
       <div className={'ad-mode'+(stale?' offline':'')} role="status"><span>{stale?'Connection interrupted':'Auto-refresh · 15 sec'}</span>{stale?'Showing the last update while we reconnect.':page===3||page===7||page===6?'Saved changes appear on the storefront.':new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'Africa/Lagos'})}</div>
+      {(page===0||page===7)&&db.kitchen&&<KitchenControls key={page} kitchen={db.kitchen} request={request} stale={stale}
+        expanded={page===7} onChange={kitchen=>setDB(old=>({...old,kitchen}))}/>}
       {page===0&&<section className="shift-card" aria-label="Kitchen activity">
         <div className="shift-heading"><small>KITCHEN ACTIVITY</small><h2>{proofs.length?proofs.length+(proofs.length===1?' transfer to review':' transfers to review'):cooking.length?'Orders in progress':handoff.length?'Ready for handoff':'Kitchen overview'}</h2>
           <p>{proofs.length?'Check your bank for each deposit before confirming payment.':activeOrders.length?'Follow your active orders from payment to pickup or delivery.':'New orders and transfer notices will appear here.'}</p>
@@ -221,8 +224,8 @@ export default function Admin(){
           <span>{db.notifications.ownerEmail?'Owner email saved':'Owner email missing'}</span>
           <span>{db.notifications.whatsapp?'WhatsApp drafts available · tap Send in WhatsApp':'Add a public WhatsApp number for customer enquiries'}</span>
         </div>}
-        <form onSubmit={e=>{e.preventDefault();setError('');save('profile',Object.fromEntries(new FormData(e.currentTarget)))}}>
-          {Object.entries({story:'Kitchen story',location:'Pickup location',opening_hours:'Opening hours',service_areas:'Delivery areas',public_email:'Public email',public_phone:'Public phone',public_whatsapp:'Public WhatsApp number',bank_name:'Bank name (transfers)',account_number:'Account number (transfers)',account_name:'Account name (transfers)',owner_email:'Owner alert email (private — feedback & orders)',owner_whatsapp:'Owner alert WhatsApp (private)'}).map(([k,title])=>
+        <form onSubmit={e=>{e.preventDefault();setError('');save('profile',{...Object.fromEntries(new FormData(e.currentTarget)),opening_hours:db.profile.opening_hours})}}>
+          {Object.entries({story:'Kitchen story',location:'Pickup location',service_areas:'Delivery areas',public_email:'Public email',public_phone:'Public phone',public_whatsapp:'Public WhatsApp number',bank_name:'Bank name (transfers)',account_number:'Account number (transfers)',account_name:'Account name (transfers)',owner_email:'Owner alert email (private — feedback & orders)',owner_whatsapp:'Owner alert WhatsApp (private)'}).map(([k,title])=>
             <label key={k}>{title}{k==='story'?<textarea maxLength={600} name={k} defaultValue={db.profile[k]}/>:<input maxLength={600} name={k} defaultValue={db.profile[k]} {...(k==='public_email'||k==='owner_email'?{type:'email'}:k==='account_number'?{inputMode:'numeric',pattern:'[0-9]{10}',title:'10 digits, no spaces'}:k.includes('phone')||k.includes('whatsapp')?{type:'tel',placeholder:'+234…',title:'10 to 15 digits, no spaces'}:{})}/>}</label>)}
           <button disabled={busy}>Save business details</button>
           <div role="status">{error||notice}</div>

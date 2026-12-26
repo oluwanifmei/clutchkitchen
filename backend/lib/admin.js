@@ -1,3 +1,4 @@
+import {readKitchen,updateKitchen} from './kitchen.js'
 import {menuPath,menuUpload,proofImage} from './images.js'
 import {Router} from 'express'
 import {session,browserWrite,logout} from './accounts.js'
@@ -57,6 +58,7 @@ admin.post('/password',rateLimit({windowMs:900000,limit:5,skipSuccessfulRequests
   if(!req.get('authorization'))await logout(req,res)
   res.json({changed:true})
 })
+admin.post('/kitchen',updateKitchen)
 admin.get('/dashboard',async(req,res)=>{
   const db=database()
   await expireUnpaidOrders(db).catch(()=>{})
@@ -80,7 +82,7 @@ admin.get('/dashboard',async(req,res)=>{
   const feedback=await db.query(`select id,customer_name buyer,order_reference,rating,topic,message,is_approved approved,owner_reply reply,created_at::text created
     from feedback order by created_at desc limit 100`).then(r=>r.rows).catch(()=>[])
   const profile=await readProfile()
-  res.json({orders,products,catering,packages,feedback,profile,uploadsReady:true,notifications:{email:emailConfigured(),ownerEmail:Boolean(profile.owner_email||process.env.OWNER_ALERT_EMAIL||process.env.OWNER_EMAIL),whatsapp:Boolean(profile.public_whatsapp)}})
+  res.json({kitchen:await readKitchen(),orders,products,catering,packages,feedback,profile,uploadsReady:true,notifications:{email:emailConfigured(),ownerEmail:Boolean(profile.owner_email||process.env.OWNER_ALERT_EMAIL||process.env.OWNER_EMAIL),whatsapp:Boolean(profile.public_whatsapp)}})
 })
 admin.post('/orders',async(req,res)=>{
   const {id,step}=req.body
@@ -216,7 +218,11 @@ async function readProfile(keys=profileKeys){
   const {rows}=await database().query('select key,value from settings where key=any($1::text[])',[keys])
   return Object.fromEntries(rows.map(r=>[r.key,r.value]))
 }
-export async function profile(req,res){res.json(await readProfile(publicProfileKeys))}
+export async function profile(req,res){
+  const info=await readProfile(publicProfileKeys)
+  const {status}=await readKitchen()
+  res.set('Cache-Control','no-store').json({...info,opening_hours:status.hours||info.opening_hours,kitchen:status})
+}
 admin.post('/profile',async(req,res)=>{
   const values=profileKeys.map(k=>{
     const value=req.body[k]??''

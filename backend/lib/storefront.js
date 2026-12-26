@@ -1,3 +1,4 @@
+import {availability} from './kitchen.js'
 import {database} from './db.js'
 import {ready,readBankDetails} from './payments.js'
 
@@ -6,6 +7,7 @@ export async function storefront(req,res){
   const [{rows:[snapshot]},bank,reviewsRes]=await Promise.all([
     database().query(`
       select
+        (select value::jsonb from settings where key='kitchen_availability') kitchen,
         coalesce((select json_agg(p order by p.id) from (
           select p.id,p.name,p.description,p.image_url,p.is_featured,p.options,p.price,c.name category
           from products p left join categories c on c.id=p.category_id where p.is_available
@@ -20,5 +22,7 @@ export async function storefront(req,res){
     database().query(`select id,customer_name,rating,topic,message,owner_reply,created_at
       from feedback where is_approved=true order by created_at desc limit 6`).catch(()=>({rows:[]}))
   ])
+  snapshot.kitchen=availability(snapshot.kitchen)
+  if(snapshot.kitchen.hours)snapshot.profile.opening_hours=snapshot.kitchen.hours
   res.set('Cache-Control','no-store').json({...snapshot,reviews:reviewsRes.rows||[],test:ready(),bankReady:bank.ready,uploadsReady:true})
 }

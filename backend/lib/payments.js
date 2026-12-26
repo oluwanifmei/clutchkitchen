@@ -1,3 +1,4 @@
+import {readKitchen} from './kitchen.js'
 import {session} from './accounts.js'
 import {createHmac,timingSafeEqual,randomUUID} from 'node:crypto'
 import {database} from './db.js'
@@ -57,6 +58,10 @@ async function createOrder(body,provider,{requireEmail,accountId=null}){
   let expiresAt=null
   try{
     await db.query('begin')
+    if(!(await readKitchen(db,true)).status.accepting){
+      await db.query('rollback')
+      return {status:423}
+    }
     const {rows}=await db.query('select id,name,price,options from products where is_available and id=any($1::int[]) for share',[items.map(i=>i.id)])
     const lines=[]
     for(const item of items){

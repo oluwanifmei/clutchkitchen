@@ -1,3 +1,4 @@
+import {KitchenStatus} from './Kitchen'
 import {Favourite} from './Saved'
 import {useState,useRef} from 'react'
 import {Store,ChevronDown,ZoomIn,X} from 'lucide-react'
@@ -110,7 +111,8 @@ export default function Home({controls}){
             <path pathLength="1" d="M4 17 Q126 -2 345 9 Q243 6 185 16"/>
           </svg></span></h1>
           <p>Grilled shawarma, loaded Risky Burgers and spicy noodles. Finish with an ice-cold Zobo.</p>
-          <div className="hero-links"><a className="cta" href="/menu">Order now <ArrowRight size={19}/></a><a href="/catering">Plan an event <ArrowUpRight size={17}/></a></div>
+          <KitchenStatus/>
+            <div className="hero-links"><a className="cta" href="/menu">{config.kitchen?.accepting===false?"Browse menu":"Order now"} <ArrowRight size={19}/></a><a href="/catering">Plan an event <ArrowUpRight size={17}/></a></div>
         </div>
         <Spotlight available={available} controls={controls}/>
       </div>
