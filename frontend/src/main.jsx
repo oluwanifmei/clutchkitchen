@@ -1,3 +1,4 @@
+import OrderHistory from './OrderHistory'
 import {AccountMenu,useAccount} from './Account'
 import AboutPage from './AboutPage'
 import Home from './Home'
@@ -72,6 +73,12 @@ function App(){
     setConfirmClear(false)
     try {sessionStorage.setItem('ck-bag',JSON.stringify(next))} catch {}
   }
+  function reorder(next){
+    setCart(next)
+    sessionStorage.setItem('ck-bag',JSON.stringify(next))
+    setConfirmClear(false)
+    bag.current.showModal()
+  }
   function clearBag(){
     setCart({})
     setConfirmClear(false)
@@ -95,7 +102,7 @@ function App(){
       <button className="bag-btn" onClick={()=>{setConfirmClear(false);bag.current.showModal()}}><ShoppingBag size={19}/> <span>Bag</span> <b className="bag-badge">{count}</b></button>
     </nav></header>
     {!config.online&&!architecture&&<div className="sync-note" role="status">{staticPreview?'Static design preview on GitHub Pages — live ordering, accounts and database sync require the backend API.':'Store updates unavailable. Retrying automatically.'}</div>}
-    {/^\/about\/?$/.test(location.pathname)?<AboutPage/>:architecture?<Architecture/>:isTrack&&payment?<PaymentResult reference={payment}/>: /^\/catering\/?$/.test(location.pathname)?<CateringPage/>:isTrack?<Tracking/>:isCheckout?<Checkout user={user} cart={cart} total={total} edit={()=>bag.current.showModal()}/>:isMenu?<MenuPage add={change} showBag={()=>{setConfirmClear(false);bag.current.showModal()}}/>:<Home controls={controls}/> }
+    {['/orders','/orders/'].includes(location.pathname)?<OrderHistory key={user?.accountId||user?.role} user={user} cart={cart} reorder={reorder}/>: /^\/about\/?$/.test(location.pathname)?<AboutPage/>:architecture?<Architecture/>:isTrack&&payment?<PaymentResult reference={payment}/>: /^\/catering\/?$/.test(location.pathname)?<CateringPage/>:isTrack?<Tracking/>:isCheckout?<Checkout user={user} cart={cart} total={total} edit={()=>bag.current.showModal()}/>:isMenu?<MenuPage add={change} showBag={()=>{setConfirmClear(false);bag.current.showModal()}}/>:<Home controls={controls}/> }
     {count>0&&(isMenu||location.pathname==='/')&&<button className="quick-bag" onClick={()=>{setConfirmClear(false);bag.current.showModal()}}>
       <ShoppingBag size={19}/> View bag ({count}) <strong>{money(total)}</strong>
     </button>}

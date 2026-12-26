@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
-import {UserRound,ArrowRight,X,LayoutDashboard,Eye,EyeOff,ShoppingBag,PackageSearch,Utensils,LogOut,Check} from 'lucide-react'
+import {History,UserRound,ArrowRight,X,LayoutDashboard,Eye,EyeOff,ShoppingBag,PackageSearch,Utensils,LogOut,Check} from 'lucide-react'
 import {api} from './store'
 import './account.css'
 
@@ -84,6 +84,7 @@ export function AccountMenu({user,setUser}){
       <button className="account-close" aria-label="Close account" onClick={()=>dialog.current.close()}><X size={20}/></button>
       {user?<div className="ck-auth member-home">
         <div className="member-id"><span>{user.name.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase()}</span><div><small>MY ACCOUNT</small><h2>{user.name}</h2><div>{user.email}</div></div></div>
+        {user.role==='customer'&&<a href="/orders" className="cta"><History size={18}/>Order history</a>}
         {user.role==='admin'&&<a href="/admin" className="cta"><LayoutDashboard size={18}/>Administrators Dashboard</a>}
         {[[ShoppingBag,'Browse the menu','/menu'],[PackageSearch,'Track an order','/track'],[Utensils,'Plan an event','/catering#quote']].map(([Icon,title,href])=><a className="member-link" href={href} key={href}><Icon size={19}/>{title}<ArrowRight size={17}/></a>)}
         {error&&<div role="alert">{error}</div>}

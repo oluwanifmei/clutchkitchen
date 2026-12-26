@@ -1,3 +1,4 @@
+import {session} from './accounts.js'
 import {createHmac,timingSafeEqual,randomUUID} from 'node:crypto'
 import {database} from './db.js'
 import {expireUnpaidOrders} from './expiry.js'
@@ -40,7 +41,7 @@ export function priceItem(product,item){
   return product.price+item.extras.reduce((n,x)=>n+extras[x],0)
 }
 
-async function createOrder(body,provider,{requireEmail}){
+async function createOrder(body,provider,{requireEmail,accountId=null}){
   const {items,email,phone,customer,address,delivery,zone,notes,expected}=body||{}
   const fee=delivery?DELIVERY_FEES.get(zone):0
   const cleanEmail=typeof email==='string'?email.trim():''
@@ -68,8 +69,8 @@ async function createOrder(body,provider,{requireEmail}){
     if(total!==expected)throw Error('invalid')
     const buyer=await db.query('insert into customers(name,email,phone) values($1,$2,$3) returning id',[customer.trim(),cleanEmail||null,String(phone).trim()])
     const order=await db.query(
-      "insert into orders(order_number,customer_id,type,address,total,delivery_fee,notes,provider,payment_expires_at) values($1,$2,$3,$4,$5,$6,$7,$8,now()+($9::int * interval '1 minute')) returning id,payment_expires_at",
-      [ref,buyer.rows[0].id,delivery?'delivery':'pickup',delivery?address.trim():null,total,fee,cleanNotes,provider,TRANSFER_EXPIRY_MINUTES]
+      "insert into orders(order_number,customer_id,type,address,total,delivery_fee,notes,provider,account_id,payment_expires_at) values($1,$2,$3,$4,$5,$6,$7,$8,$10,now()+($9::int * interval '1 minute')) returning id,payment_expires_at",
+      [ref,buyer.rows[0].id,delivery?'delivery':'pickup',delivery?address.trim():null,total,fee,cleanNotes,provider,TRANSFER_EXPIRY_MINUTES,accountId]
     )
     expiresAt=order.rows[0].payment_expires_at
     for(const row of lines)await db.query('insert into order_items(order_id,product_id,quantity,unit_price,selection,product_name) values($1,$2,$3,$4,$5,$6)',[order.rows[0].id,...row])
@@ -86,7 +87,9 @@ export async function createTransferOrder(req,res){
   if(!env.DATABASE_URL)return res.sendStatus(503)
   const bank=await readBankDetails()
   if(!bank.ready)return res.status(503).json({error:'Bank transfer details are not configured yet.'})
-  const result=await createOrder(req.body,'bank_transfer',{requireEmail:false})
+  const user=await session(req)
+  if(req.body?.saveToAccount&&user?.role!=='customer')return res.sendStatus(401)
+  const result=await createOrder(req.body,'bank_transfer',{requireEmail:false,accountId:user?.accountId})
   if(result.status!==201)return res.sendStatus(result.status)
   orderEmail({email:result.email,total:result.total,type:req.body.delivery?'delivery':'pickup',status:'received'},result.ref,result.summary).catch(()=>{})
   notifyOwner(

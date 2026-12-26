@@ -37,7 +37,7 @@ export default function Checkout({cart,total,edit,user}){
       setBusy(true)
       try{
         const result=await api('payments/initialize',{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({...data,delivery,zone,items:selections,expected:total+fee})})
+          body:JSON.stringify({...data,saveToAccount:user?.role==='customer',delivery,zone,items:selections,expected:total+fee})})
         sessionStorage.setItem('ck-checkout:'+result.reference,JSON.stringify(cart))
         location.assign(result.url)
       }catch{
@@ -50,12 +50,12 @@ export default function Checkout({cart,total,edit,user}){
       if(busy)return
       setBusy(true)
       try{
-        const result=await api('orders',{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({...data,delivery,zone,items:selections,expected:total+fee})})
+        const result=await api('orders',{credentials:'include',method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({...data,saveToAccount:user?.role==='customer',delivery,zone,items:selections,expected:total+fee})})
         sessionStorage.removeItem('ck-bag')
         location.assign('/track?payment='+result.reference)
-      }catch{
-        setError('Unable to place bank transfer order. Check availability, details and prices, then try again.')
+      }catch(err){
+        setError(err.message==='401'?'Please sign in again to save this order.':'Unable to place bank transfer order. Check availability, details and prices, then try again.')
         setBusy(false)
       }
       return
