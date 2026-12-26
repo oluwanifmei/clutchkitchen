@@ -2,7 +2,7 @@ import {CodeField,Discount} from './Offers'
 import {KitchenStatus} from './Kitchen'
 import {AddressBook,fees} from './Saved'
 import {startPreview} from './Tracking'
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {Bike,Store,Landmark,CreditCard,ArrowRight,ArrowLeft,ShoppingBag} from 'lucide-react'
 import {api,config} from './store'
 import {line,cartSummary,money,items} from './MenuPage'
@@ -10,6 +10,7 @@ import './checkout.css'
 
 
 export default function Checkout({cart,total,edit,user,offer}){
+  const attempt=useRef(null)
   const [delivery,setDelivery]=useState(true)
   const [address,setAddress]=useState('')
   const [zone,setZone]=useState('')
@@ -22,6 +23,7 @@ export default function Checkout({cart,total,edit,user,offer}){
     if(method==='bank_transfer'&&!config.bankReady)setMethod(config.test?'paystack_test':'demo')
     if(method==='paystack_test'&&!config.test)setMethod(config.bankReady?'bank_transfer':'demo')
   },[config.bankReady,config.test])
+  const blocked=import.meta.env.PROD&&method==='demo'
   const closed=config.kitchen?.accepting===false
   const fee=delivery?fees[zone]:0
   const amount=fee===undefined?'—':money(total+fee)
@@ -29,7 +31,7 @@ export default function Checkout({cart,total,edit,user,offer}){
   const [error,setError]=useState('')
   async function proceed(event){
     event.preventDefault()
-    if(closed||!config.online||offer.pending||offer.quote?.failed)return
+    if(blocked||busy||closed||!config.online||offer.pending||offer.quote?.failed)return
     setError('')
     const data=Object.fromEntries(new FormData(event.currentTarget))
     const selections=Object.entries(cart).map(([key,quantity])=>{
@@ -56,9 +58,12 @@ export default function Checkout({cart,total,edit,user,offer}){
       if(busy)return
       setBusy(true)
       try{
+        const payload={...data,saveToAccount:user?.role==='customer',delivery,zone,code:offer.quote?.usedCode?offer.code:undefined,items:selections,expected:total+fee}
+        const fingerprint=JSON.stringify(payload)
+        if(attempt.current?.fingerprint!==fingerprint)attempt.current={fingerprint,key:crypto.randomUUID()}
         const result=await api('orders',{credentials:'include',method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({...data,saveToAccount:user?.role==='customer',delivery,zone,code:offer.quote?.usedCode?offer.code:undefined,items:selections,expected:total+fee})})
-        sessionStorage.removeItem('ck-bag')
+          body:JSON.stringify({...payload,checkoutKey:attempt.current.key})})
+        try{sessionStorage.removeItem('ck-bag')}catch{}
         location.assign('/track?payment='+result.reference)
       }catch(err){
         if(err.message==='409')offer.retry()
@@ -67,6 +72,7 @@ export default function Checkout({cart,total,edit,user,offer}){
       }
       return
     }
+    if(import.meta.env.PROD)return
     setReview({...data,reference:'DEMO-'+crypto.randomUUID().slice(0,8).toUpperCase()})
     setFailed(false)
     window.scrollTo(0,0)
@@ -119,7 +125,7 @@ export default function Checkout({cart,total,edit,user,offer}){
           </div>
           {method==='bank_transfer'&&<p>The kitchen’s bank details appear after you place the order. Transfer the exact total within 30 minutes, then let us know you’ve paid.</p>}
           {method==='paystack_test'&&<p>Pay securely with card, transfer or USSD via Paystack test checkout (no real money charged).</p>}
-          {!hasRealPayment&&<p>Neither live bank transfer details nor Paystack test keys are configured yet. You can still place a practice demo order below.</p>}
+          {blocked?<p role="alert">Payments are temporarily unavailable. Your bag is saved.</p>:!hasRealPayment&&<p>Neither live bank transfer details nor Paystack test keys are configured yet. You can still place a practice demo order below.</p>}
         </div>
       </form>
       {review&&<div className="panel transfer">
@@ -159,9 +165,9 @@ export default function Checkout({cart,total,edit,user,offer}){
         <Discount offer={offer}/>
         <div className="bill">{delivery?'Delivery fee':'Pickup'}<b>{delivery?fee===undefined?'Choose a zone':money(fee):'Free'}</b></div>
         <div className="bill grand" aria-live="polite">Total<b key={amount}>{amount}</b></div>
-        {!review&&<><div className="bank">{method==='paystack_test'?<CreditCard size={19}/>:<Landmark size={19}/>} {method==='paystack_test'?'Paystack test mode':method==='bank_transfer'?'Manual bank transfer':'Demo checkout · No charge'}</div>
+        {!review&&<><div className="bank">{method==='paystack_test'?<CreditCard size={19}/>:<Landmark size={19}/>} {method==='paystack_test'?'Paystack test mode':method==='bank_transfer'?'Manual bank transfer':blocked?'Payments unavailable':'Demo checkout · No charge'}</div>
         {error&&<p role="alert">{error}</p>}
-        <button form="details" disabled={busy||closed||!config.online||offer.pending||offer.quote?.failed} type="submit" className="cta">{closed?config.kitchen.label:busy?'Placing order…':method==='paystack_test'?'Pay with Paystack (test)':method==='bank_transfer'?'Place order & view bank details':'Review order'} <ArrowRight size={20}/></button></>}
+        <button form="details" disabled={blocked||busy||closed||!config.online||offer.pending||offer.quote?.failed} type="submit" className="cta">{blocked?'Checkout unavailable':closed?config.kitchen.label:busy?'Placing order…':method==='paystack_test'?'Pay with Paystack (test)':method==='bank_transfer'?'Place order & view bank details':'Review order'} <ArrowRight size={20}/></button></>}
       </aside>
     </section>
   </main>

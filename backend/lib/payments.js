@@ -1,7 +1,8 @@
+import {production} from './production.js'
 import {calculateOffer} from './offers.js'
 import {readKitchen} from './kitchen.js'
 import {session} from './accounts.js'
-import {createHmac,timingSafeEqual,randomUUID} from 'node:crypto'
+import {createHash,createHmac,timingSafeEqual,randomUUID} from 'node:crypto'
 import {database} from './db.js'
 import {expireUnpaidOrders} from './expiry.js'
 import {notifyOwner,newOrderMessage,proofUploadedMessage,orderEmail} from './notify.js'
@@ -10,7 +11,7 @@ import {validateImageDataUrl} from './uploads.js'
 const env=process.env
 export const DELIVERY_FEES=new Map([['Zone A',800],['Zone B',1500],['Zone C',2200]])
 export const TRANSFER_EXPIRY_MINUTES=30
-export const ready=()=>Boolean(env.PAYSTACK_SECRET_KEY?.startsWith('sk_test_')&&env.DATABASE_URL)
+export const ready=()=>Boolean(!production()&&env.PAYSTACK_SECRET_KEY?.startsWith('sk_test_')&&env.DATABASE_URL)
 const validRef=ref=>/^CK-[a-f0-9-]{36}$/.test(ref)
 const validProofUrl=url=>{
   if(!url)return true
@@ -69,12 +70,27 @@ async function createOrder(body,provider,{requireEmail,accountId=null}){
     !/^(0|\+234)[789]\d{9}$/.test(String(phone||'').replaceAll(' ',''))||
     ((requireEmail||cleanEmail)&&!/^\S+@\S+\.\S+$/.test(cleanEmail))||
     (delivery&&(typeof address!=='string'||!address.trim())))return {status:400}
+  const retryKey=provider==='bank_transfer'?body.checkoutKey:undefined
+  if(retryKey!==undefined&&(typeof retryKey!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(retryKey)))return {status:400}
+  const digest=value=>createHash('sha256').update(value).digest('hex')
+  const key=retryKey?digest(retryKey):null
+  const payload=key?digest(JSON.stringify([accountId,body])):null
   const ref='CK-'+randomUUID()
   const db=await database().connect()
   let total=fee
   let expiresAt=null
   try{
     await db.query('begin')
+    if(key){
+      // Serialize simultaneous attempts before looking for a committed response.
+      await db.query('select pg_advisory_xact_lock(hashtextextended($1,0))',[key])
+      const {rows:[previous]}=await db.query('select order_number,total,delivery_fee,payment_expires_at,checkout_payload from orders where checkout_key=$1',[key])
+      if(previous){
+        await db.query('rollback')
+        if(previous.checkout_payload!==payload)return {status:409}
+        return {status:201,replay:true,ref:previous.order_number,total:previous.total,fee:previous.delivery_fee,expiresAt:previous.payment_expires_at}
+      }
+    }
     if(!(await readKitchen(db,true)).status.accepting){
       await db.query('rollback')
       return {status:423}
@@ -93,8 +109,8 @@ async function createOrder(body,provider,{requireEmail,accountId=null}){
     if(total!==expected)throw Error('invalid')
     const buyer=await db.query('insert into customers(name,email,phone) values($1,$2,$3) returning id',[customer.trim(),cleanEmail||null,String(phone).trim()])
     const order=await db.query(
-      "insert into orders(order_number,customer_id,type,address,total,delivery_fee,notes,provider,account_id,discount,offer_title,payment_expires_at) values($1,$2,$3,$4,$5,$6,$7,$8,$10,$11,$12,now()+($9::int * interval '1 minute')) returning id,payment_expires_at",
-      [ref,buyer.rows[0].id,delivery?'delivery':'pickup',delivery?address.trim():null,total,fee,cleanNotes,provider,TRANSFER_EXPIRY_MINUTES,accountId,offer.discount,offer.title]
+      "insert into orders(order_number,customer_id,type,address,total,delivery_fee,notes,provider,account_id,discount,offer_title,payment_expires_at,checkout_key,checkout_payload) values($1,$2,$3,$4,$5,$6,$7,$8,$10,$11,$12,now()+($9::int * interval '1 minute'),$13,$14) returning id,payment_expires_at",
+      [ref,buyer.rows[0].id,delivery?'delivery':'pickup',delivery?address.trim():null,total,fee,cleanNotes,provider,TRANSFER_EXPIRY_MINUTES,accountId,offer.discount,offer.title,key,payload]
     )
     expiresAt=order.rows[0].payment_expires_at
     for(const row of lines)await db.query('insert into order_items(order_id,product_id,quantity,unit_price,selection,product_name) values($1,$2,$3,$4,$5,$6)',[order.rows[0].id,...row])
@@ -115,8 +131,8 @@ export async function createTransferOrder(req,res){
   if(req.body?.saveToAccount&&user?.role!=='customer')return res.sendStatus(401)
   const result=await createOrder(req.body,'bank_transfer',{requireEmail:false,accountId:user?.accountId})
   if(result.status!==201)return res.sendStatus(result.status)
-  orderEmail({email:result.email,total:result.total,type:req.body.delivery?'delivery':'pickup',status:'received'},result.ref,result.summary).catch(()=>{})
-  notifyOwner(
+  if(!result.replay)orderEmail({email:result.email,total:result.total,type:req.body.delivery?'delivery':'pickup',status:'received'},result.ref,result.summary).catch(()=>{})
+  if(!result.replay)notifyOwner(
     `New bank transfer order ${result.ref} — Clutch Kitchen`,
     newOrderMessage({reference:result.ref,customer:req.body.customer.trim(),phone:req.body.phone,delivery:req.body.delivery,zone:req.body.zone,total:result.total,provider:'bank_transfer'})
   ).catch(()=>{})

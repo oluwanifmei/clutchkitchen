@@ -52,6 +52,8 @@ async function page(width,path){
 }
 
 try{
+ await pool.query('create temporary table settings on commit drop as select key,value from public.settings')
+ await pool.query("update pg_temp.settings set value=$1 where key='kitchen_availability'",[JSON.stringify({revision:0,automatic:false,paused:false,minutes:null,days:Array(7).fill(null)})])
  const {readBankDetails}=await import('../lib/payments.js')
  const bank=await readBankDetails()
  assert(bank.ready,'Configure bank details before testing')
@@ -150,10 +152,16 @@ try{
    await fill(p,{address:'Test address'})
  }
  await fill(p,{customer:'Order QA',phone:'08012345678'})
+ const sent=p.waitForRequest(r=>r.url()===base+'/api/orders'&&r.method()==='POST')
  await btn(p,'Place order & view bank details').click()
  await p.getByText(bank.account_number,{exact:true}).waitFor()
  for(const value of [bank.bank_name,bank.account_name])await p.getByText(value,{exact:true}).first().waitFor()
  const ref=new URL(p.url()).searchParams.get('payment')
+ const retry=(await sent).postDataJSON()
+ assert(retry.checkoutKey)
+ const repeated=await p.request.post(root+'/api/orders',{data:retry})
+ assert.equal((await repeated.json()).reference,ref)
+ assert.equal((await p.request.post(root+'/api/orders',{data:{...retry,notes:'changed'}})).status(),409)
  assert.match(await p.locator('.order-lines').innerText(),/2 ×/)
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'tracking exceeds viewport')
  const status=async()=> (await fetch(root+'/api/orders/'+ref)).json()

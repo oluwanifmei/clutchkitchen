@@ -1,3 +1,4 @@
+import {validateDeployment} from './lib/production.js'
 import {storyMedia} from './lib/stories.js'
 import {clutchie} from './lib/clutchie.js'
 import {storefront} from './lib/storefront.js'
@@ -18,6 +19,11 @@ const app=express()
 const writes=rateLimit({windowMs:60000,limit:15})
 const largeJson=express.json({limit:'6mb'})
 app.disable('x-powered-by')
+app.use((req,res,next)=>{
+  res.set({'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store',
+    'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'"})
+  next()
+})
 app.use(cors({origin:process.env.FRONTEND_URL||'http://127.0.0.1:5173',credentials:true}))
 app.post('/api/payments/webhook',express.raw({type:'application/json'}),webhook)
 app.post('/api/orders/:reference/proof-upload',writes,largeJson,uploadProofImage)
@@ -50,20 +56,17 @@ async function catalog(path){
   if(!response.ok)throw Error('Catalog unavailable')
   return response.json()
 }
-app.all('/api/health',async(req,res)=>{
-  if(!process.env.SUPABASE_URL||req.method!=='GET')return health(req,res)
-  await catalog('products?select=id&limit=1')
-  res.json({ok:true})
-})
+app.all('/api/health',health)
 app.all('/api/products',async(req,res)=>{
   if(!process.env.SUPABASE_URL||req.method!=='GET')return products(req,res)
   const rows=await catalog('products?select=id,name,price,image_url,description,is_featured,options,categories(name)&is_available=eq.true&order=id')
   res.json({products:rows.map(({categories,...p})=>({...p,category:categories?.name}))})
 })
 app.get('/api/catering-packages',async(req,res)=>res.json(await catalog('catering_packages?select=*&is_active=eq.true&order=id')))
-app.use((err,req,res,next)=>res.status(err.status===400?400:503).json({error:'Request unavailable'}))
+app.use((err,req,res,next)=>res.status([400,413,415].includes(err.status)?err.status:503).json({error:'Request unavailable'}))
 export const server=createServer(app)
 if(process.argv[1]===import.meta.filename){
+  validateDeployment()
   server.listen(process.env.PORT||3001,process.env.RENDER?'0.0.0.0':'127.0.0.1')
   if(process.env.DATABASE_URL)startExpiryScheduler()
 }
