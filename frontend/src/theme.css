@@ -8,17 +8,6 @@
 .theme-switch[aria-pressed=false] svg:last-child,.theme-switch[aria-pressed=true] svg:first-child{opacity:0;transform:rotate(-90deg) scale(.35)}
 :is(.admin-login,.reset-stage)>.theme-switch{position:absolute;right:14px;top:14px;z-index:2}
 body :is(.admin-login,.reset-stage){padding-top:68px}
-@media(max-width:1100px) and (min-width:761px){
-  header nav .brand{max-width:14vw}
-  header nav .links{gap:7px;font-size:12px}
-  header nav .bag-btn span{display:none}
-}
-@media(max-width:760px){
-  header nav .brand{width:min(40vw,calc(100% - 204px))}
-  header nav .bag-btn{padding:8px;gap:4px}
-  header nav .toggle{padding:4px}
-}
-
 html[data-theme=dark]{
   color-scheme:dark;
   --night:#081b1d;--card:#102c2e;--raised:#193a3c;--edge:#345658;
@@ -29,7 +18,7 @@ html[data-theme=dark] body{background:var(--night);color:var(--paper)}
 [data-theme=dark] #root :is(.home-page,.catalog,.about-page,.checkout,.events,.history,.admin,.boot,.blueprint,.tracking){
   background:var(--night);color:var(--paper)
 }
-[data-theme=dark] #root header{background:#003f40}
+
 [data-theme=dark] #root .home-page .hero{
   background:radial-gradient(ellipse at 74% 40%,#075953,transparent 58%),linear-gradient(118deg,#061819,#003c3c)
 }

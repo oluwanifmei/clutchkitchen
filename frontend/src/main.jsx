@@ -25,6 +25,7 @@ import './order-flow.css'
 import MenuPage,{items,line,cartSummary,money} from './MenuPage'
 import ThemeSwitch from './ThemeSwitch'
 import './theme.css'
+import './navigation.css'
 const payment=new URLSearchParams(location.search).get('payment')
 const architecture=location.pathname==='/architecture'
 const isTrack=location.pathname.replace(/\/$/,'')==='/track'
@@ -39,6 +40,24 @@ function App(){
   const [user,setUser]=useAccount()
 
   const [open,setOpen]=useState(false)
+  const navigation=useRef(null)
+  useEffect(()=>{
+    if(!open)return
+    function close(e){
+      if(e.key==='Escape'){
+        setOpen(false)
+        navigation.current?.querySelector('.toggle')?.focus()
+      }else if(!navigation.current?.contains(e.target))setOpen(false)
+    }
+    document.addEventListener('pointerdown',close)
+    document.addEventListener('focusin',close)
+    document.addEventListener('keydown',close)
+    return ()=>{
+      document.removeEventListener('pointerdown',close)
+      document.removeEventListener('focusin',close)
+      document.removeEventListener('keydown',close)
+    }
+  },[open])
   const [confirmClear,setConfirmClear]=useState(false)
   const bag=useRef(null)
   function readCart(){
@@ -99,10 +118,10 @@ function App(){
     </div>
   }
   return <SavedProvider user={user}>
-    <header><nav>
+    <header className="site-head"><nav ref={navigation} aria-label="Main">
       {logo}
-      <div className={'links '+(open?'expanded':'')} onClick={()=>setOpen(false)}>{links}</div>
-      <button className="toggle" aria-label="Navigation" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button>
+      <button className="toggle" aria-label="Navigation" aria-controls="main-links" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button>
+      <div id="main-links" className={'links '+(open?'expanded':'')} onClick={()=>setOpen(false)}>{links}</div>
       <ThemeSwitch/>
       <AccountMenu user={user} setUser={setUser}/>
       <button className="bag-btn" onClick={()=>{setConfirmClear(false);bag.current.showModal()}}><ShoppingBag size={19}/> <span>Bag</span> <b className="bag-badge">{count}</b></button>

@@ -1,0 +1,61 @@
+/* The original wordmark has an opaque #015959 background. Keep that area solid. */
+.site-head{
+  --brand-teal:#015959;
+  --nav-end:#014e50;
+  background:linear-gradient(100deg,var(--brand-teal) 45%,var(--nav-end));
+  border-bottom:1px solid #ffffff26;
+  box-shadow:0 4px 18px #00282812
+}
+[data-theme=dark] .site-head{--nav-end:#071f22;box-shadow:0 4px 22px #0003}
+.site-head nav{
+  width:min(94%,1440px);height:82px;justify-content:flex-end;gap:10px
+}
+.site-head nav .brand{margin-right:auto;width:clamp(174px,17vw,226px);flex:none}
+.site-head .brand img{width:100%;height:auto}
+.site-head nav .links{
+  gap:clamp(15px,1.7vw,30px);font-size:clamp(14px,1.05vw,16px);
+  white-space:nowrap;padding-right:clamp(18px,2vw,32px);margin-right:8px;
+  border-right:1px solid #ffffff40;min-height:32px
+}
+.site-head nav .links a{transition:color .2s}
+.site-head nav .links a:hover{color:#ffcf49;text-decoration:none}
+.site-head nav .bag-btn,.site-head nav .account-open{height:42px;justify-content:center}
+.site-head nav .account-open{padding:0 15px;font-size:14px}
+.site-head nav .bag-btn{padding:0 14px;font-size:14px}
+.site-head nav .toggle{margin:0;color:white;background:none;padding:0;justify-content:center;border:0}
+.site-head nav .toggle[aria-expanded=true]{background:#ffffff18;color:#ffcf49}
+@media(max-width:1200px){
+  .site-head nav .account-open{width:40px;height:40px;padding:0}
+}
+@media(max-width:999px){
+  .site-head nav{height:72px;gap:8px}
+  .site-head nav .brand{width:min(42vw,210px)}
+  .site-head nav .toggle{display:flex;width:40px;height:40px;flex:none}
+  .site-head nav .links{display:none}
+  .site-head nav .links.expanded{
+    display:grid;position:absolute;left:auto;right:3%;top:calc(100% + 8px);
+    width:min(94%,340px);padding:8px 18px;margin:0;gap:0;
+    border:1px solid #ffffff26;border-top:3px solid #ffca31;border-radius:18px;
+    background:var(--nav-end);box-shadow:0 18px 40px #001b2055;
+    max-height:calc(100dvh - 92px);overflow:auto
+  }
+  .site-head nav .links a{display:flex;align-items:center;min-height:48px;font-size:16px}
+  .site-head nav .links a+a{border-top:1px solid #ffffff24}
+  .site-head nav .links a[aria-current=page]::after{content:'';width:7px;height:7px;background:#ffca31;border-radius:50%;margin-left:auto}
+  body #root .site-head nav .links a[aria-current=page]{text-decoration:none}
+}
+@media(max-width:540px){
+  .site-head nav{height:68px;gap:4px}
+  .site-head nav .brand{width:min(42vw,calc(100% - 208px))}
+  .site-head nav .bag-btn{height:40px;gap:4px;padding:0 8px}
+  .site-head nav .bag-btn span{display:none}
+}
+@media(max-width:369px){
+  .site-head nav .brand{width:calc(100% - 186px)}
+  .site-head nav .bag-btn{position:relative;padding:0;width:40px;flex:none}
+  .site-head .bag-badge{position:absolute;top:-6px;right:-5px;min-width:18px;height:18px;font-size:10px;padding:0 4px;border:1px solid #ffca31}
+}
+@media(prefers-reduced-motion:no-preference){
+  .site-head .links.expanded{animation:nav-reveal .22s ease-out}
+  @keyframes nav-reveal{from{opacity:0;translate:0 -6px}}
+}
