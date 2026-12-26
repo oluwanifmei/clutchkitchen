@@ -1,3 +1,4 @@
+import {storefrontLink,emailConfigured,sendEmail} from './notify.js'
 import {Router} from 'express'
 import {rateLimit} from 'express-rate-limit'
 import bcrypt from 'bcryptjs'
@@ -83,5 +84,59 @@ router.post(['/login','/register'],rateLimit({windowMs:900000,limit:15,skipSucce
     [hash(key),customer?.id,admin?.id,admin?.session_version,seconds])
   res.cookie(cookie,key,{...settings,maxAge:seconds*1000})
   res.json({user:{name:admin?'Administrator':customer.full_name,email,role:admin?'admin':'customer'}})
+})
+function recoveryEmail(url){
+  return `<div style="background:#fff9eb;padding:24px 12px;font:16px/1.6 Arial,sans-serif;color:#003f40">
+    <div style="max-width:480px;margin:auto;background:white;border-radius:18px;overflow:hidden">
+      <div style="background:#005958;color:white;padding:18px 24px;border-bottom:4px solid #ffbf09;font:bold 22px Arial">CLUTCH <i style="color:#ffca31">Kitchen</i></div>
+      <div style="padding:24px"><h1 style="font:30px Georgia;margin:0">${url?'Reset your password':'Password updated'}</h1>
+      ${url?`<p>Use this private link once within 20 minutes to choose a new password.</p>
+        <a style="display:inline-block;padding:12px 24px;border-radius:30px;background:#ffca31;color:#003f40;font-weight:bold;text-decoration:none" href="${url}">Reset password</a>
+        <p>Never share this link. If you didn’t request a reset, you can ignore this email.</p>`:
+        '<p>Your previous sessions have ended. If you didn’t change your password, recover your account immediately and contact Clutch Kitchen.</p>'}
+      </div>
+    </div>
+  </div>`
+}
+
+const recoveryLimit=rateLimit({windowMs:900000,limit:12})
+router.post('/forgot',recoveryLimit,async(req,res)=>{
+  const email=typeof req.body?.email==='string'?req.body.email.trim().toLowerCase():''
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return res.sendStatus(400)
+  const link=storefrontLink('/reset-password#')
+  if(!link||!emailConfigured())return res.sendStatus(503)
+  const secret=randomBytes(32).toString('hex')
+  // Always run both lookups. A new request replaces the previous link after a cooldown.
+  const {rows:[recipient]}=await database().query(`
+    with owner as (update admins set reset_digest=$2,reset_expires_at=now()+interval '20 minutes'
+      where email=$1 and (reset_expires_at is null or reset_expires_at<now()+interval '18 minutes') returning email),
+    customer as (update customer_accounts set reset_digest=$3,reset_expires_at=now()+interval '20 minutes'
+      where email=$1 and not exists(select 1 from admins where email=$1)
+      and (reset_expires_at is null or reset_expires_at<now()+interval '18 minutes') returning email)
+    select 'a' kind,email from owner union all select 'c',email from customer`,
+    [email,hash('a'+secret),hash('c'+secret)])
+  res.json({ok:true})
+  if(recipient)void sendEmail({to:recipient.email,html:recoveryEmail(link+recipient.kind+secret),subject:'Reset your Clutch Kitchen password',
+    text:'Choose a new password using this private, single-use link within 20 minutes:\n\n'+link+recipient.kind+secret+
+      '\n\nNever share this link. If you did not request it, you can ignore this email.'})
+})
+
+router.post('/reset',rateLimit({windowMs:900000,limit:12}),async(req,res)=>{
+  const {token,password,confirm}=req.body||{}
+  if(typeof token!=='string'||!/^([ac])[a-f0-9]{64}$/.test(token))return res.sendStatus(410)
+  const owner=token.startsWith('a')
+  if(typeof password!=='string'||!password.trim()||password!==confirm||
+    Array.from(password).length<(owner?15:8)||Buffer.byteLength(password)>72)return res.sendStatus(400)
+  const encoded=await bcrypt.hash(password,12)
+  const {rows:[changed]}=await database().query(`
+    with changed as (update ${owner?'admins':'customer_accounts'}
+      set password_hash=$2,reset_digest=null,reset_expires_at=null${owner?',session_version=session_version+1':''}
+      where reset_digest=$1 and reset_expires_at>clock_timestamp() returning id,email),
+    revoked as (delete from account_sessions where ${owner?'admin_id':'customer_id'} in (select id from changed))
+    select email from changed`,[hash(token),encoded])
+  if(!changed)return res.sendStatus(410)
+  res.json({ok:true})
+  void sendEmail({to:changed.email,html:recoveryEmail(),subject:'Your Clutch Kitchen password changed',
+    text:'Your password has been reset and previous sessions have ended. If this was unexpected, recover your account immediately and contact Clutch Kitchen.'})
 })
 export default router

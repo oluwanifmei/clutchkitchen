@@ -52,7 +52,7 @@ admin.post('/password',rateLimit({windowMs:900000,limit:5,skipSuccessfulRequests
   if(!owner)return res.sendStatus(401)
   if(!await bcrypt.compare(current,owner.password_hash))return res.sendStatus(403)
   const hash=await bcrypt.hash(password,12)
-  const result=await db.query('update admins set password_hash=$1,session_version=session_version+1 where id=$2 and session_version=$3',[hash,id,version])
+  const result=await db.query('update admins set password_hash=$1,reset_digest=null,reset_expires_at=null,session_version=session_version+1 where id=$2 and session_version=$3',[hash,id,version])
   if(!result.rowCount)return res.sendStatus(401)
   if(!req.get('authorization'))await logout(req,res)
   res.json({changed:true})

@@ -12,6 +12,7 @@ function mockRes(){
   return out
 }
 
+delete process.env.GMAIL_APP_PASSWORD
 test('humanized feedback replies adapt warmly by rating tier',()=>{
   assert.match(warmFeedbackReply(1,'Ada'),/Ada.*sorry/i)
   assert.match(warmFeedbackReply(3,'Tunde'),/Tunde.*better/i)

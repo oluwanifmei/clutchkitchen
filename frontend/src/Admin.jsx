@@ -216,7 +216,7 @@ export default function Admin(){
       {page===7&&<div className="box business" onChange={()=>setNotice('')}><h2>Business settings</h2>
         <p>Contact details appear on your website. Owner alerts stay private. Enter all three bank fields to enable transfers, or clear all three to disable them. Double-check the account before saving.</p>
         {db.notifications&&<div className="alert-readiness"><strong>Notifications</strong>
-          <span>{db.notifications.email?'Email sender configured · delivery unverified':'Email off · configure RESEND_API_KEY and EMAIL_FROM on the server'}</span>
+          <span>{db.notifications.email?'Email sender configured · delivery unverified':'Email off · connect Gmail or Resend on the server'}</span>
           <span>{db.notifications.ownerEmail?'Owner email saved':'Owner email missing'}</span>
           <span>{db.notifications.whatsapp?'WhatsApp drafts available · tap Send in WhatsApp':'Add a public WhatsApp number for customer enquiries'}</span>
         </div>}

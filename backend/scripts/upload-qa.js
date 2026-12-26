@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs'
 import assert from 'node:assert/strict'
 import {server} from '../server.js'
 import {database} from '../lib/db.js'
+delete process.env.GMAIL_APP_PASSWORD
 const {chromium}=createRequire(import.meta.url)('playwright')
 const owner={email:'admin@example.invalid',password:crypto.randomUUID()}
 delete process.env.RESEND_API_KEY

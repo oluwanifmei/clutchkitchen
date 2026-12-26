@@ -35,6 +35,7 @@ export function useAccount(){
 }
 
 export function AccountForm({onLogin}){
+  const [forgot,setForgot]=useState(false)
   const [visible,reveal]=useState(false)
   const [length,setLength]=useState(0)
   const [register,setRegister]=useState(false)
@@ -54,6 +55,7 @@ export function AccountForm({onLogin}){
       setError(({'401':'Email or password incorrect.','409':'This email is unavailable. Try signing in.','400':'Check your details and password length.','429':'Too many attempts. Please try again later.'})[err.message]||'Unable to connect. Please try again.')
     }finally{setBusy(false)}
   }
+  if(forgot)return <Recovery back={()=>setForgot(false)}/>
   return <form onSubmit={submit} className="ck-auth">
     <small>CLUTCH KITCHEN</small>
     <h2>{register?<>Create <em>account</em></>:<>Welcome <em>back</em></>}</h2>
@@ -64,6 +66,7 @@ export function AccountForm({onLogin}){
     <div className="pass-field"><label>Password<input key={String(register)} required name="password" type={visible?'text':'password'} placeholder={register?'Choose a passphrase':'Enter your password'} minLength={register?8:1} autoComplete={register?'new-password':'current-password'} onChange={e=>setLength(Array.from(e.target.value).length)}/></label>
       <button type="button" aria-label={visible?'Hide password':'Show password'} onClick={()=>reveal(v=>!v)}>{visible?<EyeOff size={19}/>:<Eye size={19}/>}</button>
     </div>
+    {!register&&<button className="auth-switch forgot" disabled={busy} type="button" onClick={()=>setForgot(true)}>Forgot password?</button>}
     {register&&<small className="pass-hint" aria-live="polite">{length>=8?<><Check size={15}/> Minimum length reached</>:length?(8-length)+' more '+(length===7?'character':'characters')+' needed':'Use at least 8 characters'}</small>}
     {error&&<div role="alert">{error}</div>}
     <button className="cta" disabled={busy}>{busy?'Please wait…':register?'Create account':'Sign in'} <ArrowRight size={18}/></button>
@@ -92,4 +95,70 @@ export function AccountMenu({user,setUser}){
       </div>:<AccountForm key={session} onLogin={setUser}/>}
     </dialog>
   </>
+}
+
+const resetPath=/^\/reset-password\/?$/.test(location.pathname)
+let resetToken=resetPath?location.hash.slice(1):''
+if(resetPath&&location.hash)history.replaceState(null,'',location.pathname)
+
+export function ResetPage(){
+  const [login,setLogin]=useState(false)
+  return <main className="reset-stage">
+    <section className="reset-card">
+      <a href="/" className="member-art" aria-label="Clutch Kitchen home"><img src="/clutch-kitchen.png" alt="Clutch Kitchen"/></a>
+      {login?<AccountForm onLogin={user=>location.replace(user.role==='admin'?'/admin':'/')}/>:
+        <Recovery reset back={()=>setLogin(true)}/>}
+    </section>
+  </main>
+}
+
+function Recovery({reset=false,back}){
+  const [step,go]=useState(!reset?'request':/^[ac][a-f0-9]{64}$/.test(resetToken)?'choose':'expired')
+  const [error,warn]=useState('')
+  const [busy,wait]=useState(false)
+  const [show,toggle]=useState(false)
+  const min=resetToken.startsWith('a')?15:8
+  const choosing=step==='choose'
+  const [title,accent,detail]={
+    request:['Forgot','password?','Enter your sign-in email to request a private reset link.'],
+    sent:['Check your','inbox','If that email matches an account, look for a link from Clutch Kitchen. It expires in 20 minutes. Check spam, then wait two minutes before trying again.'],
+    choose:['New','password','Use at least '+min+' characters. Choose something unique to Clutch Kitchen.'],
+    expired:['Link','unavailable','This link is missing, expired or already used. Request a fresh one to continue.'],
+    done:['Password','updated','Your previous sessions have ended. Sign in with your new password.']
+  }[step]
+  async function submit(e){
+    e.preventDefault()
+    if(busy)return
+    const data=Object.fromEntries(new FormData(e.currentTarget))
+    if(choosing){
+      if(!data.password.trim()||Array.from(data.password).length<min)return warn('Use at least '+min+' characters.')
+      if(new TextEncoder().encode(data.password).length>72)return warn('Please shorten your password to 72 bytes or fewer.')
+      if(data.password!==data.confirm)return warn('The passwords don’t match.')
+      data.token=resetToken
+    }
+    warn('')
+    wait(true)
+    try{
+      await accountRequest(choosing?'account/reset':'account/forgot',data)
+      if(choosing){resetToken='';changes?.postMessage('changed')}
+      go(choosing?'done':'sent')
+    }catch(err){
+      if(err.message==='410')go('expired')
+      else warn(({'503':'Email recovery is temporarily unavailable. Please try again later.','429':'Too many attempts. Try again in 15 minutes.','400':'Please check your details.'})[err.message]||'Connection interrupted. Please try again.')
+    }finally{wait(false)}
+  }
+  return <form key={step} className="ck-auth recovery" onSubmit={submit}>
+    <small>ACCOUNT RECOVERY</small>
+    <div role="status"><h2>{title} <em>{accent}</em></h2><p className="auth-intro">{detail}</p></div>
+    {step==='request'&&<label>Email<input autoFocus required type="email" name="email" autoComplete="username" maxLength={254} placeholder="you@example.com"/></label>}
+    {choosing&&<>
+      <div className="pass-field"><label>New password<input required type={show?'text':'password'} name="password" autoComplete="new-password"/></label>
+        <button type="button" aria-label={show?'Hide passwords':'Show passwords'} onClick={()=>toggle(!show)}>{show?<EyeOff size={19}/>:<Eye size={19}/>}</button></div>
+      <label>Confirm password<input required type={show?'text':'password'} name="confirm" autoComplete="new-password"/></label>
+    </>}
+    {error&&<div role="alert">{error}</div>}
+    {(choosing||step==='request')&&<button disabled={busy} className="cta">{busy?'Please wait…':choosing?'Reset password':'Send reset link'} <ArrowRight size={18}/></button>}
+    {['sent','expired'].includes(step)&&<button type="button" className="cta" onClick={()=>go('request')}>Request another link</button>}
+    <button type="button" className={step==='done'?'cta':'auth-switch'} disabled={busy} onClick={back}>{step==='done'?'Sign in':'Back to sign in'}</button>
+  </form>
 }

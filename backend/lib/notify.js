@@ -1,3 +1,4 @@
+import nodemailer from 'nodemailer'
 import {database} from './db.js'
 
 const cleanDigits=raw=>String(raw||'').replace(/\D/g,'').replace(/^0/,'234')
@@ -19,7 +20,23 @@ export async function readAlertContacts(client=database()){
   }
 }
 
+function gmailReady(){
+  return /^[a-z0-9.]+@gmail\.com$/i.test(process.env.GMAIL_USER||'')&&
+    /^[a-z]{16}$/i.test((process.env.GMAIL_APP_PASSWORD||'').replace(/\s/g,''))
+}
+
+export function gmailTransport(){
+  if(!gmailReady())throw Error('Missing Gmail configuration')
+  return nodemailer.createTransport({
+    host:'smtp.gmail.com',port:465,secure:true,
+    connectionTimeout:10000,greetingTimeout:10000,socketTimeout:15000,
+    disableFileAccess:true,disableUrlAccess:true,
+    auth:{user:process.env.GMAIL_USER,pass:process.env.GMAIL_APP_PASSWORD.replace(/\s/g,'')}
+  })
+}
+
 export function emailConfigured(){
+  if(gmailReady())return true
   return Boolean(process.env.RESEND_API_KEY?.trim()&&process.env.EMAIL_FROM?.trim())
 }
 
@@ -30,15 +47,22 @@ export function storefrontLink(path){
   }catch{return ''}
 }
 
-export async function sendEmail({to,subject,text,key}){
+export async function sendEmail({to,subject,text,key,html}){
   const apiKey=process.env.RESEND_API_KEY
   const from=process.env.EMAIL_FROM
   if(!emailConfigured()||!to||!/^\S+@\S+\.\S+$/.test(to))return {sent:false,reason:'not_configured'}
   try{
+    if(gmailReady()){
+      const result=await gmailTransport().sendMail({
+        from:{name:'Clutch Kitchen',address:process.env.GMAIL_USER},
+        to:{address:to,name:''},subject:subject.replace(/[\r\n]+/g,' ').slice(0,240),text,html
+      })
+      return {sent:result.accepted.length===1}
+    }
     const res=await fetch('https://api.resend.com/emails',{
       method:'POST',
       headers:{...(key?{'Idempotency-Key':key}:{}),Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},
-      body:JSON.stringify({from,to:[to],subject:subject.replace(/[\r\n]+/g,' ').slice(0,240),text}),
+      body:JSON.stringify({from:from.includes('<')?from:'Clutch Kitchen <'+from.trim()+'>',to:[to],subject:subject.replace(/[\r\n]+/g,' ').slice(0,240),text,html}),
       signal:AbortSignal.timeout(8000)
     })
     if(!res.ok)console.warn('Email request rejected',res.status)

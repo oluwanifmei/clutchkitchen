@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {server} from '../server.js'
 import {database} from '../lib/db.js'
 
+delete process.env.GMAIL_APP_PASSWORD
 const owner={email:'admin@example.invalid',password:crypto.randomUUID()}
 process.env.RESEND_API_KEY='fake'
 process.env.EMAIL_FROM='kitchen@example.invalid'

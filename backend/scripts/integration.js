@@ -2,6 +2,7 @@ import {server} from '../server.js'
 import {createHmac,randomUUID} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {database} from '../lib/db.js'
+delete process.env.GMAIL_APP_PASSWORD
 const run='QA-'+randomUUID()
 console.log('Synthetic fixture:',run)
 const original=global.fetch

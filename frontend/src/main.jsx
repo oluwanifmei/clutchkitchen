@@ -1,3 +1,4 @@
+import {ResetPage} from './Account'
 import OrderHistory from './OrderHistory'
 import {AccountMenu,useAccount} from './Account'
 import AboutPage from './AboutPage'
@@ -184,6 +185,7 @@ function App(){
 const root=createRoot(document.getElementById('root'))
 async function start(){
   const splash=document.getElementById('welcome')
+  if(location.pathname.replace(/\/$/,'')==='/reset-password'){splash.remove();root.render(<ResetPage/>);return}
   const intro=splash.classList.contains('intro')
   const elapsed=intro?performance.now()-Number(splash.dataset.start):0
   if(!architecture && !location.pathname.startsWith('/admin')){

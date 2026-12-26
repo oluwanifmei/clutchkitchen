@@ -58,3 +58,18 @@ header nav .account-open:hover{background:#004343;color:white}
  .member-home .member-link{animation:member-enter .32s .08s backwards}
 }
 @keyframes member-enter{from{opacity:0;translate:0 12px}}
+
+.reset-stage{min-height:100svh;padding:32px 14px;display:grid;place-items:center;background:radial-gradient(ellipse at top left,#08726a,transparent 65%),radial-gradient(ellipse at bottom right,#125b50,transparent 60%),#002e30}
+.reset-card{width:min(100%,450px);min-width:0;background:#fffdf6;color:#003f40;overflow:hidden;border-radius:26px;box-shadow:0 28px 85px #001b2070}
+.reset-card .ck-auth{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);padding:clamp(22px,6vw,36px)}
+.ck-auth.recovery [role=status]{display:block;background:transparent;padding:0;color:inherit}
+.ck-auth.recovery .auth-intro{margin-top:12px;color:#426562;font-size:15px;font-weight:400;line-height:1.55}
+.ck-auth .auth-switch.forgot{justify-self:end;font-size:14px;min-height:32px;margin:-9px 0;padding:0}
+.reset-card input{width:100%}
+.recovery input:focus-visible{outline:3px solid #00897b44;border-color:#00746b}
+@media(prefers-reduced-motion:no-preference){
+ .reset-card,.ck-auth.recovery{animation:recover-in .38s cubic-bezier(.2,.8,.3,1) both}
+ .recovery .cta svg{transition:transform .22s}
+ .recovery .cta:hover svg{transform:translateX(4px)}
+ @keyframes recover-in{from{opacity:0;transform:translateY(10px)}}
+}
