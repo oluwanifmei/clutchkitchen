@@ -1,0 +1,5 @@
+project_id = "clutchkitchen"
+
+# The gateway validates a backend-only token before every operation.
+[functions.kitchen-media]
+verify_jwt = false

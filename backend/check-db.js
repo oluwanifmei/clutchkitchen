@@ -1,6 +1,6 @@
 import {database} from './lib/db.js'
 
-const required='categories products customers orders order_items catering_packages catering_requests admins settings account_sessions customer_accounts customer_favourites delivery_addresses feedback kitchen_images kitchen_offers kitchen_stories'.split(' ')
+const required='categories products customers orders order_items catering_packages catering_requests admins settings account_sessions customer_accounts customer_favourites delivery_addresses feedback kitchen_images kitchen_offers kitchen_stories ck_media_access ck_media_cleanup'.split(' ')
 try{
   const db=database()
   const {rows}=await db.query(`select relname,relrowsecurity from pg_class

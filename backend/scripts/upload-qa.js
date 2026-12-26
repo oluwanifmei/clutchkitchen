@@ -1,3 +1,7 @@
+import {channel} from 'node:diagnostics_channel'
+import {remove} from '../lib/media.js'
+const files=[]
+channel('ck.media.upload').subscribe(entry=>files.push(entry))
 import {createRequire} from 'node:module'
 import bcrypt from 'bcryptjs'
 import assert from 'node:assert/strict'
@@ -256,6 +260,7 @@ try{
  await pending
  await client.query('rollback')
  client.release()
+ await Promise.all(files.map(({bucket,file})=>remove(bucket,file)))
  await pool.end()
  console.log('Rolled back upload fixtures')
 }

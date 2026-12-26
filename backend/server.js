@@ -1,3 +1,4 @@
+import {cleanMedia} from './lib/media.js'
 import {validateDeployment} from './lib/production.js'
 import {storyMedia} from './lib/stories.js'
 import {clutchie} from './lib/clutchie.js'
@@ -68,7 +69,10 @@ export const server=createServer(app)
 if(process.argv[1]===import.meta.filename){
   validateDeployment()
   server.listen(process.env.PORT||3001,process.env.RENDER?'0.0.0.0':'127.0.0.1')
-  if(process.env.DATABASE_URL)startExpiryScheduler()
+  if(process.env.DATABASE_URL){
+    startExpiryScheduler()
+    setInterval(()=>cleanMedia().catch(()=>console.warn('Storage cleanup delayed')),300000).unref()
+  }
 }
 
 

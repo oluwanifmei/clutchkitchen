@@ -1,3 +1,4 @@
+import {storeMedia,download} from './media.js'
 import express from 'express'
 import {database} from './db.js'
 import {validateImageDataUrl} from './uploads.js'
@@ -19,8 +20,8 @@ export function storyRoutes(admin){
       mime==='video/webm'?b.readUInt32BE()===0x1a45dfa3&&b.subarray(0,128).includes('webm'):
       ['image/jpeg','image/png','image/webp'].includes(mime)&&validateImageDataUrl('data:'+mime+';base64,'+b.toString('base64')).ok
     if(!valid)return res.sendStatus(400)
-    const result=await database().query(`insert into kitchen_stories(product_id,caption,mime,content)
-      select id,$2,$3,$4 from products where id=$1 and is_available`,[product,caption.trim(),mime,b])
+    const result=await storeMedia('ck-stories',b,mime,key=>database().query(`insert into kitchen_stories(product_id,caption,mime,object_key)
+      select id,$2,$3,$4 from products where id=$1 and is_available`,[product,caption.trim(),mime,key]))
     if(!result.rowCount)return res.sendStatus(409)
     res.status(201).json({saved:true})
   })
@@ -37,9 +38,10 @@ export function storyRoutes(admin){
 
 export async function storyMedia(req,res){
   if(!uuid.test(req.params.id))return res.sendStatus(404)
-  const {rows:[row]}=await database().query(`select mime,content from kitchen_stories s
+  const {rows:[row]}=await database().query(`select mime,object_key from kitchen_stories s
     join products p on p.id=s.product_id where s.id=$1 and p.is_available`,[req.params.id])
   if(!row)return res.sendStatus(404)
+  row.content=await download('ck-stories',row.object_key)
   const size=row.content.length
   res.set({'X-Content-Type-Options':'nosniff','Cache-Control':'private, max-age=120','Accept-Ranges':'bytes'}).type(row.mime)
   const ranges=req.range(size)

@@ -1,3 +1,4 @@
+import {storeMedia} from './media.js'
 import {production} from './production.js'
 import {calculateOffer} from './offers.js'
 import {readKitchen} from './kitchen.js'
@@ -178,20 +179,23 @@ export async function uploadProofImage(req,res){
   if(!validRef(ref))return res.sendStatus(400)
   const image=validateImageDataUrl(req.body?.image)
   if(!image.ok)return res.status(400).json({error:image.error})
-  // Only a pending transfer can write a proof. Replace the previous image atomically.
-  const {rows}=await database().query(
+  const pending=await database().query(`select 1 from orders where order_number=$1 and provider='bank_transfer'
+    and status='received' and (payment_status in ('rejected','proof_uploaded') or
+    (payment_status='awaiting_payment' and (payment_expires_at is null or payment_expires_at>now())))`,[ref])
+  if(!pending.rowCount)return res.sendStatus(409)
+  const {rows}=await storeMedia('ck-receipts',image.buffer,image.mime,key=>database().query(
     `with accepted as (
        update orders set payment_status='proof_uploaded',proof_version=proof_version+1,rejection_reason=null,payment_proof_url=$2
        where order_number=$1 and provider='bank_transfer' and status='received'
          and (payment_status in ('rejected','proof_uploaded') or (payment_status='awaiting_payment' and (payment_expires_at is null or payment_expires_at>now())))
        returning id
      )
-     insert into kitchen_images(order_id,mime,content)
+     insert into kitchen_images(order_id,mime,object_key)
      select id,$3,$4 from accepted
-     on conflict(order_id) do update set mime=excluded.mime,content=excluded.content,created_at=now()
+     on conflict(order_id) do update set mime=excluded.mime,object_key=excluded.object_key,created_at=now()
      returning 'proof_uploaded' as payment_status`,
-    [ref,'/api/admin/proofs/'+ref,image.mime,image.buffer]
-  )
+    [ref,'/api/admin/proofs/'+ref,image.mime,key]
+  ))
   if(!rows.length)return res.status(409).json({error:'Order expired while uploading. Please contact the kitchen.'})
   notifyOwner(
     `Payment screenshot uploaded for ${ref} — Clutch Kitchen`,

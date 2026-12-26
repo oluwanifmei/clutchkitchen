@@ -46,12 +46,7 @@ export default function Stories({available,addMeal}){
 export function StoryManager({db,update,request}){
   const [file,pick]=useState(null),[url,preview]=useState(''),[busy,lock]=useState(false),[msg,say]=useState('')
   const [ready,setReady]=useState(false)
-  useEffect(()=>{
-    if(!file){preview('');return}
-    const src=URL.createObjectURL(file)
-    preview(src)
-    return ()=>URL.revokeObjectURL(src)
-  },[file])
+  useEffect(()=>()=>{if(url)URL.revokeObjectURL(url)},[url])
   async function save(action,id,form){
     if(busy||action==='remove'&&!confirm('Remove this story from the homepage?'))return
     lock(true)
@@ -60,6 +55,7 @@ export function StoryManager({db,update,request}){
       if(form){
         const params=new URLSearchParams({product:form.elements.product.value,caption:form.elements.caption.value.trim()})
         await api('admin/stories?'+params,{method:'POST',credentials:'include',headers:{'X-Clutch':'storefront','Content-Type':file.type},body:file,signal:AbortSignal.timeout(60000)})
+        preview('')
         form.reset()
         pick(null)
       }else await request('stories/manage',{action,id})
@@ -73,20 +69,21 @@ export function StoryManager({db,update,request}){
   return <div className="ck-studio">
     <form onSubmit={e=>{e.preventDefault();if(file&&ready)save(null,null,e.currentTarget)}}>
       <div className="ck-preview">{url&&file?file.type.startsWith('video/')?
-        <video src={url} playsInline controls muted onLoadedData={()=>setReady(true)} onError={invalid}/>:
-        <img alt="Story preview" src={url} onLoad={()=>setReady(true)} onError={invalid}/>:<><Clapperboard size={40}/>Your story preview</>}</div>
+        <video src={url} playsInline controls muted key={url} onLoadedMetadata={e=>setReady(e.currentTarget.videoWidth>0)} onError={invalid}/>:
+        <img key={url} alt="Story preview" src={url} onLoad={()=>setReady(true)} onError={invalid}/>:<><Clapperboard size={40}/>Your story preview</>}</div>
       <fieldset disabled={busy}>
         <h2>Clutch Stories</h2>
         <span>Publish a photo or short clip to the homepage. Stories stay up until removed.</span>
         <label>Photo or video · 4 MB max<input required type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" onChange={e=>{
           const f=e.target.files[0]
+          preview('')
           setReady(false)
           say('')
           if(f&&(f.size>4194304||!['image/jpeg','image/png','image/webp','video/mp4','video/webm'].includes(f.type))){
             say('Choose JPG, PNG, WebP, MP4 or WebM up to 4 MB.')
             e.target.value=''
             pick(null)
-          }else pick(f)
+          }else{pick(f);if(f)preview(URL.createObjectURL(f))}
         }}/></label>
         <label>Story caption<input name="caption" required pattern=".*\S.*" maxLength={60} placeholder="Fresh off the grill"/></label>
         <label>Order this dish<select name="product" required defaultValue=""><option disabled value="">Choose a dish</option>

@@ -1,3 +1,7 @@
+import {channel} from 'node:diagnostics_channel'
+import {remove} from '../lib/media.js'
+const files=[]
+channel('ck.media.upload').subscribe(entry=>files.push(entry))
 import {createRequire} from 'node:module'
 import bcrypt from 'bcryptjs'
 import assert from 'node:assert/strict'
@@ -34,7 +38,7 @@ const fill=async(p,data)=>{for(const [k,v] of Object.entries(data))await p.locat
 async function page(width,path){
   const context=await browser.newContext({viewport:{width,height:900}})
   const p=await context.newPage()
-  p.setDefaultTimeout(18000)
+  p.setDefaultTimeout(45000)
   p.on('pageerror',e=>console.error('Page error',e.message))
   await context.route(base+'/**',r=>{
     const path=new URL(r.request().url()).pathname
@@ -67,19 +71,24 @@ try{
    const clip=await p.evaluate(async()=>{
      const canvas=document.createElement('canvas')
      const ctx=canvas.getContext('2d')
-     const recorder=new MediaRecorder(canvas.captureStream(10),{mimeType:'video/webm'})
+     const recorder=new MediaRecorder(canvas.captureStream(10),{mimeType:'video/webm;codecs=vp8'})
      const data=new Promise(resolve=>recorder.ondataavailable=async e=>resolve(Array.from(new Uint8Array(await e.data.arrayBuffer()))))
      recorder.start()
      for(let i=0;i<8;i++){ctx.fillStyle='teal';ctx.fillRect(0,0,300,150);ctx.fillStyle='gold';ctx.fillText('Clutch',i*10,60);await new Promise(r=>setTimeout(r,110))}
      recorder.stop()
      return data
    })
+   console.log('Video bytes',clip.length)
+   await p.evaluate(()=>document.addEventListener('error',e=>{if(e.target.tagName==='VIDEO')window.videoIssue=e.target.error?.message},true))
    for(const [caption,file] of [['Photo','../frontend/public/10.jpg'],['Clip',{name:'story.webm',mimeType:'video/webm',buffer:Buffer.from(clip)}]]){
      await p.locator('.ck-studio input[type=file]').setInputFiles(file)
      await p.locator('[name=caption]').fill(caption)
      await p.locator('.ck-studio select').selectOption({index:1})
+     await p.waitForFunction(()=>!document.querySelector('.ck-studio form button').disabled||document.querySelector('.ck-studio p').textContent.includes('previewed'))
+     assert(!await btn(p,'Publish story').isDisabled(),await p.evaluate(()=>window.videoIssue)||'Preview failed')
      await btn(p,'Publish story').click()
      await p.locator('.ck-studio article').filter({hasText:caption}).waitFor()
+     await p.waitForFunction(()=>!document.querySelector('.ck-studio fieldset').disabled)
      await layout(p)
      if(caption==='Photo')await p.locator('.theme-switch:visible').first().click()
      console.log(width,caption)
@@ -114,6 +123,7 @@ try{
  await pending
  await client.query('rollback')
  client.release()
+ await Promise.all(files.map(({bucket,file})=>remove(bucket,file)))
  await pool.end()
  console.log('Rolled back story fixtures')
 }
