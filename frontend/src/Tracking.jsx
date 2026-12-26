@@ -183,6 +183,7 @@ function Status({order,test=false,onUpdated,sync}){
           <span>{count} × {name}<small>{[options?.choice,...(options?.extras||[])].filter(Boolean).join(' · ')}</small></span>
           <b>{money(count*price)}</b>
         </div>)}
+        {order.discount>0&&<div className="bill">{order.offer_title}<b>−{money(order.discount)}</b></div>}
         <div className="bill">{delivery?'Delivery fee':'Pickup'}<b>{delivery?money(Number(order.delivery_fee)):'Free'}</b></div>
         <div className="bill grand">Total<b>{money(Number(order.total))}</b></div>
       </section>}
@@ -199,6 +200,7 @@ function Status({order,test=false,onUpdated,sync}){
         <img src={image} alt=""/><div>{count} × {name}<br/><small>{details}</small></div><b>{money(count*price)}</b>
       </div>)}
       <div className="bill">Subtotal<b>{money(subtotal)}</b></div>
+      {order.discount>0&&<div className="bill">{order.offer_title}<b>−{money(order.discount)}</b></div>}
       <div className="bill">{delivery?'Delivery fee':'Pickup'}<b>{fee?money(fee):'Free'}</b></div></>}
       <div className="bill grand">Total<b>{money(test?Number(order.total):subtotal+fee)}</b></div>
       {isTransfer&&<WhatsAppDraft phone={config.profile.public_whatsapp} text={'Hello Clutch Kitchen, '+(order.payment_status==='proof_uploaded'?'I submitted a transfer notice for ':'I have a question about ')+reference+'. Could you check the status?'}>Message kitchen on WhatsApp</WhatsAppDraft>}

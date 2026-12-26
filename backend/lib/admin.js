@@ -1,3 +1,4 @@
+import {listOffers,manageOffer} from './offers.js'
 import {readKitchen,updateKitchen} from './kitchen.js'
 import {menuPath,menuUpload,proofImage} from './images.js'
 import {Router} from 'express'
@@ -58,12 +59,13 @@ admin.post('/password',rateLimit({windowMs:900000,limit:5,skipSuccessfulRequests
   if(!req.get('authorization'))await logout(req,res)
   res.json({changed:true})
 })
+admin.post('/offers',manageOffer)
 admin.post('/kitchen',updateKitchen)
 admin.get('/dashboard',async(req,res)=>{
   const db=database()
   await expireUnpaidOrders(db).catch(()=>{})
   const {rows:orders}=await db.query(`
-    select o.order_number id, c.name buyer,c.phone,o.address,o.notes,o.total amount,o.type='pickup' pickup,
+    select o.order_number id, c.name buyer,c.phone,o.address,o.notes,o.discount,o.offer_title,o.total amount,o.type='pickup' pickup,
     o.status,o.payment_status,o.provider,o.proof_version,o.cancellation_reason,o.rejection_reason,o.refund_reason,o.refund_reference,o.refunded_at,o.payment_proof_url,o.payment_expires_at,
     (now() at time zone 'Africa/Lagos')::date-(o.created_at at time zone 'Africa/Lagos')::date as day,
     json_agg(json_build_object('name',coalesce(i.product_name,p.name),'quantity',i.quantity,'options',i.selection)) as lines
@@ -73,6 +75,7 @@ admin.get('/dashboard',async(req,res)=>{
     o.step=o.status==='ready_for_pickup'?3:stages.indexOf(o.status)
     o.dish=o.lines.map(l=>l.quantity+' × '+l.name+' '+[l.options.choice,...(l.options.extras||[])].filter(Boolean).join(', ')).join(' · ')
   }
+  for(const o of orders)if(o.discount)o.dish+=' · '+o.offer_title+' (-NGN '+o.discount+')'
   const {rows:products}=await db.query('select p.id,p.name,p.description as "desc",p.image_url image,p.price,p.is_available available,c.name category from products p join categories c on c.id=p.category_id order by p.id')
   const {rows:catering}=await db.query(`select r.id,c.name buyer,c.phone,concat_ws(' · ',r.event_type,p.name) name,
     r.event_date::text date,r.guests,r.location venue,r.notes request,r.kitchen_notes notes,r.quote_amount quote,r.status
@@ -82,7 +85,7 @@ admin.get('/dashboard',async(req,res)=>{
   const feedback=await db.query(`select id,customer_name buyer,order_reference,rating,topic,message,is_approved approved,owner_reply reply,created_at::text created
     from feedback order by created_at desc limit 100`).then(r=>r.rows).catch(()=>[])
   const profile=await readProfile()
-  res.json({kitchen:await readKitchen(),orders,products,catering,packages,feedback,profile,uploadsReady:true,notifications:{email:emailConfigured(),ownerEmail:Boolean(profile.owner_email||process.env.OWNER_ALERT_EMAIL||process.env.OWNER_EMAIL),whatsapp:Boolean(profile.public_whatsapp)}})
+  res.json({offers:await listOffers(true),kitchen:await readKitchen(),orders,products,catering,packages,feedback,profile,uploadsReady:true,notifications:{email:emailConfigured(),ownerEmail:Boolean(profile.owner_email||process.env.OWNER_ALERT_EMAIL||process.env.OWNER_EMAIL),whatsapp:Boolean(profile.public_whatsapp)}})
 })
 admin.post('/orders',async(req,res)=>{
   const {id,step}=req.body

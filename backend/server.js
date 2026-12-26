@@ -7,7 +7,7 @@ import cors from 'cors'
 import {createServer} from 'node:http'
 import products from './api/products.js'
 import health from './api/health.js'
-import {initialize,webhook,ready,orderStatus,createTransferOrder,submitProof,uploadProofImage,readBankDetails} from './lib/payments.js'
+import {quote,initialize,webhook,ready,orderStatus,createTransferOrder,submitProof,uploadProofImage,readBankDetails} from './lib/payments.js'
 import {startExpiryScheduler} from './lib/expiry.js'
 import {listApprovedReviews,submitFeedback} from './lib/feedback.js'
 import {menuImage} from './lib/images.js'
@@ -34,6 +34,7 @@ app.get('/api/payments/config',async(_,res)=>{
   const bank=await readBankDetails().catch(()=>({ready:false}))
   res.json({test:ready(),bankReady:bank.ready})
 })
+app.post('/api/quote',rateLimit({windowMs:60000,limit:80}),quote)
 app.post('/api/orders',writes,createTransferOrder)
 app.post('/api/orders/:reference/proof',writes,submitProof)
 app.post('/api/payments/initialize',writes,initialize)

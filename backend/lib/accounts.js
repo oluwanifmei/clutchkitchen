@@ -44,7 +44,7 @@ router.get('/orders',async(req,res)=>{
   const before=req.query.before===undefined?null:Number(req.query.before)
   if(before!==null&&(!Number.isInteger(before)||before<1||before>2147483647))return res.sendStatus(400)
   const {rows}=await database().query(`
-    select o.id,o.order_number reference,o.type,o.total,o.delivery_fee,o.created_at,o.status,
+    select o.id,o.order_number reference,o.type,o.total,o.discount,o.offer_title,o.delivery_fee,o.created_at,o.status,
       o.payment_status,o.payment_expires_at,
       (select json_agg(json_build_object('id',i.product_id,'name',coalesce(i.product_name,p.name),
          'quantity',i.quantity,'price',i.unit_price,'selection',i.selection) order by i.id)

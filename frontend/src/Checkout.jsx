@@ -1,3 +1,4 @@
+import {CodeField,Discount} from './Offers'
 import {KitchenStatus} from './Kitchen'
 import {AddressBook,fees} from './Saved'
 import {startPreview} from './Tracking'
@@ -8,7 +9,7 @@ import {line,cartSummary,money,items} from './MenuPage'
 import './checkout.css'
 
 
-export default function Checkout({cart,total,edit,user}){
+export default function Checkout({cart,total,edit,user,offer}){
   const [delivery,setDelivery]=useState(true)
   const [address,setAddress]=useState('')
   const [zone,setZone]=useState('')
@@ -28,7 +29,7 @@ export default function Checkout({cart,total,edit,user}){
   const [error,setError]=useState('')
   async function proceed(event){
     event.preventDefault()
-    if(closed||!config.online)return
+    if(closed||!config.online||offer.pending||offer.quote?.failed)return
     setError('')
     const data=Object.fromEntries(new FormData(event.currentTarget))
     const selections=Object.entries(cart).map(([key,quantity])=>{
@@ -41,11 +42,12 @@ export default function Checkout({cart,total,edit,user}){
       setBusy(true)
       try{
         const result=await api('payments/initialize',{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({...data,saveToAccount:user?.role==='customer',delivery,zone,items:selections,expected:total+fee})})
+          body:JSON.stringify({...data,saveToAccount:user?.role==='customer',delivery,zone,code:offer.quote?.usedCode?offer.code:undefined,items:selections,expected:total+fee})})
         sessionStorage.setItem('ck-checkout:'+result.reference,JSON.stringify(cart))
         location.assign(result.url)
       }catch(err){
-        setError(err.message==='423'?'The kitchen stopped taking orders. Your bag is saved.':'Unable to start Paystack test checkout. Check availability and prices, then try again.')
+        if(err.message==='409')offer.retry()
+        setError(err.message==='409'?'Prices or offers changed. Refresh to review your total before ordering.':err.message==='423'?'The kitchen stopped taking orders. Your bag is saved.':'Unable to start Paystack test checkout. Check availability and prices, then try again.')
         setBusy(false)
       }
       return
@@ -55,11 +57,12 @@ export default function Checkout({cart,total,edit,user}){
       setBusy(true)
       try{
         const result=await api('orders',{credentials:'include',method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({...data,saveToAccount:user?.role==='customer',delivery,zone,items:selections,expected:total+fee})})
+          body:JSON.stringify({...data,saveToAccount:user?.role==='customer',delivery,zone,code:offer.quote?.usedCode?offer.code:undefined,items:selections,expected:total+fee})})
         sessionStorage.removeItem('ck-bag')
         location.assign('/track?payment='+result.reference)
       }catch(err){
-        setError(err.message==='423'?'The kitchen stopped taking orders. Your bag is saved.':err.message==='401'?'Please sign in again to save this order.':'Unable to place bank transfer order. Check availability, details and prices, then try again.')
+        if(err.message==='409')offer.retry()
+        setError(err.message==='409'?'Prices or offers changed. Refresh to review your total before ordering.':err.message==='423'?'The kitchen stopped taking orders. Your bag is saved.':err.message==='401'?'Please sign in again to save this order.':'Unable to place bank transfer order. Check availability, details and prices, then try again.')
         setBusy(false)
       }
       return
@@ -152,11 +155,13 @@ export default function Checkout({cart,total,edit,user}){
           {s.extrasSubtotal>0&&<div className="bill">Add-ons &amp; extras<b>{money(s.extrasSubtotal)}</b></div>}
         </>})()}
         {cartSummary(cart).extrasSubtotal>0&&<div className="bill">Subtotal<b>{money(total)}</b></div>}
+        {hasRealPayment&&<CodeField offer={offer}/>}
+        <Discount offer={offer}/>
         <div className="bill">{delivery?'Delivery fee':'Pickup'}<b>{delivery?fee===undefined?'Choose a zone':money(fee):'Free'}</b></div>
         <div className="bill grand" aria-live="polite">Total<b key={amount}>{amount}</b></div>
         {!review&&<><div className="bank">{method==='paystack_test'?<CreditCard size={19}/>:<Landmark size={19}/>} {method==='paystack_test'?'Paystack test mode':method==='bank_transfer'?'Manual bank transfer':'Demo checkout · No charge'}</div>
         {error&&<p role="alert">{error}</p>}
-        <button form="details" disabled={busy||closed||!config.online} type="submit" className="cta">{closed?config.kitchen.label:busy?'Placing order…':method==='paystack_test'?'Pay with Paystack (test)':method==='bank_transfer'?'Place order & view bank details':'Review order'} <ArrowRight size={20}/></button></>}
+        <button form="details" disabled={busy||closed||!config.online||offer.pending||offer.quote?.failed} type="submit" className="cta">{closed?config.kitchen.label:busy?'Placing order…':method==='paystack_test'?'Pay with Paystack (test)':method==='bank_transfer'?'Place order & view bank details':'Review order'} <ArrowRight size={20}/></button></>}
       </aside>
     </section>
   </main>

@@ -97,7 +97,7 @@ export default function OrderHistory({user,cart,reorder}){
                   <b>{money(row.quantity*row.price)}</b>
                 </div>
               })}
-              <div className="history-total"><span>Order total{!pickup&&<small>Includes {money(o.delivery_fee)} delivery</small>}</span><b>{money(o.total)}</b></div>
+              <div className="history-total"><span>Order total{o.discount>0&&<small>{o.offer_title} · Saved {money(o.discount)}</small>}{!pickup&&<small>Includes {money(o.delivery_fee)} delivery</small>}</span><b>{money(o.total)}</b></div>
               {closed&&<p>{plan.error||('Today’s food subtotal · '+money(plan.total)+' before delivery')}</p>}
               <div className="history-actions">
                 <a href={'/track?payment='+encodeURIComponent(o.reference)}>{closed?'View receipt':'Track order'} <ArrowUpRight size={16}/></a>

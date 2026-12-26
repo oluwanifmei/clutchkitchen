@@ -89,3 +89,15 @@ html[data-theme=dark] body{background:var(--night);color:var(--paper)}
 [data-theme=dark] #root .checkout aside.panel{background:linear-gradient(140deg,#00504c,#003738)}
 [data-theme=dark] #root .checkout .find-order.panel p{background:none}
 [data-theme=dark] #root .theme-switch{border-color:var(--sun);box-shadow:0 0 14px #ffcd431c}
+
+[data-theme=dark] #root :is(.deals h2 em,.bag-summary .deal-saving){color:var(--mint)}
+[data-theme=dark] #root .admin .record{color:var(--paper);border-color:var(--edge)}
+[data-theme=dark] #root .admin .record b:last-of-type{color:var(--sun)}
+[data-theme=dark] #root .admin .record em{background:#194d41;color:#baffda}
+[data-theme=dark] #root .admin .record em.amber{background:#543918;color:#ffde8c}
+[data-theme=dark] #root .admin .rail .tabs button{color:#fffdf6;background:transparent}
+[data-theme=dark] #root .admin .rail .tabs button:is(:hover,[aria-pressed=true]){background:#ffca31;color:#003f40}
+[data-theme=dark] #root .admin .rail .tabs button b{color:#003f40;background:#fff3c6}
+[data-theme=dark] #root .admin :is(.ad-empty,.tools,.rank,.order-label,.ad-mode,.box label,dialog label){color:var(--soft)}
+[data-theme=dark] #root .admin :is(.kitchen-ticket,.box h2,dialog h2,.deal-record,.deal-editor,.deal-heading){color:var(--paper)}
+[data-theme=dark] #root .admin :is(select option,.mobile-sections){color:var(--paper);background:var(--card)}

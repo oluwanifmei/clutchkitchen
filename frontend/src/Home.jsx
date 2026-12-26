@@ -1,3 +1,4 @@
+import {Deals} from './Offers'
 import {KitchenStatus} from './Kitchen'
 import {Favourite} from './Saved'
 import {useState,useRef} from 'react'
@@ -118,6 +119,7 @@ export default function Home({controls}){
       </div>
     </section>
     <Services/>
+    <Deals/>
     {hits.length>0&&<section id="bestsellers">
       <div className="eyebrow">Kitchen favourites</div>
       <h2>Our <em>bestsellers</em></h2>

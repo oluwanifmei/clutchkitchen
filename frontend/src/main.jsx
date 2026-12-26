@@ -1,3 +1,4 @@
+import {useOffer,Discount} from './Offers'
 import {KitchenStatus} from './Kitchen'
 import {SavedProvider} from './Saved'
 import {ResetPage} from './Account'
@@ -84,7 +85,13 @@ function App(){
   },[])
   const summary=cartSummary(cart)
   const count=summary.itemCount
-  const total=summary.subtotal
+  const offer=useOffer(cart,summary.subtotal)
+  const total=summary.subtotal-offer.discount
+  function addPair(indices){
+    const next={...cart}
+    for(const i of indices)next[i]=(next[i]||0)+1
+    reorder(next)
+  }
   const drink=items.findIndex(item=>item?.available&&item.category==='Zobo')
   const suggestDrink=isMenu&&count>0&&drink>=0&&!Object.keys(cart).some(key=>line(key)?.category==='Zobo')
   function change(i,n){
@@ -127,7 +134,7 @@ function App(){
       <button className="bag-btn" onClick={()=>{setConfirmClear(false);bag.current.showModal()}}><ShoppingBag size={19}/> <span>Bag</span> <b className="bag-badge">{count}</b></button>
     </nav></header>
     {!config.online&&!architecture&&<div className="sync-note" role="status">{staticPreview?'Static design preview on GitHub Pages — live ordering, accounts and database sync require the backend API.':'Store updates unavailable. Retrying automatically.'}</div>}
-    {['/orders','/orders/'].includes(location.pathname)?<OrderHistory key={user?.accountId||user?.role} user={user} cart={cart} reorder={reorder}/>: /^\/about\/?$/.test(location.pathname)?<AboutPage/>:architecture?<Architecture/>:isTrack&&payment?<PaymentResult reference={payment}/>: /^\/catering\/?$/.test(location.pathname)?<CateringPage/>:isTrack?<Tracking/>:isCheckout?<Checkout key={user?.accountId||user?.role||"guest"} user={user} cart={cart} total={total} edit={()=>bag.current.showModal()}/>:isMenu?<MenuPage add={change} showBag={()=>{setConfirmClear(false);bag.current.showModal()}}/>:<Home controls={controls}/> }
+    {['/orders','/orders/'].includes(location.pathname)?<OrderHistory key={user?.accountId||user?.role} user={user} cart={cart} reorder={reorder}/>: /^\/about\/?$/.test(location.pathname)?<AboutPage/>:architecture?<Architecture/>:isTrack&&payment?<PaymentResult reference={payment}/>: /^\/catering\/?$/.test(location.pathname)?<CateringPage/>:isTrack?<Tracking/>:isCheckout?<Checkout offer={offer} key={user?.accountId||user?.role||"guest"} user={user} cart={cart} total={total} edit={()=>bag.current.showModal()}/>:isMenu?<MenuPage addPair={addPair} add={change} showBag={()=>{setConfirmClear(false);bag.current.showModal()}}/>:<Home controls={controls}/> }
     {count>0&&(isMenu||location.pathname==='/')&&<button className="quick-bag" onClick={()=>{setConfirmClear(false);bag.current.showModal()}}>
       <ShoppingBag size={19}/> View bag ({count}) <strong>{money(total)}</strong>
     </button>}
@@ -193,6 +200,7 @@ function App(){
         <div className="bag-summary">
           <div><span>Base items ({count})</span><b>{money(summary.baseSubtotal)}</b></div>
           {summary.extrasSubtotal>0&&<div><span>Add-ons &amp; extras</span><b>{money(summary.extrasSubtotal)}</b></div>}
+          <Discount offer={offer}/>
           <div className="bag-grand" aria-live="polite"><span>Subtotal</span><b>{money(total)}</b></div>
         </div>
         <small className="bag-delivery-note">Free pickup · Delivery from ₦800</small>

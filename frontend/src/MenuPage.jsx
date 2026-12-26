@@ -1,3 +1,4 @@
+import {Deals} from './Offers'
 import {KitchenStatus} from './Kitchen'
 import {Favourite,useSaved} from './Saved'
 import {useState,useRef,useEffect} from 'react'
@@ -145,7 +146,7 @@ function Customize({index,add,close}){
   </>
 }
 
-export default function MenuPage({add,showBag}){
+export default function MenuPage({add,showBag,addPair}){
   const saved=useSaved()
   function readFilter(){
     const h=location.hash.toLowerCase()
@@ -165,6 +166,7 @@ export default function MenuPage({add,showBag}){
       if(location.hash==='#favourites')document.querySelector('#menu-items')?.scrollIntoView()
     }
     if(location.hash==='#favourites')navigate()
+    if(location.hash==='#offers')document.getElementById('offers')?.scrollIntoView()
     window.addEventListener('hashchange',navigate)
     return ()=>window.removeEventListener('hashchange',navigate)
   },[])
@@ -197,6 +199,7 @@ export default function MenuPage({add,showBag}){
         {query&&<button aria-label="Clear search" onClick={()=>setQuery('')}><X size={17}/></button>}
       </div>
     </section></div>
+    <Deals addPair={addPair}/>
     <section className="selection" id="menu-items">
       <nav className="menu-categories" aria-label="Menu categories">
         {['All',...(saved.customer||filter==='Favourites'?['Favourites']:[]),...categories].map(name=>

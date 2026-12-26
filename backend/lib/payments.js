@@ -1,3 +1,4 @@
+import {calculateOffer} from './offers.js'
 import {readKitchen} from './kitchen.js'
 import {session} from './accounts.js'
 import {createHmac,timingSafeEqual,randomUUID} from 'node:crypto'
@@ -42,6 +43,22 @@ export function priceItem(product,item){
   return product.price+item.extras.reduce((n,x)=>n+extras[x],0)
 }
 
+export async function quote(req,res){
+  const {items,code}=req.body||{}
+  if(!Array.isArray(items)||!items.length||items.length>50||!items.every(i=>Number.isInteger(i?.id)))return res.sendStatus(400)
+  const db=database()
+  const {rows}=await db.query('select id,price,options from products where is_available and id=any($1::int[])',[items.map(i=>i.id)])
+  let subtotal=0
+  for(const item of items){
+    const p=rows.find(r=>r.id===item.id)
+    const price=p&&priceItem(p,item)
+    if(price==null)return res.sendStatus(409)
+    subtotal+=price*item.quantity
+  }
+  const offer=await calculateOffer(db,items,rows,subtotal,code)
+  res.set('Cache-Control','no-store').json({subtotal,...offer})
+}
+
 async function createOrder(body,provider,{requireEmail,accountId=null}){
   const {items,email,phone,customer,address,delivery,zone,notes,expected}=body||{}
   const fee=delivery?DELIVERY_FEES.get(zone):0
@@ -71,16 +88,18 @@ async function createOrder(body,provider,{requireEmail,accountId=null}){
       total+=unit*item.quantity
       lines.push([item.id,item.quantity,unit,JSON.stringify({choice:item.choice,extras:item.extras}),p.name])
     }
+    const offer=await calculateOffer(db,items,rows,total-fee,body.code,true)
+    total-=offer.discount
     if(total!==expected)throw Error('invalid')
     const buyer=await db.query('insert into customers(name,email,phone) values($1,$2,$3) returning id',[customer.trim(),cleanEmail||null,String(phone).trim()])
     const order=await db.query(
-      "insert into orders(order_number,customer_id,type,address,total,delivery_fee,notes,provider,account_id,payment_expires_at) values($1,$2,$3,$4,$5,$6,$7,$8,$10,now()+($9::int * interval '1 minute')) returning id,payment_expires_at",
-      [ref,buyer.rows[0].id,delivery?'delivery':'pickup',delivery?address.trim():null,total,fee,cleanNotes,provider,TRANSFER_EXPIRY_MINUTES,accountId]
+      "insert into orders(order_number,customer_id,type,address,total,delivery_fee,notes,provider,account_id,discount,offer_title,payment_expires_at) values($1,$2,$3,$4,$5,$6,$7,$8,$10,$11,$12,now()+($9::int * interval '1 minute')) returning id,payment_expires_at",
+      [ref,buyer.rows[0].id,delivery?'delivery':'pickup',delivery?address.trim():null,total,fee,cleanNotes,provider,TRANSFER_EXPIRY_MINUTES,accountId,offer.discount,offer.title]
     )
     expiresAt=order.rows[0].payment_expires_at
     for(const row of lines)await db.query('insert into order_items(order_id,product_id,quantity,unit_price,selection,product_name) values($1,$2,$3,$4,$5,$6)',[order.rows[0].id,...row])
     await db.query('commit')
-    return {status:201,ref,total,fee,expiresAt,email:cleanEmail,summary:lines.map(([id,quantity,unit,options,name])=>quantity+' × '+name+' — ₦'+(quantity*unit).toLocaleString('en-NG')).join('\n')}
+    return {status:201,ref,total,fee,expiresAt,email:cleanEmail,summary:(offer.discount?offer.title+' -NGN '+offer.discount+'\n':'')+lines.map(([id,quantity,unit,options,name])=>quantity+' × '+name+' — ₦'+(quantity*unit).toLocaleString('en-NG')).join('\n')}
   }catch(e){
     await db.query('rollback')
     if(e.message==='invalid')return {status:409}
@@ -214,7 +233,7 @@ export async function orderStatus(req,res){
   if(!validRef(req.params.reference))return res.sendStatus(400)
   await expireUnpaidOrders().catch(()=>{})
   const {rows}=await database().query(
-    `select status,payment_status,total,type,provider,payment_expires_at,delivery_fee,cancellation_reason,rejection_reason,refund_reason,refunded_at,
+    `select status,payment_status,total,discount,offer_title,type,provider,payment_expires_at,delivery_fee,cancellation_reason,rejection_reason,refund_reason,refunded_at,
       (select json_agg(json_build_object('name',coalesce(i.product_name,p.name),
         'count',i.quantity,'price',i.unit_price,'options',i.selection) order by i.id)
        from order_items i left join products p on p.id=i.product_id where i.order_id=o.id) as lines

@@ -1,3 +1,4 @@
+import {OfferManager} from './Offers'
 import {KitchenControls} from './Kitchen'
 import ThemeSwitch from './ThemeSwitch'
 import WhatsAppDraft from './WhatsAppDraft'
@@ -6,12 +7,12 @@ import {PreviewInbox,usePreviews} from './PreviewOrders'
 import {AccountForm,accountRequest,signOut,useAccount} from './Account'
 import {notifyStore} from './store'
 import {useState,useRef,useEffect} from 'react'
-import {ChefHat, Bike, LayoutDashboard, ShoppingBag, Landmark, Utensils, CalendarDays, ChartColumn, ArrowUpRight, X, Plus, ChevronRight, Wallet, Clock, Store, Package, Settings, MessageSquareHeart} from 'lucide-react'
+import {TicketPercent,ChefHat, Bike, LayoutDashboard, ShoppingBag, Landmark, Utensils, CalendarDays, ChartColumn, ArrowUpRight, X, Plus, ChevronRight, Wallet, Clock, Store, Package, Settings, MessageSquareHeart} from 'lucide-react'
 import {items,money} from './MenuPage'
 import './admin.css'
 
-const tabs=['Overview','Orders','Payments','Menu','Catering','Analytics','Packages','Business info','Reviews']
-const icons=[LayoutDashboard,ShoppingBag,Landmark,Utensils,CalendarDays,ChartColumn,Package,Settings,MessageSquareHeart]
+const tabs=['Overview','Orders','Payments','Menu','Catering','Analytics','Packages','Business info','Reviews','Offers']
+const icons=[LayoutDashboard,ShoppingBag,Landmark,Utensils,CalendarDays,ChartColumn,Package,Settings,MessageSquareHeart,TicketPercent]
 const resolution=o=>({rejected:'New receipt needed',refund_pending:'Refund pending',refunded:'Refunded',cancelled:'Cancelled'})[o.payment_status]
 const stage=o=>resolution(o)||['Verify payment','Confirmed','Preparing',o.pickup?'Ready for pickup':'Out for delivery','Completed','Cancelled'][o.step]
 const date=offset=>{
@@ -232,7 +233,8 @@ export default function Admin(){
         </form>
         <a href="/architecture">View architecture drawing →</a>
       </div>}
-      {page!==5&&page!==7&&<div className="box">
+      {page===9&&<OfferManager db={db} request={request} update={setDB}/>}
+      {page!==9&&page!==5&&page!==7&&<div className="box">
         <div className="ad-line"><h2>{['Recent orders','Orders','Payments','Menu catalogue','Event enquiries','','Catering packages','','Customer reviews & feedback'][page]}</h2>
           {page===0&&<button onClick={()=>go(1)}>All orders <ChevronRight size={16}/></button>}
           {(page===1||page===2)&&<button disabled={busy} onClick={runExpiry}><Clock size={16}/> Expire unpaid</button>}
