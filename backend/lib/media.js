@@ -18,6 +18,8 @@ async function request(bucket,file,method,body,mime){
   if(!response.ok)throw Error('Media '+method+' returned '+response.status)
   if(method==='GET')return Buffer.from(await response.arrayBuffer())
 }
+// POST creates a new object only. No upsert is requested.
+export const recoverObject=(bucket,file,bytes,mime)=>request(bucket,file,'POST',bytes,mime)
 export const download=(bucket,file)=>request(bucket,file,'GET')
 export const remove=(bucket,file)=>request(bucket,file,'DELETE')
 export async function upload(bucket,buffer,mime){

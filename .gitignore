@@ -17,3 +17,10 @@ supabase/.temp/
 *.log
 .DS_Store
 Thumbs.db
+
+# Private recovery files
+*.ckb
+*.key
+ClutchKitchenBackups/
+restore-*/
+restore.sql

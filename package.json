@@ -10,6 +10,9 @@
     "dev:frontend": "npm run dev --prefix frontend",
     "build:frontend": "npm run build --prefix frontend",
     "test:backend": "npm test --prefix backend",
-    "db:check": "npm run db:check --prefix backend"
+    "db:check": "npm run db:check --prefix backend",
+    "backup": "node --env-file=backend/.env.local backend/scripts/backup.js",
+    "backup:verify": "node backend/scripts/backup.js verify",
+    "backup:export": "node backend/scripts/backup.js export"
   }
 }
