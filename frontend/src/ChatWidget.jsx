@@ -188,6 +188,7 @@ export default function ChatWidget({items,packages,cartCount,add}){
     try{
       const answer=await api('clutchie',{method:'POST',headers:{'Content-Type':'application/json','X-Clutch':'storefront'},
         body:JSON.stringify({message:value,history:context.current})})
+      if(answer.source==='menu'){append({from:'bot',text:answer.text,links:[{label:'Browse menu',href:'/menu'}]});return}
       if(answer.source!=='groq'){local();return}
       if(answer.action==='track'){append({from:'bot',...await checkOrder()});return}
       if(answer.action==='feedback'){append({from:'bot',...askTaste()});return}

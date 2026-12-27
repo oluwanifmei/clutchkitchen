@@ -18,9 +18,20 @@ export function privateMessage(text){
   return /@|https?:|www\.|ck-[\da-f-]{6,}|gsk_|(?:\d[\s().+-]*){7}|\b(password|secret|pin|otp|receipt|transfer|bank|account|address|phone|email|street|road|avenue|my name is|i live at|deliver to|card number)\b/i.test(text)
 }
 
+// A stated spending limit constrains the catalogue before any AI recommendation.
+function spendingLimit(text){
+  const match=text.match(/(?:\b(under|below|less than|up to|at most|no more than|within|budget(?: is| of)?|i have|i get|max)\s*[:=]?\s*(?:₦|ngn|n)?\s*|₦\s*)(\d+(?:,\d{3})*(?:\.\d+)?)\s*(k|thousand|naira)?\b/i)
+  if(!match)return Infinity
+  const amount=Number(match[2].replaceAll(',',''))*(/^(k|thousand)$/i.test(match[3])?1000:1)
+  if(!match[3]&&amount<100&&!match[0].includes('₦'))return Infinity
+  return amount-(/^(under|below|less than)$/i.test(match[1])?1:0)
+}
+
 export async function askGroq({message,history=[],products,status},key=process.env.GROQ_API_KEY){
   if(!key?.trim()||privateMessage(message))return null
-  const menu=products.slice(0,60).map(({id,name,price,category})=>({id,name,price,category}))
+  const limit=spendingLimit(message)
+  const menu=products.filter(p=>p.price<=limit).slice(0,60).map(({id,name,price,category})=>({id,name,price,category}))
+  if(!menu.length)return {text:'I couldn’t find a dish that fits right now. Want to check the full menu?',ids:[],action:'menu',local:true}
   const messages=[{role:'system',content:instructions+'\nKitchen: '+JSON.stringify(status)+'\nMenu: '+JSON.stringify(menu)}]
   for(const entry of history.slice(-6)){
     if(['user','assistant'].includes(entry?.role)&&typeof entry.text==='string'&&entry.text.length<=500&&!privateMessage(entry.text))
@@ -56,6 +67,6 @@ export async function clutchie(req,res){
       readKitchen()
     ])
     const answer=await askGroq({message,history,products,status})
-    return res.json(answer?{source:'groq',...answer}:fallback)
+    return res.json(answer?{...answer,source:answer.local?'menu':'groq'}:fallback)
   }catch{return res.json(fallback)}
 }

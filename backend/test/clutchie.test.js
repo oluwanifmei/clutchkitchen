@@ -28,3 +28,17 @@ test('provider limits do not expose the provider response body',async t=>{
   t.mock.method(global,'fetch',async()=>new Response('private',{status:429}))
   await assert.rejects(askGroq(sample,'fake'),{message:'Groq unavailable',statusCode:429})
 })
+
+test('Clutchie enforces the stated budget before and after the provider call',async t=>{
+  const products=[...sample.products,{id:2,name:'Big wrap',price:3000}]
+  const mock=t.mock.method(global,'fetch',async(_,options)=>{
+    assert(!options.body.includes('Big wrap'))
+    return Response.json({choices:[{message:{content:JSON.stringify({text:'I found a wrap for you.',ids:[2,1],action:'menu'})}}]})
+  })
+  for(const message of ['Abeg under 3k','below ₦3,000','my budget is 2.5k','I have 2500 naira']){
+    assert.deepEqual((await askGroq({...sample,products,message},'fake')).ids,[1])
+  }
+  const reply=await askGroq({...sample,products,message:'under 2500'},'fake')
+  assert.equal(reply.local,true)
+  assert.equal(mock.mock.callCount(),4)
+})
