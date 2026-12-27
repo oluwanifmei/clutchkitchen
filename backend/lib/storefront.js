@@ -7,7 +7,7 @@ import {ready,readBankDetails} from './payments.js'
 
 // One database snapshot keeps names, prices, package visibility and contact details consistent.
 export async function storefront(req,res){
-  const [{rows:[snapshot]},bank,reviewsRes]=await Promise.all([
+  const [{rows:[snapshot]},bank,reviewsRes,fees,activeStories,offers]=await Promise.all([
     database().query(`
       select
         (select value::jsonb from settings where key='kitchen_availability') kitchen,
@@ -23,12 +23,13 @@ export async function storefront(req,res){
     `),
     readBankDetails().catch(()=>({ready:false})),
     database().query(`select id,customer_name,rating,topic,message,owner_reply,created_at
-      from feedback where is_approved=true order by created_at desc limit 6`).catch(()=>({rows:[]}))
+      from feedback where is_approved=true order by created_at desc limit 6`).catch(()=>({rows:[]})),
+    rates(), stories(), listOffers()
   ])
-  snapshot.fees=await rates()
+  snapshot.fees=fees
   snapshot.profile.service_areas=Object.keys(snapshot.fees).join(', ')
-  snapshot.stories=await stories()
-  snapshot.offers=await listOffers()
+  snapshot.stories=activeStories
+  snapshot.offers=offers
   snapshot.kitchen=availability(snapshot.kitchen)
   if(snapshot.kitchen.hours)snapshot.profile.opening_hours=snapshot.kitchen.hours
   res.set('Cache-Control','no-store').json({...snapshot,reviews:reviewsRes.rows||[],test:ready(),bankReady:bank.ready,uploadsReady:true})

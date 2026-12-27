@@ -1,3 +1,4 @@
+import {compressedAssets} from './lib/static-assets.js'
 import {renderPage,sitemap} from '../frontend/seo.mjs'
 import {fileURLToPath} from 'node:url'
 import {existsSync,readFileSync} from 'node:fs'
@@ -35,7 +36,7 @@ if(process.env.SERVE_STOREFRONT==='true'){
     next()
   })
   const origin=new URL(process.env.FRONTEND_URL||'http://127.0.0.1:3001').origin
-  const template=readFileSync(index,'utf8')
+  const template=readFileSync(index,'utf8').replace('<html lang="en">','<html lang="en" data-combined>')
   app.get('/robots.txt',(req,res)=>res.type('text').send('User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml\n'))
   app.get('/sitemap.xml',(req,res)=>res.type('xml').send(sitemap(origin)))
   app.get('/index.html',(req,res)=>res.redirect(301,'/'))
@@ -43,7 +44,7 @@ if(process.env.SERVE_STOREFRONT==='true'){
     if(req.path.startsWith('/api/'))res.set('X-Robots-Tag','noindex')
     next()
   })
-  app.use('/assets',express.static(dist+'assets',{immutable:true,maxAge:'1y'}))
+  app.use('/assets',compressedAssets(dist+'assets'),express.static(dist+'assets',{immutable:true,maxAge:'1y'}))
   app.use(express.static(dist,{index:false,redirect:false}))
   app.get(['/','/menu','/checkout','/about','/track','/admin','/orders','/catering','/reset-password','/policies'],(req,res)=>{
     const path=req.path.toLowerCase().replace(/\/$/,'')||'/'

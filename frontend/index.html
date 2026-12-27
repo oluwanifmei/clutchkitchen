@@ -7,6 +7,13 @@
   <link rel="icon" type="image/svg+xml" href="/clutch.svg">
   <meta name="theme-color" content="#005958">
   <script>
+    // Begin the public menu request while the app bundle downloads.
+    if(!/^\/(admin|reset-password|architecture)\/?$/.test(location.pathname)
+       && document.documentElement.hasAttribute('data-combined')
+       && typeof AbortSignal.timeout==='function'){
+      window.ckStoreRequest=fetch('/api/storefront',{cache:'no-store',signal:AbortSignal.timeout(10000)})
+        .then(response=>response.ok?response.json():null).catch(()=>null)
+    }
     try {
       if(localStorage.getItem('ck-theme')==='dark'){
         document.documentElement.dataset.theme='dark'
@@ -27,13 +34,13 @@
     #welcome .line{position:absolute;top:136%;left:36%;width:28%;height:2px;background:#ffffff29;overflow:hidden;border-radius:4px}
     #welcome .line:after{content:"";display:block;height:100%;background:#f9bc09;transform-origin:left}
     @media(prefers-reduced-motion:no-preference){
-      #welcome.intro .wordmark{animation:logo-in .85s cubic-bezier(.18,.7,.24,1) both}
-      #welcome.intro .wordmark:after{content:"";position:absolute;inset:0;background:linear-gradient(108deg,transparent 39%,#fff5 50%,transparent 61%);animation:logo-light 1.35s .68s both}
-      #welcome.intro circle{stroke-dasharray:1;animation:logo-ring 2.35s ease-in-out both;transform-origin:center}
-      #welcome.intro path{transform-box:fill-box;transform-origin:center;animation:logo-star 1.9s .48s both}
-      #welcome.intro path:last-child{animation-delay:.76s}
-      #welcome.intro .line:after{animation:logo-line 2.68s ease-in-out both}
-      #welcome.leaving{animation:logo-out .3s ease-in forwards;pointer-events:none}
+      #welcome.intro .wordmark{animation:logo-in .4s cubic-bezier(.18,.7,.24,1) both}
+      #welcome.intro .wordmark:after{content:"";position:absolute;inset:0;background:linear-gradient(108deg,transparent 39%,#fff5 50%,transparent 61%);animation:logo-light .6s .23s both}
+      #welcome.intro circle{stroke-dasharray:1;animation:logo-ring .86s ease-in-out both;transform-origin:center}
+      #welcome.intro path{transform-box:fill-box;transform-origin:center;animation:logo-star .6s .18s both}
+      #welcome.intro path:last-child{animation-delay:.28s}
+      #welcome.intro .line:after{animation:logo-line .95s ease-in-out both}
+      #welcome.leaving{animation:logo-out .18s ease-in forwards;pointer-events:none}
     }
     @keyframes logo-in{from{opacity:0;transform:translateY(12px) scale(.88)}}
     @keyframes logo-light{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
@@ -68,7 +75,8 @@
       }
     }catch{/* Skip the intro when session storage is unavailable. */}
   </script>
-  <div id="root"></div>
+  <noscript><style>#root .initial-wait{display:none}</style></noscript>
+  <div id="root"><div class="initial-wait" role="status" style="text-align:center;padding:16vh 0;font:600 16px system-ui">Loading Clutch Kitchen…</div></div>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

@@ -3,19 +3,19 @@ import {useOffer,Discount} from './Offers'
 import {KitchenStatus} from './Kitchen'
 import {SavedProvider} from './Saved'
 import {ResetPage} from './Account'
-import OrderHistory from './OrderHistory'
+import './history.css'
 import {AccountMenu,useAccount} from './Account'
-import AboutPage from './AboutPage'
+import './about.css'
 import Home from './Home'
 import {Architecture,PaymentResult} from './Pages'
 import {config,loadStore,watchStore,staticPreview} from './store'
 import {packages} from './CateringPage'
-import Admin from './Admin'
+
 import CateringPage from './CateringPage'
 import Tracking from './Tracking'
-import Checkout from './Checkout'
+import './checkout.css'
 import ChatWidget from './ChatWidget'
-import {useState,useRef,useEffect} from 'react'
+import {lazy,Suspense,useState,useRef,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {ShoppingBag, ArrowDownRight, Plus, Minus, X, ArrowUp, Menu, Trash2} from 'lucide-react'
 import '@fontsource/anton/latin-400.css'
@@ -28,6 +28,10 @@ import MenuPage,{items,line,cartSummary,money} from './MenuPage'
 import ThemeSwitch from './ThemeSwitch'
 import './theme.css'
 import './navigation.css'
+const OrderHistory=lazy(()=>import('./OrderHistory'))
+const AboutPage=lazy(()=>import('./AboutPage'))
+const Admin=lazy(()=>import('./Admin'))
+const Checkout=lazy(()=>import('./Checkout'))
 const payment=new URLSearchParams(location.search).get('payment')
 const architecture=location.pathname==='/architecture'
 const isTrack=location.pathname.replace(/\/$/,'')==='/track'
@@ -224,14 +228,14 @@ async function start(){
   if(!architecture && !location.pathname.startsWith('/admin')){
     await Promise.all([
       loadStore(items,packages,intro?Math.max(500,Math.ceil(3500-elapsed)):undefined),
-      intro&&new Promise(resolve=>setTimeout(resolve,Math.max(0,2700-elapsed)))
+      intro&&new Promise(resolve=>setTimeout(resolve,Math.max(0,950-elapsed)))
     ])
   }
-  root.render(location.pathname.replace(/\/$/,'')==='/admin'?<Admin/>:<App/>)
+  root.render(<Suspense fallback={<p role="status" style={{padding:"12vh 5%",textAlign:"center"}}>Loading Clutch Kitchen…</p>}>{location.pathname.replace(/\/$/,'')==='/admin'?<Admin/>:<App/>}</Suspense>)
   requestAnimationFrame(()=>{
     if(!intro)return splash.remove()
     splash.classList.add('leaving')
-    setTimeout(()=>splash.remove(),310)
+    setTimeout(()=>splash.remove(),190)
   })
 }
 start()

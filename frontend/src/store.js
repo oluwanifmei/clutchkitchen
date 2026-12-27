@@ -41,7 +41,12 @@ async function refresh(items,packages,timeout=10000){
     return false
   }
   let data
-  try{ data=await api('storefront',{cache:'no-store',signal:AbortSignal.timeout(timeout)}) }
+  const early=window.ckStoreRequest
+  delete window.ckStoreRequest
+  try{
+    data=early?await early:await api('storefront',{cache:'no-store',signal:AbortSignal.timeout(timeout)})
+    if(!data)throw Error('Storefront unavailable')
+  }
   catch{
     const changed=config.online
     config.online=false

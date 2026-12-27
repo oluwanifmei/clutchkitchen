@@ -54,7 +54,7 @@ export function renderPage(html, path, origin) {
       tags.push('<script type="application/ld+json">'+JSON.stringify(business).replaceAll('<','\\u003c')+'</script>')
     }
     const links = [...pages].map(([href,[label]])=>'<a href="'+href+'">'+escape(label.split(' | ')[0])+'</a>').join(' · ')
-    html = html.replace('<div id="root"></div>','<noscript><h1>'+escape(title)+'</h1><p>'+escape(description)+'</p>'+links+'<p>Enable JavaScript to order or call <a href="tel:+2347037654841">07037654841</a>.</p></noscript><div id="root"></div>')
+    html = html.replace('<div id="root">','<noscript><h1>'+escape(title)+'</h1><p>'+escape(description)+'</p>'+links+'<p>Enable JavaScript to order or call <a href="tel:+2347037654841">07037654841</a>.</p></noscript><div id="root">')
   }
   return html.replace(/<title>.*?<\/title>/,()=>tags.join('\n  ')).replace(/<meta name="robots" content="noindex">/,'')
 }
