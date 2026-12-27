@@ -1,3 +1,4 @@
+import {renderPage} from './seo.mjs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
@@ -65,5 +66,11 @@ function subpathPlugin() {
 export default defineConfig({
   base,
   server: { proxy: { '/api': 'http://127.0.0.1:3001' } },
-  plugins: [subpathPlugin(), react(), tailwind()].filter(Boolean)
+  plugins: [{
+    name:'local-page-previews',apply:'serve',
+    transformIndexHtml(html,ctx){
+      const path=(ctx.originalUrl||ctx.path).split('?')[0].replace(/\/$/,'')||'/'
+      return renderPage(html,path,'http://127.0.0.1:5173')
+    }
+  },subpathPlugin(), react(), tailwind()].filter(Boolean)
 })

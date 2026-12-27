@@ -1,5 +1,6 @@
+import {renderPage,sitemap} from '../frontend/seo.mjs'
 import {fileURLToPath} from 'node:url'
-import {existsSync} from 'node:fs'
+import {existsSync,readFileSync} from 'node:fs'
 import {cleanMedia} from './lib/media.js'
 import {validateDeployment} from './lib/production.js'
 import {storyMedia} from './lib/stories.js'
@@ -33,10 +34,20 @@ if(process.env.SERVE_STOREFRONT==='true'){
     res.set({'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'})
     next()
   })
+  const origin=new URL(process.env.FRONTEND_URL||'http://127.0.0.1:3001').origin
+  const template=readFileSync(index,'utf8')
+  app.get('/robots.txt',(req,res)=>res.type('text').send('User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml\n'))
+  app.get('/sitemap.xml',(req,res)=>res.type('xml').send(sitemap(origin)))
+  app.get('/index.html',(req,res)=>res.redirect(301,'/'))
+  app.use((req,res,next)=>{
+    if(req.path.startsWith('/api/'))res.set('X-Robots-Tag','noindex')
+    next()
+  })
   app.use('/assets',express.static(dist+'assets',{immutable:true,maxAge:'1y'}))
   app.use(express.static(dist,{index:false,redirect:false}))
   app.get(['/','/menu','/checkout','/about','/track','/admin','/orders','/catering','/reset-password','/policies'],(req,res)=>{
-    res.set('Cache-Control','no-cache').sendFile(index)
+    const path=req.path.toLowerCase().replace(/\/$/,'')||'/'
+    res.set('Cache-Control','no-cache').send(renderPage(template,path,origin))
   })
 }
 app.use((req,res,next)=>{
