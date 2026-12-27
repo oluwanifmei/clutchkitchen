@@ -1,3 +1,4 @@
+import {PolicyNotice} from './Policies'
 import {CodeField,Discount} from './Offers'
 import {KitchenStatus} from './Kitchen'
 import {AddressBook} from './Saved'
@@ -168,7 +169,7 @@ export default function Checkout({cart,total,edit,user,offer}){
         <div className="bill grand" aria-live="polite">Total<b key={amount}>{amount}</b></div>
         {!review&&<><div className="bank">{method==='paystack_test'?<CreditCard size={19}/>:<Landmark size={19}/>} {method==='paystack_test'?'Paystack test mode':method==='bank_transfer'?'Manual bank transfer':blocked?'Payments unavailable':'Demo checkout · No charge'}</div>
         {error&&<p role="alert">{error}</p>}
-        <button form="details" disabled={blocked||busy||closed||!config.online||offer.pending||offer.quote?.failed} type="submit" className="cta">{blocked?'Checkout unavailable':closed?config.kitchen.label:busy?'Placing order…':method==='paystack_test'?'Pay with Paystack (test)':method==='bank_transfer'?'Place order & view bank details':'Review order'} <ArrowRight size={20}/></button></>}
+        <PolicyNotice order/><button form="details" disabled={blocked||busy||closed||!config.online||offer.pending||offer.quote?.failed} type="submit" className="cta">{blocked?'Checkout unavailable':closed?config.kitchen.label:busy?'Placing order…':method==='paystack_test'?'Pay with Paystack (test)':method==='bank_transfer'?'Place order & view bank details':'Review order'} <ArrowRight size={20}/></button></>}
       </aside>
     </section>
   </main>

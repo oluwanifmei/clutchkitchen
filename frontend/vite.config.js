@@ -32,7 +32,7 @@ function subpathPlugin() {
     )
     // JS string literals for local images and routes (not /api/ or already prefixed)
     out = out.replace(
-      /(['"])\/((?:[0-9a-zA-Z_-]+\.(?:jpg|png|svg|webp))|(?:menu|catering|track|about|checkout|admin|architecture)(?:[/?#][^'"]*)?)\1/g,
+      /(['"])\/((?:[0-9a-zA-Z_-]+\.(?:jpg|png|svg|webp))|(?:policies|menu|catering|track|about|checkout|admin|architecture)(?:[/?#][^'"]*)?)\1/g,
       `$1${prefix}/$2$1`
     )
     // Dynamic gallery/package paths: '/'+id+'.jpg'

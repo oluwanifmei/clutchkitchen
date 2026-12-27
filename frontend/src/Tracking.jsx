@@ -195,6 +195,7 @@ function Status({order,test=false,onUpdated,sync}){
       <div className="bill"><b className="track-ref">{reference}</b><button aria-label="Copy reference" onClick={copy}><Copy size={17}/></button></div>
       <div role="status">{notice}</div>
       <div className="bank">{delivery?<Bike/>:<Store/>}{delivery?zone?'Delivery · '+zone:'Delivery':'Kitchen pickup'}</div>
+      <div className="policy-notice">Need help? <a href="/policies#cancellation" target="_blank" rel="noopener">Cancellations</a> · <a href="/policies#refunds" target="_blank" rel="noopener">Refunds</a></div>
       <div className="bill">Payment<b>{test?rejected?'New receipt needed':paid?'Verified':order.payment_status==='proof_uploaded'?'Under review':order.payment_status.replaceAll('_',' '):'Demo only'}</b></div>
       {!test&&<>{items.map(({name,image,details,count,price},i)=><div className="order-item" key={i}>
         <img src={image} alt=""/><div>{count} × {name}<br/><small>{details}</small></div><b>{money(count*price)}</b>

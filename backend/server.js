@@ -35,7 +35,7 @@ if(process.env.SERVE_STOREFRONT==='true'){
   })
   app.use('/assets',express.static(dist+'assets',{immutable:true,maxAge:'1y'}))
   app.use(express.static(dist,{index:false,redirect:false}))
-  app.get(['/','/menu','/checkout','/about','/track','/admin','/orders','/catering','/reset-password'],(req,res)=>{
+  app.get(['/','/menu','/checkout','/about','/track','/admin','/orders','/catering','/reset-password','/policies'],(req,res)=>{
     res.set('Cache-Control','no-cache').sendFile(index)
   })
 }

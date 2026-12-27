@@ -1,3 +1,4 @@
+import {PolicyNotice} from './Policies'
 import {AddressBook} from './Saved'
 import ThemeSwitch from './ThemeSwitch'
 import {useEffect,useRef,useState} from 'react'
@@ -68,6 +69,7 @@ export function AccountForm({onLogin}){
     <div className="pass-field"><label>Password<input key={String(register)} required name="password" type={visible?'text':'password'} placeholder={register?'Choose a passphrase':'Enter your password'} minLength={register?8:1} autoComplete={register?'new-password':'current-password'} onChange={e=>setLength(Array.from(e.target.value).length)}/></label>
       <button type="button" aria-label={visible?'Hide password':'Show password'} onClick={()=>reveal(v=>!v)}>{visible?<EyeOff size={19}/>:<Eye size={19}/>}</button>
     </div>
+    {register&&<PolicyNotice/>}
     {!register&&<button className="auth-switch forgot" disabled={busy} type="button" onClick={()=>setForgot(true)}>Forgot password?</button>}
     {register&&<small className="pass-hint" aria-live="polite">{length>=8?<><Check size={15}/> Minimum length reached</>:length?(8-length)+' more '+(length===7?'character':'characters')+' needed':'Use at least 8 characters'}</small>}
     {error&&<div role="alert">{error}</div>}

@@ -1,3 +1,4 @@
+import {PolicyNotice} from './Policies'
 import WhatsAppDraft from './WhatsAppDraft'
 import {money} from './MenuPage'
 import {api,config} from './store'
@@ -176,7 +177,7 @@ export default function CateringPage(){
         {receipt&&<div className="quote-ref" role="status"><Check/> Reference {receipt}</div>}
         <dl>{summary.map(([key,value])=><div key={key}><dt>{key==='Location'?'Venue':key}</dt><dd>{key==='Date'?new Date(value+'T12:00:00').toLocaleDateString('en-GB',{dateStyle:'long'}):value}</dd></div>)}</dl>
         <small>{receipt?'We’ll contact you to discuss availability and pricing. Your date is not yet reserved.':'We’ll check availability and contact you with a quote. Sending this request does not reserve your date.'}</small>
-        {payload?<button className="cta" disabled={sending} onClick={send}>{sending?'Sending…':'Send request'} <ArrowRight size={18}/></button>:<button className="cta" onClick={()=>preview.current.close()}>Done</button>}
+        {payload&&<PolicyNotice order/>}{payload?<button className="cta" disabled={sending} onClick={send}>{sending?'Sending…':'Send request'} <ArrowRight size={18}/></button>:<button className="cta" onClick={()=>preview.current.close()}>Done</button>}
         {receipt&&<WhatsAppDraft phone={config.profile.public_whatsapp} text={'Hello Clutch Kitchen, I’d like to discuss catering enquiry '+receipt+'.'}>Discuss on WhatsApp</WhatsAppDraft>}
         <div className="quote-actions">{payload&&<button disabled={sending} onClick={()=>preview.current.close()}>Edit request</button>}<button onClick={copy}><Copy size={16}/> Copy request</button></div>
         <div role="status">{notice}</div>

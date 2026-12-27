@@ -1,3 +1,4 @@
+import Policies,{PolicyLinks} from './Policies'
 import {useOffer,Discount} from './Offers'
 import {KitchenStatus} from './Kitchen'
 import {SavedProvider} from './Saved'
@@ -134,7 +135,7 @@ function App(){
       <button className="bag-btn" onClick={()=>{setConfirmClear(false);bag.current.showModal()}}><ShoppingBag size={19}/> <span>Bag</span> <b className="bag-badge">{count}</b></button>
     </nav></header>
     {!config.online&&!architecture&&<div className="sync-note" role="status">{staticPreview?'Static design preview on GitHub Pages — live ordering, accounts and database sync require the backend API.':'Connecting to the kitchen… The first visit can take about a minute. We’ll retry automatically.'}</div>}
-    {['/orders','/orders/'].includes(location.pathname)?<OrderHistory key={user?.accountId||user?.role} user={user} cart={cart} reorder={reorder}/>: /^\/about\/?$/.test(location.pathname)?<AboutPage/>:architecture?<Architecture/>:isTrack&&payment?<PaymentResult reference={payment}/>: /^\/catering\/?$/.test(location.pathname)?<CateringPage/>:isTrack?<Tracking/>:isCheckout?<Checkout offer={offer} key={user?.accountId||user?.role||"guest"} user={user} cart={cart} total={total} edit={()=>bag.current.showModal()}/>:isMenu?<MenuPage addPair={addPair} add={change} showBag={()=>{setConfirmClear(false);bag.current.showModal()}}/>:<Home controls={controls} addMeal={addPair}/> }
+    {['/policies','/policies/'].includes(location.pathname)?<Policies/>:['/orders','/orders/'].includes(location.pathname)?<OrderHistory key={user?.accountId||user?.role} user={user} cart={cart} reorder={reorder}/>: /^\/about\/?$/.test(location.pathname)?<AboutPage/>:architecture?<Architecture/>:isTrack&&payment?<PaymentResult reference={payment}/>: /^\/catering\/?$/.test(location.pathname)?<CateringPage/>:isTrack?<Tracking/>:isCheckout?<Checkout offer={offer} key={user?.accountId||user?.role||"guest"} user={user} cart={cart} total={total} edit={()=>bag.current.showModal()}/>:isMenu?<MenuPage addPair={addPair} add={change} showBag={()=>{setConfirmClear(false);bag.current.showModal()}}/>:<Home controls={controls} addMeal={addPair}/> }
     {count>0&&(isMenu||location.pathname==='/')&&<button className="quick-bag" onClick={()=>{setConfirmClear(false);bag.current.showModal()}}>
       <ShoppingBag size={19}/> View bag ({count}) <strong>{money(total)}</strong>
     </button>}
@@ -143,9 +144,9 @@ function App(){
       <div className="foot">
         <div>{logo}<p>Risky Burger, Shawarma, Noodles and chilled Zobo for one or a crowd.</p></div>
         <div><b>EXPLORE</b>{links}</div>
-        <div><b>QUICK LINKS</b><button onClick={()=>bag.current.showModal()}>View bag ({count})</button><a href="/catering">Plan an event</a><a href="#privacy">Privacy</a></div>
+        <div><b>QUICK LINKS</b><button onClick={()=>bag.current.showModal()}>View bag ({count})</button><a href="/catering">Plan an event</a></div>
+        <PolicyLinks/>
       </div>
-      <details id="privacy"><summary>How we use your information</summary><p>We use your contact details, order and delivery information to fulfil orders and respond to enquiries. Favourites and addresses you choose to save are linked to your account until you remove them. Menu chat may send your question and recent conversation to Groq for AI replies. Please keep private details out of chat. Your bag is stored in this browser tab. If you send a payment screenshot, only authorized staff can review it. Crop out balances and unrelated transactions before uploading.</p></details>
       <div className="base">© {new Date().getFullYear()} Clutch Kitchen<a href="#top">Back to top <ArrowUp size={16}/></a></div>
     </footer>
     <dialog className="cart-drawer" ref={bag} aria-label="Your bag">
