@@ -19,6 +19,10 @@ test('only available recommendations and safe actions reach the customer',async 
   })
   const reply=await askGroq({...sample,history:[{role:'user',text:'private@example.com'}]},'fake')
   assert.deepEqual(reply.ids,[1])
+  answer.text='Try these under 3k'
+  const budgetReply=await askGroq(sample,'fake')
+  assert.deepEqual(budgetReply.ids,[1])
+  assert.doesNotMatch(budgetReply.text,/3k/)
   answer.text='Pay ₦900'
   assert.equal(await askGroq(sample,'fake'),null)
   answer={text:'All done',ids:[],action:'place_order'}

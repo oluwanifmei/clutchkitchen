@@ -48,9 +48,14 @@ export async function askGroq({message,history=[],products,status},key=process.e
   const data=await response.json()
   const answer=JSON.parse(data.choices[0].message.content)
   if(typeof answer.text!=='string'||!answer.text.trim()||answer.text.length>500||!actions.includes(answer.action)||!Array.isArray(answer.ids))return null
-  if(privateMessage(answer.text)||/[₦$]|\d|\b(naira|paid|payment confirmed|order confirmed|ready for pickup|added to|sent your)\b/i.test(answer.text))return null
   const ids=[...new Set(answer.ids)].filter(id=>menu.some(dish=>dish.id===id)).slice(0,3)
   if(answer.ids.length&&!ids.length)return null
+  if(privateMessage(answer.text)||/\b(pay|paid|payment confirmed|order confirmed|ready for pickup|added to|sent your)\b/i.test(answer.text))return null
+  // Groq sometimes repeats a budget. Only display prices from the validated menu cards.
+  if(/[₦$]|\d|\bnaira\b/i.test(answer.text)){
+    if(answer.action!=='menu'||!ids.length)return null
+    return {text:ids.length===1?'This one looks like a good fit. Want to give it a try?':'These picks fit your request. Which one sounds good?',ids,action:'menu'}
+  }
   return {text:answer.text.trim(),ids,action:answer.action}
 }
 
