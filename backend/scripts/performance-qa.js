@@ -29,6 +29,7 @@ try{
       assert.deepEqual(errors,[])
 
     }
+    await p.evaluate(()=>sessionStorage.setItem('ck-bag',JSON.stringify(Object.fromEntries(Array.from({length:25},(_,i)=>[i,1])))))
     let requests=0
     await p.route('**/api/storefront',route=>++requests===1?route.abort():route.continue())
     await p.goto(base+'/menu')
@@ -36,7 +37,20 @@ try{
     await p.locator('.sync-note').waitFor({state:'detached'})
     assert(requests>=2)
     assert.deepEqual(errors,[])
-    console.log(width,'reconnected')
+    await p.locator('.menu-photo img').first().waitFor()
+    const saved=await p.evaluate(()=>sessionStorage.getItem('ck-bag'))
+    assert(Object.keys(JSON.parse(saved)).length>0)
+    await p.unroute('**/api/storefront')
+    await p.context().setOffline(true)
+    await p.evaluate(()=>window.dispatchEvent(new Event('focus')))
+    await p.locator('.sync-note').waitFor()
+    const retry=p.waitForRequest(r=>r.url()===base+'/api/storefront',{timeout:3500})
+    await p.context().setOffline(false)
+    await retry
+    await p.locator('.sync-note').waitFor({state:'detached'})
+    assert.equal(await p.evaluate(()=>sessionStorage.getItem('ck-bag')),saved)
+    assert.deepEqual(errors,[])
+    console.log(width,'initial retry, online recovery and saved bag passed')
     await p.close()
   }
 }finally{await browser?.close();server.close()}

@@ -12,12 +12,14 @@ export function watchStore(update){
   const refresh=()=>{if(!document.hidden)update()}
   const timer=setInterval(refresh,15000)
   const reconnect=!config.online?setTimeout(refresh,1500):null
+  window.addEventListener('online',refresh)
   window.addEventListener('focus',refresh)
   document.addEventListener('visibilitychange',refresh)
   channel?.addEventListener('message',refresh)
   return ()=>{
     clearInterval(timer)
     clearTimeout(reconnect)
+    window.removeEventListener('online',refresh)
     window.removeEventListener('focus',refresh)
     document.removeEventListener('visibilitychange',refresh)
     channel?.removeEventListener('message',refresh)
