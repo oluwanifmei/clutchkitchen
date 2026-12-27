@@ -3,7 +3,7 @@ export const api=(path,options={})=>fetch((import.meta.env.VITE_API_URL||'')+'/a
   return r.json()
 })
 export const staticPreview=import.meta.env.VITE_STATIC_PREVIEW==='true'
-export const config={online:false,test:false,bankReady:false,profile:{},reviews:[]}
+export const config={fees:{},online:false,test:false,bankReady:false,profile:{},reviews:[]}
 let last,loading
 const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('ck-catalog'):null
 export function notifyStore(){channel?.postMessage('changed')}
@@ -32,9 +32,10 @@ async function refresh(items,packages,timeout=10000){
   if(staticPreview){
     // GitHub Pages has no backend API; keep built-in sample menu & packages visible for design preview.
     items.forEach((item,idx)=>{if(!item)return;item.id=item.id??idx+1;item.available=true;if(item.featured===undefined)item.featured=[1,5,8].includes(idx)})
+    config.fees={'UI':800,'Within Agbowo':800,Bodija:1500,Ojoo:1500,Ajibode:1500,Dugbe:2200}
     config.profile={
       location:'Sample pickup location (preview mode)',
-      service_areas:'Sample delivery areas (preview mode)',
+      service_areas:Object.keys(config.fees).join(', '),
       opening_hours:'Mon–Sat · Preview hours'
     }
     return false
@@ -51,7 +52,7 @@ async function refresh(items,packages,timeout=10000){
   const fingerprint=JSON.stringify(data)
   if(last===fingerprint&&config.online)return false
   last=fingerprint
-  Object.assign(config,{online:true,stories:data.stories||[],offers:data.offers||[],kitchen:data.kitchen,profile:data.profile,test:Boolean(data.test),bankReady:Boolean(data.bankReady),reviews:Array.isArray(data.reviews)?data.reviews:[]})
+  Object.assign(config,{online:true,fees:data.fees||{},stories:data.stories||[],offers:data.offers||[],kitchen:data.kitchen,profile:data.profile,test:Boolean(data.test),bankReady:Boolean(data.bankReady),reviews:Array.isArray(data.reviews)?data.reviews:[]})
   // Keep original bag slots stable when products are removed or reactivated.
   const original=[2,1,3,4]
   items.forEach(item=>{if(item)item.available=false})

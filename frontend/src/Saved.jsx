@@ -1,3 +1,4 @@
+import {config} from './store'
 import {createPortal} from 'react-dom'
 import {createContext,useContext,useEffect,useRef,useState} from 'react'
 import {ArrowRight,Heart,MapPin,Plus,Pencil,Trash2,X,Check} from 'lucide-react'
@@ -6,7 +7,6 @@ import './saved.css'
 
 const Saved=createContext(null)
 export const useSaved=()=>useContext(Saved)
-export const fees={'Zone A':800,'Zone B':1500,'Zone C':2200}
 
 export function SavedProvider({user,children}){
   const customer=user?.role==='customer'
@@ -114,17 +114,17 @@ export function AddressBook({select,draft}){
         {loaded&&(editing?<form onSubmit={submit} className="address-edit">
           <label>Label<input required name="label" maxLength={32} pattern=".*\S.*" defaultValue={editing.label} placeholder="Home, work or hostel"/></label>
           <label>Delivery address<input required name="address" maxLength={240} pattern=".*\S.*" defaultValue={editing.address} placeholder="House number, street and area" autoComplete="street-address"/></label>
-          <label>Delivery zone<select name="zone" required defaultValue={editing.zone}>
-            <option value="">Select a zone</option>
-            {Object.entries(fees).map(([zone,cost])=><option key={zone} value={zone}>{zone} · ₦{cost.toLocaleString('en-NG')}</option>)}
+          <label>Delivery area<select name="zone" required defaultValue={editing.zone}>
+            <option value="">Select an area</option>
+            {Object.entries(config.fees).map(([zone,cost])=><option key={zone} value={zone}>{zone} · ₦{cost.toLocaleString('en-NG')}</option>)}
           </select></label>
           <button className="address-primary" disabled={busy}><Check size={18}/>{busy?'Saving…':'Save address'}</button>
           <button type="button" disabled={busy} onClick={()=>{edit(null);warn('')}}>Cancel</button>
         </form>:<>
           <div className="address-count">{rows.length} of 5 saved</div>
-          {!rows.length&&<div className="address-empty"><MapPin size={31}/>Save a delivery spot to fill in your address and zone at checkout.</div>}
+          {!rows.length&&<div className="address-empty"><MapPin size={31}/>Save a delivery spot to fill in your address and area at checkout.</div>}
           {rows.map(row=><div className="address-row" key={row.id}>
-            <div className="address-title"><strong>{row.label}</strong><small>{row.zone} · ₦{fees[row.zone].toLocaleString('en-NG')}</small></div>
+            <div className="address-title"><strong>{row.label}</strong><small>{row.zone} · ₦{config.fees[row.zone]?.toLocaleString('en-NG')}</small></div>
             <div>{row.address}</div>
             {removing===row.id?<div className="address-tools">Remove this address?
               <button type="button" disabled={busy} onClick={()=>remove(null)}>Keep</button>

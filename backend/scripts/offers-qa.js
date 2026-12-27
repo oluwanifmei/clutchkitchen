@@ -62,7 +62,7 @@ try{
  const subtotal=products[0].price+products[1].price
  const items=products.map(p=>({id:p.id,choice:p.options.choices[0],quantity:1,extras:[]}))
  const baseOffer={starts:'2026-01-01',ends:'2099-12-31',enabled:true,minimum:0,percent:false}
- const order={customer:'Test Guest',email:'guest@example.invalid',phone:'08000000000',delivery:true,zone:'Zone A',address:'Test street',items,expected:subtotal+800-500,code:'VIP500'}
+ const order={customer:'Test Guest',email:'guest@example.invalid',phone:'08000000000',delivery:true,zone:'UI',address:'Test street',items,expected:subtotal+800-500,code:'VIP500'}
  await pool.query("update pg_temp.settings set value=$1 where key='kitchen_availability'",[JSON.stringify({revision:0,automatic:false,paused:false,minutes:null,days:Array(7).fill(null)})])
  for(const width of [390,1440]){
    await pool.query('delete from pg_temp.kitchen_offers')

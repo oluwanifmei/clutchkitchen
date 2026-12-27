@@ -1,3 +1,4 @@
+import {rates,areas} from './delivery.js'
 import {storeMedia} from './media.js'
 import {production} from './production.js'
 import {calculateOffer} from './offers.js'
@@ -61,16 +62,16 @@ export async function quote(req,res){
   res.set('Cache-Control','no-store').json({subtotal,...offer})
 }
 
-async function createOrder(body,provider,{requireEmail,accountId=null}){
+async function createOrder(body,provider,{requireEmail,accountId=null,recipient=null}){
   const {items,email,phone,customer,address,delivery,zone,notes,expected}=body||{}
-  const fee=delivery?DELIVERY_FEES.get(zone):0
+  let fee=0
   const cleanEmail=typeof email==='string'?email.trim():''
   const cleanNotes=typeof notes==='string'?notes.trim().slice(0,500):null
-  if(typeof delivery!=='boolean'||fee===undefined||!Array.isArray(items)||!items.length||items.length>50||
+  if(typeof delivery!=='boolean'||(delivery&&!areas.includes(zone))||!Array.isArray(items)||!items.length||items.length>50||
     !items.every(i=>Number.isInteger(i?.id))||typeof customer!=='string'||!customer.trim()||
     !/^(0|\+234)[789]\d{9}$/.test(String(phone||'').replaceAll(' ',''))||
     ((requireEmail||cleanEmail)&&!/^\S+@\S+\.\S+$/.test(cleanEmail))||
-    (delivery&&(typeof address!=='string'||!address.trim())))return {status:400}
+    (delivery&&(typeof address!=='string'||!address.trim()||address.trim().length>240)))return {status:400}
   const retryKey=provider==='bank_transfer'?body.checkoutKey:undefined
   if(retryKey!==undefined&&(typeof retryKey!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(retryKey)))return {status:400}
   const digest=value=>createHash('sha256').update(value).digest('hex')
@@ -85,16 +86,20 @@ async function createOrder(body,provider,{requireEmail,accountId=null}){
     if(key){
       // Serialize simultaneous attempts before looking for a committed response.
       await db.query('select pg_advisory_xact_lock(hashtextextended($1,0))',[key])
-      const {rows:[previous]}=await db.query('select order_number,total,delivery_fee,payment_expires_at,checkout_payload from orders where checkout_key=$1',[key])
+      const {rows:[previous]}=await db.query('select order_number,total,delivery_fee,payment_expires_at,checkout_payload,transfer_recipient from orders where checkout_key=$1',[key])
       if(previous){
         await db.query('rollback')
         if(previous.checkout_payload!==payload)return {status:409}
-        return {status:201,replay:true,ref:previous.order_number,total:previous.total,fee:previous.delivery_fee,expiresAt:previous.payment_expires_at}
+        return {status:201,replay:true,recipient:previous.transfer_recipient,ref:previous.order_number,total:previous.total,fee:previous.delivery_fee,expiresAt:previous.payment_expires_at}
       }
     }
     if(!(await readKitchen(db,true)).status.accepting){
       await db.query('rollback')
       return {status:423}
+    }
+    if(delivery){
+      fee=(await rates(db,true))[zone]
+      total+=fee
     }
     const {rows}=await db.query('select id,name,price,options from products where is_available and id=any($1::int[]) for share',[items.map(i=>i.id)])
     const lines=[]
@@ -110,8 +115,8 @@ async function createOrder(body,provider,{requireEmail,accountId=null}){
     if(total!==expected)throw Error('invalid')
     const buyer=await db.query('insert into customers(name,email,phone) values($1,$2,$3) returning id',[customer.trim(),cleanEmail||null,String(phone).trim()])
     const order=await db.query(
-      "insert into orders(order_number,customer_id,type,address,total,delivery_fee,notes,provider,account_id,discount,offer_title,payment_expires_at,checkout_key,checkout_payload) values($1,$2,$3,$4,$5,$6,$7,$8,$10,$11,$12,now()+($9::int * interval '1 minute'),$13,$14) returning id,payment_expires_at",
-      [ref,buyer.rows[0].id,delivery?'delivery':'pickup',delivery?address.trim():null,total,fee,cleanNotes,provider,TRANSFER_EXPIRY_MINUTES,accountId,offer.discount,offer.title,key,payload]
+      "insert into orders(order_number,customer_id,type,address,total,delivery_fee,notes,provider,account_id,discount,offer_title,payment_expires_at,checkout_key,checkout_payload,transfer_recipient,delivery_area) values($1,$2,$3,$4,$5,$6,$7,$8,$10,$11,$12,now()+($9::int * interval '1 minute'),$13,$14,$15,$16) returning id,payment_expires_at",
+      [ref,buyer.rows[0].id,delivery?'delivery':'pickup',delivery?address.trim():null,total,fee,cleanNotes,provider,TRANSFER_EXPIRY_MINUTES,accountId,offer.discount,offer.title,key,payload,recipient,delivery?zone:null]
     )
     expiresAt=order.rows[0].payment_expires_at
     for(const row of lines)await db.query('insert into order_items(order_id,product_id,quantity,unit_price,selection,product_name) values($1,$2,$3,$4,$5,$6)',[order.rows[0].id,...row])
@@ -130,7 +135,8 @@ export async function createTransferOrder(req,res){
   if(!bank.ready)return res.status(503).json({error:'Bank transfer details are not configured yet.'})
   const user=await session(req)
   if(req.body?.saveToAccount&&user?.role!=='customer')return res.sendStatus(401)
-  const result=await createOrder(req.body,'bank_transfer',{requireEmail:false,accountId:user?.accountId})
+  const recipient={bank_name:bank.bank_name,account_number:bank.account_number,account_name:bank.account_name}
+  const result=await createOrder(req.body,'bank_transfer',{requireEmail:false,accountId:user?.accountId,recipient})
   if(result.status!==201)return res.sendStatus(result.status)
   if(!result.replay)orderEmail({email:result.email,total:result.total,type:req.body.delivery?'delivery':'pickup',status:'received'},result.ref,result.summary).catch(()=>{})
   if(!result.replay)notifyOwner(
@@ -143,7 +149,7 @@ export async function createTransferOrder(req,res){
     delivery_fee:result.fee,
     provider:'bank_transfer',
     payment_expires_at:result.expiresAt,
-    bank:{bank_name:bank.bank_name,account_number:bank.account_number,account_name:bank.account_name}
+    bank:result.recipient||recipient
   })
 }
 
@@ -253,7 +259,7 @@ export async function orderStatus(req,res){
   if(!validRef(req.params.reference))return res.sendStatus(400)
   await expireUnpaidOrders().catch(()=>{})
   const {rows}=await database().query(
-    `select status,payment_status,total,discount,offer_title,type,provider,payment_expires_at,delivery_fee,cancellation_reason,rejection_reason,refund_reason,refunded_at,
+    `select status,payment_status,total,discount,offer_title,type,provider,payment_expires_at,delivery_fee,delivery_area,transfer_recipient,cancellation_reason,rejection_reason,refund_reason,refunded_at,
       (select json_agg(json_build_object('name',coalesce(i.product_name,p.name),
         'count',i.quantity,'price',i.unit_price,'options',i.selection) order by i.id)
        from order_items i left join products p on p.id=i.product_id where i.order_id=o.id) as lines
@@ -261,9 +267,9 @@ export async function orderStatus(req,res){
     [req.params.reference]
   )
   if(!rows.length)return res.sendStatus(404)
-  const order=rows[0]
+  const {transfer_recipient,...order}=rows[0]
   if(order.provider==='bank_transfer'&&['awaiting_payment','proof_uploaded'].includes(order.payment_status)){
-    const bank=await readBankDetails()
+    const bank=transfer_recipient?{...transfer_recipient,ready:true}:await readBankDetails()
     if(bank.ready)order.bank={bank_name:bank.bank_name,account_number:bank.account_number,account_name:bank.account_name}
   }
   res.set('Cache-Control','no-store').json(order)

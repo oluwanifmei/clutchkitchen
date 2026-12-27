@@ -1,6 +1,6 @@
 import {CodeField,Discount} from './Offers'
 import {KitchenStatus} from './Kitchen'
-import {AddressBook,fees} from './Saved'
+import {AddressBook} from './Saved'
 import {startPreview} from './Tracking'
 import {useEffect,useRef,useState} from 'react'
 import {Bike,Store,Landmark,CreditCard,ArrowRight,ArrowLeft,ShoppingBag} from 'lucide-react'
@@ -25,6 +25,7 @@ export default function Checkout({cart,total,edit,user,offer}){
   },[config.bankReady,config.test])
   const blocked=import.meta.env.PROD&&method==='demo'
   const closed=config.kitchen?.accepting===false
+  const fees=config.fees
   const fee=delivery?fees[zone]:0
   const amount=fee===undefined?'—':money(total+fee)
   const [busy,setBusy]=useState(false)
@@ -95,17 +96,17 @@ export default function Checkout({cart,total,edit,user,offer}){
         <div className="panel">
           <h3>Delivery or <em>pickup?</em></h3>
           <div className="methods">
-            <button type="button" aria-pressed={delivery} onClick={()=>setDelivery(true)}><Bike/><span>Delivery<small aria-hidden="true">From {money(fees['Zone A'])}</small></span></button>
+            <button type="button" aria-pressed={delivery} onClick={()=>setDelivery(true)}><Bike/><span>Delivery<small aria-hidden="true">From {money(Math.min(...Object.values(fees)))}</small></span></button>
             <button type="button" aria-pressed={!delivery} onClick={()=>setDelivery(false)}><Store/><span>Pickup<small aria-hidden="true">Free at the kitchen</small></span></button>
           </div>
           {delivery?<div className="zone-fields fields">
             {user?.role==='customer'&&<AddressBook draft={{address,zone}} select={row=>{setAddress(row.address);setZone(row.zone)}}/>}
-            <label>Delivery zone<select required value={zone} onChange={e=>setZone(e.target.value)}>
-              <option value="">Select a delivery zone</option>
+            <label>Delivery area<select required value={zone} onChange={e=>setZone(e.target.value)}>
+              <option value="">Select a delivery area</option>
               {Object.entries(fees).map(([name,value])=><option key={name} value={name}>{name} · {money(value)}</option>)}
             </select></label>
-            <label>Delivery address<input name="address" value={address} onChange={e=>setAddress(e.target.value)} autoComplete="street-address" required pattern=".*\S.*" placeholder="House number, street and area"/></label>
-            {config.profile.service_areas&&<small className="zone-list">Delivery areas · {config.profile.service_areas}</small>}
+            <label>Delivery address<input name="address" maxLength={240} value={address} onChange={e=>setAddress(e.target.value)} autoComplete="street-address" required pattern=".*\S.*" placeholder="House number, street and area"/></label>
+            <small className="zone-list">Area missing? <a href="/about#contact">Contact the kitchen</a> before ordering, or choose free pickup.</small>
           </div>:<p>Free pickup · {config.profile.location||'Clutch Kitchen'}{config.profile.opening_hours&&<><br/>{config.profile.opening_hours}</>}</p>}
         </div>
         <div className="panel">
@@ -163,7 +164,7 @@ export default function Checkout({cart,total,edit,user,offer}){
         {cartSummary(cart).extrasSubtotal>0&&<div className="bill">Subtotal<b>{money(total)}</b></div>}
         {hasRealPayment&&<CodeField offer={offer}/>}
         <Discount offer={offer}/>
-        <div className="bill">{delivery?'Delivery fee':'Pickup'}<b>{delivery?fee===undefined?'Choose a zone':money(fee):'Free'}</b></div>
+        <div className="bill">{delivery?'Delivery fee':'Pickup'}<b>{delivery?fee===undefined?'Choose an area':money(fee):'Free'}</b></div>
         <div className="bill grand" aria-live="polite">Total<b key={amount}>{amount}</b></div>
         {!review&&<><div className="bank">{method==='paystack_test'?<CreditCard size={19}/>:<Landmark size={19}/>} {method==='paystack_test'?'Paystack test mode':method==='bank_transfer'?'Manual bank transfer':blocked?'Payments unavailable':'Demo checkout · No charge'}</div>
         {error&&<p role="alert">{error}</p>}

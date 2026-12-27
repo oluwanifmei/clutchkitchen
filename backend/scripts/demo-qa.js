@@ -28,7 +28,7 @@ try{
     await p.click('.confirm')
     await p.click('.bag-actions .cta')
     if(delivery){
-      await p.selectOption('#details select','Zone A')
+      await p.selectOption('#details select','UI')
       await fill(p,{address:'Demo street'})
     }else await p.getByRole('button',{name:'Pickup'}).click()
     await fill(p,{customer:'Sample customer',phone:'08000000000'})

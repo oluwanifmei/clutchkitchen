@@ -1,3 +1,4 @@
+import {rates,areas,saveRates} from './delivery.js'
 import {stories,storyRoutes} from './stories.js'
 import {listOffers,manageOffer} from './offers.js'
 import {readKitchen,updateKitchen} from './kitchen.js'
@@ -61,13 +62,14 @@ admin.post('/password',rateLimit({windowMs:900000,limit:5,skipSuccessfulRequests
   res.json({changed:true})
 })
 storyRoutes(admin)
+admin.post('/delivery-fees',saveRates)
 admin.post('/offers',manageOffer)
 admin.post('/kitchen',updateKitchen)
 admin.get('/dashboard',async(req,res)=>{
   const db=database()
   await expireUnpaidOrders(db).catch(()=>{})
   const {rows:orders}=await db.query(`
-    select o.order_number id, c.name buyer,c.phone,o.address,o.notes,o.discount,o.offer_title,o.total amount,o.type='pickup' pickup,
+    select o.order_number id, c.name buyer,c.phone,o.address,o.notes,o.delivery_fee,o.delivery_area,o.transfer_verified_at,o.discount,o.offer_title,o.total amount,o.type='pickup' pickup,
     o.status,o.payment_status,o.provider,o.proof_version,o.cancellation_reason,o.rejection_reason,o.refund_reason,o.refund_reference,o.refunded_at,o.payment_proof_url,o.payment_expires_at,
     (now() at time zone 'Africa/Lagos')::date-(o.created_at at time zone 'Africa/Lagos')::date as day,
     json_agg(json_build_object('name',coalesce(i.product_name,p.name),'quantity',i.quantity,'options',i.selection)) as lines
@@ -87,7 +89,7 @@ admin.get('/dashboard',async(req,res)=>{
   const feedback=await db.query(`select id,customer_name buyer,order_reference,rating,topic,message,is_approved approved,owner_reply reply,created_at::text created
     from feedback order by created_at desc limit 100`).then(r=>r.rows).catch(()=>[])
   const profile=await readProfile()
-  res.json({stories:await stories(true),offers:await listOffers(true),kitchen:await readKitchen(),orders,products,catering,packages,feedback,profile,uploadsReady:true,notifications:{email:emailConfigured(),ownerEmail:Boolean(profile.owner_email||process.env.OWNER_ALERT_EMAIL||process.env.OWNER_EMAIL),whatsapp:Boolean(profile.public_whatsapp)}})
+  res.json({fees:await rates(),stories:await stories(true),offers:await listOffers(true),kitchen:await readKitchen(),orders,products,catering,packages,feedback,profile,uploadsReady:true,notifications:{email:emailConfigured(),ownerEmail:Boolean(profile.owner_email||process.env.OWNER_ALERT_EMAIL||process.env.OWNER_EMAIL),whatsapp:Boolean(profile.public_whatsapp)}})
 })
 admin.post('/orders',async(req,res)=>{
   const {id,step}=req.body
@@ -125,20 +127,21 @@ admin.post('/orders/resolve',async(req,res)=>{
   res.json({updated:true})
 })
 admin.post('/orders/confirm-payment',async(req,res)=>{
-  const {id}=req.body||{}
+  const {id,version,received,amount}=req.body||{}
+  if(received!==true||!Number.isInteger(version)||version<0||!Number.isSafeInteger(amount)||amount<=0)return res.sendStatus(400)
   if(!valid(id)||!/^CK-[a-f0-9-]{36}$/.test(id))return res.sendStatus(400)
   const {rows}=await database().query(
     `update orders o
-     set payment_status='paid', status='confirmed'
+     set payment_status='paid', status='confirmed',transfer_verified_at=now(),transfer_verified_by=$4
      from customers c
      where o.order_number=$1
-       and o.customer_id=c.id
+       and o.customer_id=c.id and o.proof_version=$2 and o.total=$3
        and o.provider='bank_transfer'
        and o.status='received'
        and (o.payment_status='proof_uploaded' or (o.payment_status='awaiting_payment'
          and (o.payment_expires_at is null or o.payment_expires_at > now())))
      returning o.total, o.type, c.email`,
-    [id]
+    [id,version,amount,req.owner.id]
   )
   if(rows[0])orderEmail({...rows[0],status:'confirmed'},id).catch(()=>{})
   res.status(rows.length?200:409).json({confirmed:Boolean(rows.length)})
@@ -226,11 +229,11 @@ async function readProfile(keys=profileKeys){
 export async function profile(req,res){
   const info=await readProfile(publicProfileKeys)
   const {status}=await readKitchen()
-  res.set('Cache-Control','no-store').json({...info,opening_hours:status.hours||info.opening_hours,kitchen:status})
+  res.set('Cache-Control','no-store').json({...info,service_areas:areas.join(', '),opening_hours:status.hours||info.opening_hours,kitchen:status})
 }
 admin.post('/profile',async(req,res)=>{
   const values=profileKeys.map(k=>{
-    const value=req.body[k]??''
+    const value=k==='service_areas'?areas.join(', '):req.body[k]??''
     if(typeof value!=='string')return value
     if(['public_phone','public_whatsapp','account_number','owner_whatsapp'].includes(k))return value.replace(/[ ()-]/g,'')
     return value.trim()

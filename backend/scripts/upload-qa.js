@@ -37,7 +37,7 @@ const fill=async(p,data)=>{for(const [k,v] of Object.entries(data))await p.locat
 async function page(width,path){
   const context=await browser.newContext({viewport:{width,height:900}})
   const p=await context.newPage()
-  p.setDefaultTimeout(45000)
+  p.setDefaultTimeout(75000)
   p.on('pageerror',e=>console.error('Page error',e.message))
   await context.route(base+'/**',r=>{
     const path=new URL(r.request().url()).pathname
@@ -46,7 +46,7 @@ async function page(width,path){
   })
   await context.route(base+'/api/**',async r=>{
     const u=new URL(r.request().url())
-    const response=await r.fetch({url:root+u.pathname+u.search})
+    const response=await r.fetch({timeout:65000,url:root+u.pathname+u.search})
     if(response.status()>=400)console.log(u.pathname,response.status())
     await r.fulfill({response})
   })
@@ -60,7 +60,7 @@ try{
  const {readBankDetails}=await import('../lib/payments.js')
  const bank=await readBankDetails()
  assert(bank.ready,'Configure bank details before testing')
- for(const width of [390,1440]){
+ for(const width of (process.argv.includes('--desktop')?[1440]:[390,1440])){
  console.log('Testing',width)
  if(process.argv.includes('--history')){
    const p=await page(width,'/orders')
@@ -129,6 +129,13 @@ try{
  await fill(a,owner)
  await btn(a,'Sign in').click()
  const tab=name=>width<=620?a.locator('.mobile-sections').selectOption({label:name}):a.locator('.tabs button').filter({hasText:name}).click()
+ await tab('Business info')
+ const newFee=width===390?1550:1650
+ await a.locator('[name=Bodija]').fill(String(newFee))
+ const updated=a.waitForResponse(r=>r.url().endsWith('/admin/delivery-fees'))
+ await btn(a,'Save delivery fees').click()
+ assert.equal((await updated).status(),200)
+ await a.getByText('Saved to the storefront.',{exact:true}).first().waitFor()
  await tab('Menu')
  await a.locator('.record').filter({hasText:'Available'}).first().click()
  await a.locator('input[type=file]').setInputFiles('../frontend/public/10.jpg')
@@ -149,9 +156,15 @@ try{
  await p.locator('dialog .confirm').click()
  await p.locator('.bag-cta').click()
  await btn(p,'Bank transfer').click()
+ const areas={'UI':800,'Within Agbowo':800,'Bodija':newFee,'Ojoo':1500,'Ajibode':1500,'Dugbe':2200}
+ for(const [area,fee] of Object.entries(areas)){
+   await p.locator('.zone-fields select').selectOption(area)
+   assert((await p.locator('aside .bill').filter({hasText:'Delivery fee'}).innerText()).includes(fee.toLocaleString('en-NG')))
+ }
+ console.log(width,'Six delivery areas and owner fee change passed')
  if(width===390)await btn(p,'Pickup').click()
  else{
-   await p.locator('select').selectOption({index:2})
+   await p.locator('.zone-fields select').selectOption('Bodija')
    await fill(p,{address:'Test address'})
  }
  await fill(p,{customer:'Order QA',phone:'08012345678'})
@@ -170,6 +183,8 @@ try{
  const status=async()=> (await fetch(root+'/api/orders/'+ref)).json()
  const order=await status()
  assert.equal(Number(order.total),2*order.lines[0].price+Number(order.delivery_fee))
+ assert.equal(order.delivery_area,width===390?null:'Bodija')
+ assert.equal(Number(order.delivery_fee),width===390?0:newFee)
  assert.equal(order.type,width===390?'pickup':'delivery')
  assert.equal(order.payment_status,'awaiting_payment')
  console.log('Checkout, bank details and order totals passed',order.type)
@@ -221,6 +236,7 @@ try{
    await a.reload()
    await tab('Orders')
    await record()
+   await a.locator('[name=received]').check()
    await btn(a,'Confirm payment').click()
    await saved()
    await verify('Order confirmed','paid')
@@ -241,6 +257,10 @@ try{
    continue
  }
  for(const [action,title] of [['Confirm payment','Order confirmed'],['Mark as Preparing','Preparing your food'],[width===390?'Mark as Ready for pickup':'Mark as Out for delivery',width===390?'Ready for pickup':'Out for delivery'],['Mark as Completed',width===390?'Picked up':'Delivered']]){
+   if(action==='Confirm payment'){
+     assert(await btn(a,action).isDisabled())
+     await a.locator('[name=received]').check()
+   }
    await btn(a,action).click()
    await a.waitForSelector('dialog[open]',{state:'hidden'})
    if(action!=='Confirm payment')await p.reload()

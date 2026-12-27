@@ -70,7 +70,7 @@ try{
   await p.getByText('Checkout',{exact:true}).click()
   if(width===390)await click('Pickup')
   else{
-    await p.locator('select').selectOption('Zone B')
+    await p.locator('select').selectOption('Bodija')
     await p.locator('[name=address]').fill('Fixture')
   }
   for(const [k,v] of Object.entries({customer:run,phone:'08012345678',email:'fixture@example.invalid'}))await p.locator('[name='+k+']').fill(v)

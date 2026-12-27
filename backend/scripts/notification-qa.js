@@ -50,10 +50,35 @@ try{
   const customer={email:'guest@example.invalid',phone:'08000000000',customer:'Test Guest'}
   const {rows:[item]}=await client.query('select id,price,options from products where is_available order by id limit 1')
   const orderData={...customer,delivery:false,items:[{id:item.id,choice:item.options?.choices?.[0]||'Regular',quantity:1,extras:[]}],expected:Number(item.price)}
+  const rates=(await (await localFetch(root+'/api/storefront')).json()).fees
+  const delivery={...orderData,delivery:true,zone:'UI',address:'QA road',expected:orderData.expected+rates.UI}
+  await post('orders',{...delivery,zone:'Zone A'},400)
+  await post('orders',{...delivery,address:' '},400)
+  await post('orders',{...delivery,expected:orderData.expected-1},409)
+  const before=await post('orders',{...delivery,email:''},201)
+  const fees={...rates,UI:rates.UI+10}
+  await post('admin/delivery-fees',{fees:{...fees,UI:-1},previous:rates},400)
+  await post('admin/delivery-fees',{fees,previous:rates})
+  await post('admin/delivery-fees',{fees,previous:rates},409)
+  await post('orders',delivery,409)
+  await pool.query("update pg_temp.settings set value='Synthetic' where key='account_name'")
+  const tracked=await (await localFetch(root+'/api/orders/'+before.reference)).json()
+  assert.equal(tracked.delivery_area,'UI')
+  assert.equal(tracked.delivery_fee,rates.UI)
+  assert.equal(tracked.bank.account_name,before.bank.account_name)
+  assert(!('transfer_recipient' in tracked))
+  await pool.query("update pg_temp.settings set value=$1 where key='account_name'",[before.bank.account_name])
+  await pending
+  messages.length=0
+  console.log('Original rate and recipient retained. Invalid area, stale fee and empty address rejected.')
   const {reference:id}=await post('orders',orderData,201)
   await post('orders/'+id+'/proof',{})
-  await post('admin/orders/confirm-payment',{id})
-  await post('admin/orders/confirm-payment',{id},409)
+  const confirm={id,version:1,amount:orderData.expected,received:true}
+  await post('admin/orders/confirm-payment',{...confirm,received:false},400)
+  await post('admin/orders/confirm-payment',{...confirm,version:0},409)
+  await post('admin/orders/confirm-payment',{...confirm,amount:1},409)
+  await post('admin/orders/confirm-payment',confirm)
+  await post('admin/orders/confirm-payment',confirm,409)
   for(const step of [2,3,4])await post('admin/orders',{id,step})
   const pkg={name:'Test '+crypto.randomUUID(),guests:10,guests_max:25,available:true,price:30000,description:'Fixture'}
   await post('admin/packages',{...pkg,guests_max:9},400)
@@ -92,7 +117,7 @@ try{
   const cancel={id:unpaid,action:'cancel',expectedStatus:'received',expectedPayment:'awaiting_payment',version:0,reason:'Out of stock'}
   await post(endpoint,{...cancel,reason:' '},400)
   await post(endpoint,cancel)
-  await post('admin/orders/confirm-payment',{id:unpaid},409)
+  await post('admin/orders/confirm-payment',{...confirm,id:unpaid,version:0},409)
   await post('orders/'+unpaid+'/proof',{},409)
   const result=await (await localFetch(root+'/api/orders/'+unpaid)).json()
   assert.equal(result.status,'cancelled')

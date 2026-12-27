@@ -142,14 +142,14 @@ export default function Admin(){
         row={...row,image:url,upload:undefined}
       }
       await request(type,row)
-      if(['products','packages','profile'].includes(type))notifyStore()
+      if(['products','packages','profile','delivery-fees'].includes(type))notifyStore()
       setDB(await request('dashboard'))
-      if(type==='profile')setNotice('Saved to the storefront.')
+      if(type==='profile'||type==='delivery-fees')setNotice('Saved to the storefront.')
       else dialog.current.close()
       setError('')
     }catch(e){
       if(e.message==='401')location.reload()
-      setError(type==='products'&&row.upload?'Photo upload failed. Try a smaller JPG, PNG or WebP image.':type==='packages'&&e.message==='409'?'That package name is already in use.':'Could not save. Reopen this record and check the values.')
+      setError(type==='orders/confirm-payment'&&e.message==='409'?'This order or receipt changed. Close and reopen it to verify the latest payment.':type==='products'&&row.upload?'Photo upload failed. Try a smaller JPG, PNG or WebP image.':type==='packages'&&e.message==='409'?'That package name is already in use.':'Could not save. Reopen this record and check the values.')
     }finally{setBusy(false)}
   }
   async function runExpiry(){
@@ -227,8 +227,20 @@ export default function Admin(){
           <span>{db.notifications.ownerEmail?'Owner email saved':'Owner email missing'}</span>
           <span>{db.notifications.whatsapp?'WhatsApp drafts available · tap Send in WhatsApp':'Add a public WhatsApp number for customer enquiries'}</span>
         </div>}
+        <h2>Delivery fees</h2>
+        <p>Enter the fee in naira for each area. Pickup is free. Existing orders keep their original delivery fee.</p>
+        <form key={JSON.stringify(db.fees)} onSubmit={e=>{
+          e.preventDefault()
+          const fees=Object.fromEntries([...new FormData(e.currentTarget)].map(([area,value])=>[area,Number(value)]))
+          save('delivery-fees',{fees,previous:db.fees})
+        }}>
+          {Object.entries(db.fees||{}).map(([area,fee])=><label key={area}>{area} (₦)<input type="number" name={area} defaultValue={fee} min="0" max="100000" step="1" required/></label>)}
+          <button disabled={busy}>Save delivery fees</button>
+          <div role="status">{error||notice}</div>
+        </form>
+        <h2>Kitchen details</h2>
         <form onSubmit={e=>{e.preventDefault();setError('');save('profile',{...Object.fromEntries(new FormData(e.currentTarget)),opening_hours:db.profile.opening_hours})}}>
-          {Object.entries({story:'Kitchen story',location:'Pickup location',service_areas:'Delivery areas',public_email:'Public email',public_phone:'Public phone',public_whatsapp:'Public WhatsApp number',bank_name:'Bank name (transfers)',account_number:'Account number (transfers)',account_name:'Account name (transfers)',owner_email:'Owner alert email (private — feedback & orders)',owner_whatsapp:'Owner alert WhatsApp (private)'}).map(([k,title])=>
+          {Object.entries({story:'Kitchen story',location:'Pickup location',public_email:'Public email',public_phone:'Public phone',public_whatsapp:'Public WhatsApp number',bank_name:'Bank name (transfers)',account_number:'Account number (transfers)',account_name:'Account name (transfers)',owner_email:'Owner alert email (private — feedback & orders)',owner_whatsapp:'Owner alert WhatsApp (private)'}).map(([k,title])=>
             <label key={k}>{title}{k==='story'?<textarea maxLength={600} name={k} defaultValue={db.profile[k]}/>:<input maxLength={600} name={k} defaultValue={db.profile[k]} {...(k==='public_email'||k==='owner_email'?{type:'email'}:k==='account_number'?{inputMode:'numeric',pattern:'[0-9]{10}',title:'10 digits, no spaces'}:k.includes('phone')||k.includes('whatsapp')?{type:'tel',placeholder:'+234…',title:'10 to 15 digits, no spaces'}:{})}/>}</label>)}
           <button disabled={busy}>Save business details</button>
           <div role="status">{error||notice}</div>
@@ -270,13 +282,14 @@ function Editor({type,row:o,save,busy}){
   const [upload,setUpload]=useState('')
   const [photo,setPhoto]=useState(o.image||'')
 
+  const [checked,verify]=useState(false)
   const [status,setStatus]=useState(o.status)
   if(type==='orders')return <>
     <div className="order-label">ORDER DETAILS</div><h2>{o.buyer}</h2><div className="owner-ref">{o.id}</div>
     <p>{o.pickup?'Pickup':'Delivery'} · {o.provider==='bank_transfer'?'Bank transfer':'Paystack test'} · {stage(o)}</p>
     <div className="kitchen-ticket"><strong>{o.dish}</strong><span>{o.phone}</span>{o.address&&<span>{o.address}</span>}{o.notes&&<span>Notes · {o.notes}</span>}</div>
     <WhatsAppDraft phone={o.phone} text={'Clutch Kitchen · '+o.id+' · '+money(o.amount)+' — '+(resolution(o)|| (o.payment_status==='expired'?'Reservation expired':o.step===0?(o.payment_status==='proof_uploaded'?'We are checking your transfer. Please do not pay again.':'Awaiting payment'):stage(o)))+'.'}>Update customer on WhatsApp</WhatsAppDraft>
-    <p>{money(o.amount)} {o.pickup?'':'including delivery'}</p>
+    <p>{o.pickup?'Free pickup':(o.delivery_area||'Delivery')+' · '+money(o.delivery_fee)+' delivery'} · Total <b>{money(o.amount)}</b></p>
     {o.payment_proof_url?.startsWith('/api/admin/proofs/')?
       <a className="proof-link" href={imageSrc(o.payment_proof_url)} target="_blank" rel="noreferrer">
         <img className="proof-photo" src={imageSrc(o.payment_proof_url)} crossOrigin="use-credentials" alt="Transfer receipt"/>Open full receipt ↗
@@ -287,7 +300,11 @@ function Editor({type,row:o,save,busy}){
       {o.refund_reference&&<p>{o.refund_reason} · Bank reference {o.refund_reference}</p>}
     </div>:o.payment_status==='expired'?<p><b>Expired:</b> Unpaid reservation passed the 30-minute window and was automatically cancelled.</p>:!paid(o)&&o.step===0?(o.provider==='bank_transfer'?<>
       <p>Payment status: <b>{o.payment_status.replaceAll('_',' ')}</b>.{o.payment_expires_at&&o.payment_status==='awaiting_payment'&&<> Expires {new Date(o.payment_expires_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}.</>} Verify the transfer landed in your bank app before confirming.</p>
-      <button onClick={()=>save('orders/confirm-payment',{id:o.id})}>Confirm payment</button>
+      <label style={{display:'flex',gap:10,alignItems:'center',marginBlock:12}}>
+        <input style={{width:20,height:20,flexShrink:0}} name="received" type="checkbox" checked={checked} onChange={e=>verify(e.target.checked)}/>
+        I checked the bank app and matched a credit of {money(o.amount)} to this order.
+      </label>
+      <button disabled={!checked||busy} onClick={()=>save('orders/confirm-payment',{id:o.id,version:o.proof_version,received:checked,amount:Number(o.amount)})}>Confirm payment</button>
     </>:<p>Awaiting Paystack verification. Fulfilment starts after payment is confirmed.</p>):paid(o)&&o.step!==5&&<>
       <p>Payment verified</p>
       {o.step>0&&o.step<4&&<button onClick={()=>save(type,{...o,step:o.step+1})}>Mark as {stage({...o,step:o.step+1})}</button>}

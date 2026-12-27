@@ -121,7 +121,7 @@ function FindOrder({missing}){
 }
 
 function Status({order,test=false,onUpdated,sync}){
-  const {reference,delivery,items=[],fee,zone}=order
+  const {reference,delivery,items=[],fee,zone=order.delivery_area}=order
   const stage=order.stage
   const [notice,setNotice]=useState('')
   const subtotal=items.reduce((sum,item)=>sum+item.price*item.count,0)

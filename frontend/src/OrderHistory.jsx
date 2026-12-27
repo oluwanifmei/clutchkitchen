@@ -88,7 +88,7 @@ export default function OrderHistory({user,cart,reorder}){
             const closed=done(o)
             const pickup=o.type==='pickup'
             return <div className="history-card" key={o.id}>
-              <div className="history-head"><span>{pickup?<Store size={18}/>:<Bike size={18}/>}{pickup?'Pickup':'Delivery'} · {new Date(o.created_at).toLocaleDateString('en-GB',{timeZone:'Africa/Lagos',day:'numeric',month:'short',year:'numeric'})}</span><b>{status(o)}</b></div>
+              <div className="history-head"><span>{pickup?<Store size={18}/>:<Bike size={18}/>}{pickup?'Pickup':o.delivery_area||'Delivery'} · {new Date(o.created_at).toLocaleDateString('en-GB',{timeZone:'Africa/Lagos',day:'numeric',month:'short',year:'numeric'})}</span><b>{status(o)}</b></div>
               {o.lines.map((row,i)=>{
                 const item=items.find(p=>p?.id===row.id)
                 return <div className="history-line" key={i}>

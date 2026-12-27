@@ -34,7 +34,7 @@ try{
   await request('admin/dashboard')
   console.log('Authentication and dashboard OK')
   for(const delivery of [true,false]){
-    const data={customer:run,phone:'08000000000',email:'fixture@example.invalid',address:'Synthetic test',delivery,zone:'Zone B',items:[{id:2,quantity:2,choice:'Hot',extras:['Cheese']}],expected:delivery?9300:7800}
+    const data={customer:run,phone:'08000000000',email:'fixture@example.invalid',address:'Synthetic test',delivery,zone:'Bodija',items:[{id:2,quantity:2,choice:'Hot',extras:['Cheese']}],expected:delivery?9300:7800}
     await request('payments/initialize',{...data,expected:1},409)
     const {reference:id}=await request('payments/initialize',data)
     assert.equal(charge.amount,data.expected*100)

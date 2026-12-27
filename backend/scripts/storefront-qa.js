@@ -139,7 +139,7 @@ try{
    await btn(checkout,'Increase quantity').click()
    await btn(checkout,'Add to bag · ₦4,600').click()
    await checkout.getByText('Checkout',{exact:true}).click()
-   await checkout.locator('select').selectOption('Zone A')
+   await checkout.locator('select').selectOption('UI')
    assert.equal(await checkout.locator('.grand b').textContent(),'₦5,400')
    await btn(checkout,'Pickup').click()
    await assertText(checkout.locator('#details p'),'QA address '+width)

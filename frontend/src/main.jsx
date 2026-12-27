@@ -203,7 +203,7 @@ function App(){
           <Discount offer={offer}/>
           <div className="bag-grand" aria-live="polite"><span>Subtotal</span><b>{money(total)}</b></div>
         </div>
-        <small className="bag-delivery-note">Free pickup · Delivery from ₦800</small>
+        <small className="bag-delivery-note">Free pickup{Object.keys(config.fees).length>0&&' · Delivery from '+money(Math.min(...Object.values(config.fees)))}</small>
         {isCheckout
           ?<button type="button" className="cta bag-cta" onClick={()=>bag.current.close()}>Done editing</button>
           :<a className="cta bag-cta" href="/checkout">Proceed to checkout <ArrowDownRight size={19}/></a>}

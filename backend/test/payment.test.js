@@ -28,6 +28,7 @@ test('bank transfer order calculates server total, sets expiry, and rejects tamp
   })
   t.mock.method(pg.Pool.prototype,'connect',async()=>({
     query:async(sql,args)=>{
+      if(sql.includes('delivery_fees'))return {rows:[{value:JSON.stringify({'UI':800,'Within Agbowo':800,Bodija:1500,Ojoo:1500,Ajibode:1500,Dugbe:2200})}]}
       if(sql.includes('kitchen_availability'))return {rows:[{value:JSON.stringify({revision:1,automatic:false,paused:false,minutes:null,days:Array(7).fill(null)})}]}
       if(sql.includes('from products'))return {rows:[{id:1,name:'Chicken shawarma',price:3500,options:{choices:['Hot'],extras:{Cheese:400}}}]}
       if(sql.includes('insert into customers'))return {rows:[{id:7}]}
@@ -46,7 +47,7 @@ test('bank transfer order calculates server total, sets expiry, and rejects tamp
     phone:'08012345678',
     email:'',
     delivery:true,
-    zone:'Zone A',
+    zone:'UI',
     address:'12 Broad St',
     items:[{id:1,choice:'Hot',extras:['Cheese'],quantity:2}]
   }
