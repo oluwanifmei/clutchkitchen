@@ -1,3 +1,5 @@
+import {fileURLToPath} from 'node:url'
+import {existsSync} from 'node:fs'
 import {cleanMedia} from './lib/media.js'
 import {validateDeployment} from './lib/production.js'
 import {storyMedia} from './lib/stories.js'
@@ -16,10 +18,27 @@ import {startExpiryScheduler} from './lib/expiry.js'
 import {listApprovedReviews,submitFeedback} from './lib/feedback.js'
 import {menuImage} from './lib/images.js'
 
+if(process.env.RENDER&&process.env.SERVE_STOREFRONT==='true'&&!process.env.FRONTEND_URL){
+  process.env.FRONTEND_URL=process.env.RENDER_EXTERNAL_URL||''
+}
 const app=express()
 const writes=rateLimit({windowMs:60000,limit:15})
 const largeJson=express.json({limit:'6mb'})
 app.disable('x-powered-by')
+if(process.env.SERVE_STOREFRONT==='true'){
+  const dist=fileURLToPath(new URL('../frontend/dist/',import.meta.url))
+  const index=dist+'index.html'
+  if(!existsSync(index))throw Error('Build frontend/dist before starting the storefront')
+  app.use((req,res,next)=>{
+    res.set({'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'})
+    next()
+  })
+  app.use('/assets',express.static(dist+'assets',{immutable:true,maxAge:'1y'}))
+  app.use(express.static(dist,{index:false,redirect:false}))
+  app.get(['/','/menu','/checkout','/about','/track','/admin','/orders','/catering','/reset-password'],(req,res)=>{
+    res.set('Cache-Control','no-cache').sendFile(index)
+  })
+}
 app.use((req,res,next)=>{
   res.set({'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store',
     'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'"})

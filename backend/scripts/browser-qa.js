@@ -1,4 +1,5 @@
 import {server} from '../server.js'
+delete process.env.RESEND_API_KEY
 import {createHmac,randomUUID} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {database} from '../lib/db.js'

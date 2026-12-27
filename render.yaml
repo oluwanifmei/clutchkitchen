@@ -1,0 +1,30 @@
+# Free pilot. Serve the compiled React app and API from one origin.
+services:
+  - type: web
+    name: clutch-kitchen
+    runtime: node
+    plan: free
+    buildCommand: npm ci --prefix frontend --include=dev && npm run build --prefix frontend && npm ci --prefix backend --omit=dev
+    startCommand: node backend/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      - key: SERVE_STOREFRONT
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_CA_PEM
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: EMAIL_REPLY_TO
+        value: clutchventures23@gmail.com
+      - key: OWNER_ALERT_EMAIL
+        value: clutchventures23@gmail.com

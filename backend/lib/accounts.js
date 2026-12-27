@@ -83,6 +83,9 @@ router.post(['/login','/register'],rateLimit({windowMs:900000,limit:15,skipSucce
   await db.query("insert into account_sessions(digest,customer_id,admin_id,admin_version,expires_at) values($1,$2,$3,$4,now()+$5*interval '1 second')",
     [hash(key),customer?.id,admin?.id,admin?.session_version,seconds])
   res.cookie(cookie,key,{...settings,maxAge:seconds*1000})
+  if(register)void sendEmail({to:email,subject:'Welcome to Clutch Kitchen',key:'welcome-'+customer.id,
+    text:'Thanks for joining Clutch Kitchen! Save your favourite dishes and delivery addresses, then reorder from your order history. If you didn’t create this account, please contact the kitchen.',
+    action:{path:'/menu',label:'Explore the menu'}})
   res.json({user:{name:admin?'Administrator':customer.full_name,email,accountId:customer?.id,role:admin?'admin':'customer'}})
 })
 function recoveryEmail(url){

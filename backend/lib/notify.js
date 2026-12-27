@@ -1,4 +1,4 @@
-import nodemailer from 'nodemailer'
+import {randomUUID} from 'node:crypto'
 import {database} from './db.js'
 
 const cleanDigits=raw=>String(raw||'').replace(/\D/g,'').replace(/^0/,'234')
@@ -20,24 +20,9 @@ export async function readAlertContacts(client=database()){
   }
 }
 
-function gmailReady(){
-  return /^[a-z0-9.]+@gmail\.com$/i.test(process.env.GMAIL_USER||'')&&
-    /^[a-z]{16}$/i.test((process.env.GMAIL_APP_PASSWORD||'').replace(/\s/g,''))
-}
-
-export function gmailTransport(){
-  if(!gmailReady())throw Error('Missing Gmail configuration')
-  return nodemailer.createTransport({
-    host:'smtp.gmail.com',port:465,secure:true,
-    connectionTimeout:10000,greetingTimeout:10000,socketTimeout:15000,
-    disableFileAccess:true,disableUrlAccess:true,
-    auth:{user:process.env.GMAIL_USER,pass:process.env.GMAIL_APP_PASSWORD.replace(/\s/g,'')}
-  })
-}
-
+const address=value=>typeof value==='string'&&value.length<=254&&/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(value)
 export function emailConfigured(){
-  if(gmailReady())return true
-  return Boolean(process.env.RESEND_API_KEY?.trim()&&process.env.EMAIL_FROM?.trim())
+  return Boolean(process.env.RESEND_API_KEY?.trim()&&address(process.env.EMAIL_FROM?.trim()))
 }
 
 export function storefrontLink(path){
@@ -47,29 +32,46 @@ export function storefrontLink(path){
   }catch{return ''}
 }
 
-export async function sendEmail({to,subject,text,key,html}){
-  const apiKey=process.env.RESEND_API_KEY
-  const from=process.env.EMAIL_FROM
-  if(!emailConfigured()||!to||!/^\S+@\S+\.\S+$/.test(to))return {sent:false,reason:'not_configured'}
-  try{
-    if(gmailReady()){
-      const result=await gmailTransport().sendMail({
-        from:{name:'Clutch Kitchen',address:process.env.GMAIL_USER},
-        to:{address:to,name:''},subject:subject.replace(/[\r\n]+/g,' ').slice(0,240),text,html
+function escapeHtml(value){
+  return value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
+}
+function template(subject,text,action){
+  const link=action&&storefrontLink(action.path)
+  const message=link&&text.endsWith(link)?text.slice(0,-link.length).replace(/Track this order privately: $/,'').trim():text
+  return `<div style="background:#fff9eb;padding:24px 10px;font:16px/1.6 Arial,sans-serif;color:#063f40">
+    <div style="max-width:520px;margin:auto;background:white;border-radius:18px;overflow:hidden">
+      <div style="background:#005958;color:white;padding:20px 24px;border-bottom:4px solid #ffbf09;font:bold 22px Arial">CLUTCH <i style="color:#ffca31">Kitchen</i></div>
+      <div style="padding:24px;overflow-wrap:anywhere"><h1 style="font:28px Georgia;margin:0 0 16px">${escapeHtml(subject.replace(/^Clutch Kitchen · /,''))}</h1>
+      ${escapeHtml(message).replaceAll('\n','<br>')}
+      ${link?`<p><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 20px;background:#ffca31;color:#003e3e;text-decoration:none;border-radius:25px;font-weight:bold">${escapeHtml(action.label)}</a></p>`:''}
+      <p style="font-size:13px;color:#466564;border-top:1px solid #d4e5df;padding-top:16px">Clutch Kitchen · Ibadan, Nigeria</p></div>
+    </div></div>`
+}
+
+export async function sendEmail({to,subject,text,key=randomUUID(),html,action}){
+  if(!emailConfigured()||!address(to))return {sent:false,reason:'not_configured'}
+  const reply=process.env.EMAIL_REPLY_TO?.trim()
+  const title=subject.replace(/[\r\n]+/g,' ').slice(0,240)
+  const body=JSON.stringify({from:'Clutch Kitchen <'+process.env.EMAIL_FROM.trim()+'>',to:[to],
+    reply_to:address(reply)?reply:undefined,subject:title,text,html:html||template(title,text,action)})
+  for(let attempt=0;attempt<2;attempt++){
+    try{
+      const res=await fetch('https://api.resend.com/emails',{
+        method:'POST',headers:{'Idempotency-Key':key,Authorization:'Bearer '+process.env.RESEND_API_KEY.trim(),'Content-Type':'application/json'},
+        body,signal:AbortSignal.timeout(8000),redirect:'error'
       })
-      return {sent:result.accepted.length===1}
+      if(res.ok)return {sent:true,status:res.status}
+      if(attempt||res.status<500){
+        console.warn('Resend declined email',res.status)
+        return {sent:false,status:res.status}
+      }
+    }catch{
+      if(attempt){
+        console.warn('Resend unavailable')
+        return {sent:false,reason:'network_error'}
+      }
     }
-    const res=await fetch('https://api.resend.com/emails',{
-      method:'POST',
-      headers:{...(key?{'Idempotency-Key':key}:{}),Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},
-      body:JSON.stringify({from:from.includes('<')?from:'Clutch Kitchen <'+from.trim()+'>',to:[to],subject:subject.replace(/[\r\n]+/g,' ').slice(0,240),text,html}),
-      signal:AbortSignal.timeout(8000)
-    })
-    if(!res.ok)console.warn('Email request rejected',res.status)
-    return {sent:res.ok,status:res.status}
-  }catch{
-    console.warn('Email provider unavailable')
-    return {sent:false,reason:'network_error'}
+    await new Promise(resolve=>setTimeout(resolve,1000))
   }
 }
 
@@ -77,7 +79,7 @@ export async function notifyOwner(subject,text){
   const contacts=await readAlertContacts().catch(()=>({ownerEmail:'',ownerWhatsapp:''}))
   const dashboard=storefrontLink('/admin')
   if(dashboard)text+='\n\n'+dashboard
-  const email=contacts.ownerEmail?await sendEmail({to:contacts.ownerEmail,subject,text}):{sent:false,reason:'no_owner_email'}
+  const email=contacts.ownerEmail?await sendEmail({to:contacts.ownerEmail,subject,text,action:{label:'Open dashboard',path:'/admin'}}):{sent:false,reason:'no_owner_email'}
   return {email,whatsappUrl:whatsappLink(contacts.ownerWhatsapp,text)}
 }
 
@@ -124,5 +126,5 @@ export function orderEmail(order,reference,summary=''){
   const text=[label,reference,order.provider==='paystack_test'?'Test payment only.':'',detail[order.status],summary,
     (order.type==='pickup'?'Pickup':'Delivery')+' · Total ₦'+Number(order.total).toLocaleString('en-NG'),
     link?'Track this order privately: '+link:'Keep this reference to track your order on the Clutch Kitchen website.'].filter(Boolean).join('\n\n')
-  return sendEmail({to:order.email,subject:'Clutch Kitchen · '+label,text,key:reference+'-'+order.status+(order.status==='rejected'?'-'+order.proof_version:'')})
+  return sendEmail({to:order.email,subject:'Clutch Kitchen · '+label,text,action:{label:'Track my order',path:'/track?payment='+encodeURIComponent(reference)},key:reference+'-'+order.status+(order.status==='rejected'?'-'+order.proof_version:'')})
 }

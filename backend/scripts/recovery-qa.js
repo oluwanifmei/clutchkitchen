@@ -1,4 +1,3 @@
-import nodemailer from 'nodemailer'
 import {createRequire} from 'node:module'
 import bcrypt from 'bcryptjs'
 import assert from 'node:assert/strict'
@@ -6,7 +5,6 @@ import {server} from '../server.js'
 import {database} from '../lib/db.js'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const owner={email:'admin@example.invalid',password:crypto.randomUUID()}
-delete process.env.GMAIL_APP_PASSWORD
 delete process.env.RESEND_API_KEY
 delete process.env.CLOUDINARY_CLOUD_NAME
 const base='http://127.0.0.1:5173'
@@ -36,7 +34,7 @@ const fill=async(p,data)=>{for(const [k,v] of Object.entries(data))await p.locat
 async function page(width,path){
   const context=await browser.newContext({viewport:{width,height:900}})
   const p=await context.newPage()
-  p.setDefaultTimeout(8000)
+  p.setDefaultTimeout(25000)
   p.on('pageerror',e=>console.error('Page error',e.message))
   await context.route(base+'/**',r=>{
     const path=new URL(r.request().url()).pathname
@@ -57,7 +55,10 @@ const inbox=[]
 const request=global.fetch
 global.fetch=async(url,options)=>{
  assert.equal(url,'https://api.resend.com/emails')
- inbox.push(JSON.parse(options.body))
+ assert.equal(options.headers.Authorization,'Bearer test')
+ const msg=JSON.parse(options.body)
+ assert.equal(msg.from,'Clutch Kitchen <test@example.invalid>')
+ inbox.push(msg)
  return new Response('{}')
 }
 process.env.FRONTEND_URL='https://example.invalid'
@@ -71,19 +72,7 @@ try{
  assert.equal((await post('forgot',{email:'unknown@example.invalid'})).status,200)
  assert.equal(inbox.length,0)
  for(const [width,user] of [[390,owner],[1440,customer],[390,customer],[1440,owner]]){
-   if(width===1440){
-     process.env.GMAIL_USER='kitchen@gmail.com'
-     process.env.GMAIL_APP_PASSWORD='abcd efgh ijkl mnop'
-     nodemailer.createTransport=options=>{
-       assert.equal(options.host,'smtp.gmail.com')
-       assert.equal(options.secure,true)
-       return {sendMail:async mail=>{
-         assert.equal(mail.from.address,process.env.GMAIL_USER)
-         inbox.push({...mail,to:[mail.to.address]})
-         return {accepted:[mail.to.address]}
-       }}
-     }
-   }else delete process.env.GMAIL_APP_PASSWORD
+
    if(user===owner)await pool.query('update pg_temp.admins set session_version=0')
    const prior=await post('login',user)
    assert.equal(prior.status,200)

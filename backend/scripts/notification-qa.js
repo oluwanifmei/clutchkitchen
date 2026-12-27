@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import {server} from '../server.js'
 import {database} from '../lib/db.js'
 
-delete process.env.GMAIL_APP_PASSWORD
 const owner={email:'admin@example.invalid',password:crypto.randomUUID()}
 process.env.RESEND_API_KEY='fake'
 process.env.EMAIL_FROM='kitchen@example.invalid'
@@ -44,6 +43,8 @@ async function post(path,data,status=200){
   if(r.ok)return r.json()
 }
 try{
+  await client.query('create temporary table settings on commit drop as select key,value from public.settings')
+  await client.query("update pg_temp.settings set value=$1 where key='kitchen_availability'",[JSON.stringify({revision:0,automatic:false,paused:false,minutes:null,days:Array(7).fill(null)})])
   await client.query("update settings set value='owner@example.invalid' where key='owner_email'")
   await post('account/login',owner)
   const customer={email:'guest@example.invalid',phone:'08000000000',customer:'Test Guest'}
@@ -70,6 +71,8 @@ try{
   await pending
   const guest=messages.filter(m=>m.to[0]===customer.email)
   assert.equal(guest.length,7)
+  assert(messages.every(m=>m.html.includes('CLUTCH')&&m.from==='Clutch Kitchen <kitchen@example.invalid>'))
+  assert(guest[0].html.includes('/track?payment='+id))
   assert.equal(messages.filter(m=>m.to[0]==='owner@example.invalid').length,3)
   assert(guest[0].text.includes('/track?payment='+id))
   assert(!JSON.stringify(messages).includes('staff only'))

@@ -2,6 +2,7 @@ import {createRequire} from 'node:module'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {server} from '../server.js'
+delete process.env.RESEND_API_KEY
 import {database} from '../lib/db.js'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const owner=JSON.parse(readFileSync(0,'utf8').replace(/^\uFEFF/,''))
