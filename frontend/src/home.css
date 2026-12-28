@@ -206,3 +206,16 @@ body:has(.home-page) footer .foot{gap:36px}
 @keyframes ck-warm{0%{opacity:0;transform:translateY(9px)}45%{opacity:1}100%{opacity:0;transform:translateY(-12px)}}
 @keyframes ck-detail{from{opacity:0;transform:translateY(6px)}}
 @media(prefers-reduced-motion:reduce){.ck-steam{display:none}}
+
+.home-page .hero-plate .ck-play{position:absolute;left:15px;bottom:15px;display:flex;align-items:center;justify-content:center;gap:7px;overflow:hidden;border:1px solid #ffffff70;border-radius:24px;min-height:44px;padding:0 15px;background:#003c3ce8;color:#fffaf0;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.ck-play svg{color:#ffca31}
+.ck-play i{position:absolute;bottom:3px;left:14%;height:3px;width:72%;border-radius:4px;background:#ffca31;transform-origin:left;animation:ck-duration 6s linear both}
+.home-page .hero-plate img.ck-outgoing{pointer-events:none;box-shadow:none;animation:ck-dissolve .82s ease-in-out both}
+@keyframes ck-duration{from{transform:scaleX(0)}}
+@keyframes ck-dissolve{to{opacity:0;transform:translateY(-5px) scale(1.025)}}
+@media(prefers-reduced-motion:no-preference){
+.home-page .hero-plate img:first-child{animation:ck-serve 6s cubic-bezier(.2,.72,.2,1) both}
+@keyframes ck-serve{from{transform:scale(.977);filter:brightness(.84)}18%{transform:scale(1);filter:brightness(1)}to{transform:scale(1.014)}}
+}
+@media(prefers-reduced-motion:reduce){.ck-outgoing,.ck-play i{display:none}}
+@media(max-width:380px){.home-page .hero-plate .ck-play{left:6px;padding:0 9px}.home-page .hero-plate .ck-shuffle{right:6px;padding:8px 10px}}

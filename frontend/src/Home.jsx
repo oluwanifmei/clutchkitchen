@@ -4,8 +4,8 @@ import {reactions} from './Taste'
 import {Deals} from './Offers'
 import {KitchenStatus} from './Kitchen'
 import {Favourite} from './Saved'
-import {useState,useRef} from 'react'
-import {Store,ChevronDown,ZoomIn,X} from 'lucide-react'
+import {useState,useRef,useEffect} from 'react'
+import {Pause,Play,Store,ChevronDown,ZoomIn,X} from 'lucide-react'
 import {ArrowRight, ArrowUpRight, Utensils, ShoppingBag, Wallet, Bike, ChefHat,Shuffle} from 'lucide-react'
 import {items,money} from './MenuPage'
 import {About} from './Pages'
@@ -29,16 +29,57 @@ function Spotlight({available,controls}){
   const [pick,setPick]=useState(null)
   const featuredWrap=available.find(p=>p.category==='Shawarma'&&p.image==='/5.jpg')
   const picks=Array.from(new Set(available.map(p=>p.category))).map(category=>
-    category==='Shawarma'&&featuredWrap?featuredWrap:available.find(p=>p.category===category)
+    category==='Shawarma'&&featuredWrap?featuredWrap:available.find(p=>p.category===category&&p.name!=='Single Egg')||available.find(p=>p.category===category)
   )
   const dish=available.find(p=>p.id===pick)||picks.find(p=>p.category==='Shawarma')||picks[0]
   const others=available.filter(p=>p.id!==dish?.id)
+  const [paused,setPaused]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [hidden,setHidden]=useState(document.hidden)
+  const [holding,setHolding]=useState(false)
+  const [previous,setPrevious]=useState(null)
+  const position=picks.findIndex(p=>p.category===dish?.category)
+  const next=picks[(position+1)%picks.length]
+  const playing=!paused&&!hidden&&!holding&&picks.length>1
+  function choose(id){
+    if(id===dish?.id)return
+    setPrevious(dish?.image)
+    setPick(id)
+  }
+  useEffect(()=>{
+    const visibility=()=>setHidden(document.hidden)
+    const motion=matchMedia('(prefers-reduced-motion: reduce)')
+    const stop=()=>{if(motion.matches)setPaused(true)}
+    document.addEventListener('visibilitychange',visibility)
+    motion.addEventListener('change',stop)
+    return ()=>{
+      document.removeEventListener('visibilitychange',visibility)
+      motion.removeEventListener('change',stop)
+    }
+  },[])
+  useEffect(()=>{
+    if(!playing)return
+    const image=new Image()
+    image.src=next.image
+    const timer=setTimeout(()=>{
+      if(image.complete&&image.naturalWidth) {
+        setPrevious(dish.image)
+        setPick(next.id)
+      }else setPaused(true)
+    },6000)
+    return ()=>clearTimeout(timer)
+  },[playing,dish?.id,dish?.image,next?.id,next?.image])
   function surprise(){
-    setPick(others[Math.floor(Math.random()*others.length)].id)
+    choose(others[Math.floor(Math.random()*others.length)].id)
   }
   return <div className="ck-spotlight">
     <div className="hero-plate">
       <img key={dish?.id??'hero'} src={dish?.image||'/5.jpg'} alt={dish?.name||'Two freshly grilled Clutch Kitchen shawarma wraps'} fetchPriority="high"/>
+      {previous&&previous!==dish?.image&&<img key={'out-'+dish?.id} className="ck-outgoing" src={previous} alt="" onAnimationEnd={()=>setPrevious(null)}/>}
+      {picks.length>1&&<button className="ck-play" type="button" aria-label={paused?'Play featured dishes':'Pause featured dishes'} onClick={()=>setPaused(!paused)}>
+        {paused?<Play size={16}/>:<Pause size={16}/>}
+        <span>{position+1} / {picks.length}</span>
+        {playing&&<i key={dish?.id}/>}
+      </button>}
       {dish?.category==='Shawarma'&&<svg className="ck-steam" aria-hidden="true" viewBox="0 0 100 70">
         <path d="M25 65C45 40 4 39 25 15"/>
         <path d="M49 61C72 38 29 27 53 3"/>
@@ -53,9 +94,9 @@ function Spotlight({available,controls}){
       {others.length>0&&<button className="ck-shuffle" onClick={surprise}><Shuffle size={17}/> Surprise me</button>}
     </div>
     <div className="plate-tabs" role="group" aria-label="Featured dishes">
-      {picks.map(p=><button key={p.id} aria-pressed={p.id===dish?.id} onClick={()=>setPick(p.id)}>{p.category}</button>)}
+      {picks.map(p=><button key={p.id} aria-pressed={p.category===dish?.category} onClick={()=>choose(p.id)}>{p.category}</button>)}
     </div>
-    <div aria-live="polite" aria-atomic="true">
+    <div aria-live={paused?"polite":"off"} onMouseEnter={()=>setHolding(true)} onMouseLeave={()=>setHolding(false)} onFocus={()=>setHolding(true)} onBlur={()=>setHolding(false)}>
       {dish&&<div className="ck-pick" key={dish.id}>
         <div><h3>{dish.name}</h3><b>{money(dish.price)}</b></div>
         {controls(dish.i)}
