@@ -7,6 +7,7 @@ import {session} from './accounts.js'
 import {createHash,createHmac,timingSafeEqual,randomUUID} from 'node:crypto'
 import {database} from './db.js'
 import {expireUnpaidOrders} from './expiry.js'
+import {pushOrder} from './push.js'
 import {notifyOwner,newOrderMessage,proofUploadedMessage,orderEmail} from './notify.js'
 import {validateImageDataUrl} from './uploads.js'
 
@@ -139,6 +140,7 @@ export async function createTransferOrder(req,res){
   const result=await createOrder(req.body,'bank_transfer',{requireEmail:false,accountId:user?.accountId,recipient})
   if(result.status!==201)return res.sendStatus(result.status)
   if(!result.replay)orderEmail({email:result.email,total:result.total,type:req.body.delivery?'delivery':'pickup',status:'received'},result.ref,result.summary).catch(()=>{})
+  if(!result.replay)pushOrder().catch(()=>console.warn('Order push unavailable'))
   if(!result.replay)notifyOwner(
     `New bank transfer order ${result.ref} — Clutch Kitchen`,
     newOrderMessage({reference:result.ref,customer:req.body.customer.trim(),phone:req.body.phone,delivery:req.body.delivery,zone:req.body.zone,total:result.total,provider:'bank_transfer'})

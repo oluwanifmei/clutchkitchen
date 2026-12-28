@@ -37,6 +37,7 @@ test('Render request limits and customer, owner and receipt boundaries',async t=
     return new Response('sample')
   })
   for(const user of [{},cookie]){
+    assert.equal((await request('admin/push',{...user,'x-clutch':'storefront','content-type':'application/json'},'POST')).status,401)
     assert.equal((await request(proof,user)).status,401)
     assert.equal((await request('admin/orders',user)).status,401)
     assert.equal((await request('admin/orders/confirm-payment',{...user,'x-clutch':'storefront','content-type':'application/json'},'POST')).status,401)

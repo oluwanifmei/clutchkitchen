@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {BellRing,Volume2,VolumeX,ArrowUpRight} from 'lucide-react'
 import './order-bell.css'
+import DeviceAlerts from './DeviceAlerts'
 
 // A pair of short kitchen bell strikes with a softer metallic overtone.
 function ring(ctx){
@@ -70,6 +71,7 @@ export default function OrderBell({orders,view}){
       <div><strong>Order alerts</strong><span>{failed?'Sound unavailable. Try again or use visual alerts.':sound?'Sound on · Keep this dashboard open':'Visual alerts on · Enable sound for this tab'}</span></div>
       <button type="button" onClick={enable}><Volume2 size={17}/>{sound?'Test sound':'Enable sound'}</button>
       {sound&&<button type="button" onClick={()=>{silence();setSound(false)}}><VolumeX size={17}/>Mute</button>}
+      <DeviceAlerts/>
     </div>
     {count>0&&<div className="ck-arrival" role="alert" key={arrival}>
       <BellRing size={24}/>

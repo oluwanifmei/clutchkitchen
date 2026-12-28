@@ -7,6 +7,12 @@
   <link rel="icon" type="image/svg+xml" href="/clutch.svg">
   <meta name="theme-color" content="#005958">
   <script>
+    if(location.pathname.replace(/\/$/,'')==='/admin'){
+      const manifest=document.createElement('link')
+      manifest.rel='manifest'
+      manifest.href='/owner.webmanifest'
+      document.head.append(manifest)
+    }
     // Begin the public menu request while the app bundle downloads.
     if(!/^\/(admin|reset-password|architecture)\/?$/.test(location.pathname)
        && document.documentElement.hasAttribute('data-combined')

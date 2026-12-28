@@ -1,3 +1,4 @@
+import {pushRoutes} from './push.js'
 import {rates,areas,saveRates} from './delivery.js'
 import {stories,storyRoutes} from './stories.js'
 import {listOffers,manageOffer} from './offers.js'
@@ -61,6 +62,7 @@ admin.post('/password',rateLimit({windowMs:900000,limit:5,skipSuccessfulRequests
   if(!req.get('authorization'))await logout(req,res)
   res.json({changed:true})
 })
+pushRoutes(admin)
 storyRoutes(admin)
 admin.post('/delivery-fees',saveRates)
 admin.post('/offers',manageOffer)

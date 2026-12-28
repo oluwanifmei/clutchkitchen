@@ -4,6 +4,9 @@
   font-size:14px;line-height:1.45;margin-bottom:18px
 }
 .admin :is(.ck-bell,.ck-arrival)>div{flex:1 1 195px}
+.admin .ck-bell>.ck-device{flex-basis:100%;border-top:1px solid #43817b;padding-top:12px;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.ck-device>div{flex:1 1 210px}
+.ck-device span{display:block}
 .admin :is(.ck-bell,.ck-arrival) strong{display:block;color:#fff}
 .admin :is(.ck-bell,.ck-arrival) span{color:#dcf3ee;font-size:13px}
 .admin :is(.ck-bell,.ck-arrival) button{

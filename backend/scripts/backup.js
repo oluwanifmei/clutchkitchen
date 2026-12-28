@@ -49,11 +49,11 @@ async function snapshot(){
   finally{db.release()}
 }
 
-function sql(data){
+function sql(data,hasPush){
   const names=[...tables,'account_sessions','ck_media_cleanup'].map(t=>'public.'+t).join(',')
   const statements=['begin;', "set local timezone='UTC';","set local standard_conforming_strings=on;",
     "do $$ begin if exists(select 1 from public.orders) or exists(select 1 from public.admins) or exists(select 1 from public.customer_accounts) or exists(select 1 from public.customers) then raise exception 'Use an empty recovery project'; end if; end $$;",
-    'truncate '+names+' restart identity;']
+    'truncate '+(hasPush?'ck_push.devices,':'')+names+' restart identity;']
   for(const t of tables){
     const value=JSON.stringify(data[t]).replaceAll("'","''")
     const from="jsonb_populate_recordset(null::public."+t+",'"+value+"'::jsonb)"
@@ -120,7 +120,7 @@ async function verify(dir,exportDir){
       await pg.exec('begin;'+migration+'\n;commit;')
     }
     stage='restore rows'
-    const script=sql(data)
+    const script=sql(data,migrations.some(([name])=>name.endsWith('_owner_push.sql')))
     await pg.exec(script)
     const sorted=rows=>rows.map(row=>JSON.stringify(row)).sort()
     for(const t of tables){
