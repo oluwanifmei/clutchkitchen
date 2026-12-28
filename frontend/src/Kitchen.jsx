@@ -1,16 +1,42 @@
 import {useState} from 'react'
-import {Clock3,Pause,Play,SlidersHorizontal,Check,ChevronDown} from 'lucide-react'
+import {Sun,Moon,Clock3,Pause,Play,SlidersHorizontal,Check,ChevronDown} from 'lucide-react'
 import {config,notifyStore} from './store'
 import './kitchen.css'
 
 const weekdays=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
 const shift=['08:00','21:00']
 
+
+function ShiftTime({day,closing,time,onChange}){
+  const [hour,minute]=time.split(':').map(Number)
+  const period=hour>=12?'PM':'AM'
+  const label=day+(closing?' closes':' opens')
+  const pad=n=>String(n).padStart(2,'0')
+  function set(h,m,p){
+    onChange(pad(h%12+(p==='PM'?12:0))+':'+pad(m))
+  }
+  return <div className="k-clock" role="group" aria-label={label}>
+    <span>{closing?'Closes':'Opens'}</span>
+    <div className="k-digits">
+      <select aria-label={label+' hour'} value={hour%12||12} onChange={e=>set(+e.target.value,minute,period)}>
+        {Array.from({length:12},(_,i)=><option key={i}>{i+1}</option>)}
+      </select>:
+      <select aria-label={label+' minute'} value={minute} onChange={e=>set(hour,+e.target.value,period)}>
+        {Array.from({length:60},(_,i)=><option key={i} value={i}>{pad(i)}</option>)}
+      </select>
+    </div>
+    {['AM','PM'].map(p=><button type="button" key={p} aria-label={label+' '+p}
+      aria-pressed={period===p} onClick={()=>set(hour,minute,p)}>{p}</button>)}
+  </div>
+}
+
 export function KitchenStatus({status=config.online?config.kitchen:null}){
   if(!status)return null
+  const hours=status.hours?.match(/^Every day (.+?) – (.+)$/)
   return <div className="k-status" role="status" data-open={status.accepting}>
     <strong><i/>{status.label}</strong>
     {status.detail&&<span>{status.detail}{!status.paused?' WAT':''}</span>}
+    {hours&&<div className="k-daily"><b>Daily</b><span><Sun size={14}/>{hours[1]}</span>–<span><Moon size={14}/>{hours[2]}</span></div>}
     {status.accepting&&status.minutes&&<span><Clock3 size={15}/>About {status.minutes} min prep after payment confirmation</span>}
   </div>
 }
@@ -65,8 +91,10 @@ export function KitchenControls({kitchen,request,onChange,expanded=false,stale})
             const pair=values.days[i]
             return <div className="k-day" key={day}>
               <label><input type="checkbox" checked={!!pair} onChange={e=>changeDay(i,e.target.checked?shift:null)}/>{day}</label>
-              {pair?<div>{pair.map((time,j)=><input key={j} type="time" required aria-label={day+(j?' closes':' opens')} value={time}
-                onChange={e=>changeDay(i,pair.map((t,k)=>j===k?e.target.value:t))}/>)}</div>:<span>Closed</span>}
+              {pair?<div className="k-shift">{pair.map((time,j)=><ShiftTime key={j} day={day} closing={!!j} time={time}
+                onChange={value=>changeDay(i,pair.map((t,k)=>j===k?value:t))}/>)}
+                {pair[1]<pair[0]&&<small>Closes next day</small>}
+              </div>:<span>Closed</span>}
             </div>
           })}
         </div>}

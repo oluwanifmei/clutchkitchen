@@ -95,9 +95,14 @@ try{
    await shop.evaluate(()=>window.dispatchEvent(new Event('focus')))
    await shop.locator('button[form=details]:enabled').waitFor()
    await p.locator('.k-auto input').check()
+   await btn(p,'Monday closes AM').click()
+   assert.equal(await btn(p,'Monday closes AM').getAttribute('aria-pressed'),'true')
+   await btn(p,'Monday closes PM').click()
    await btn(p,'Save hours & prep').click()
    await p.getByText('Kitchen settings saved.').waitFor()
-   assert.match((await status(p)).hours,/Every day/)
+   assert.equal((await status(p)).hours,'Every day 8:00 AM – 9:00 PM')
+   await shop.evaluate(()=>window.dispatchEvent(new Event('focus')))
+   await shop.locator('aside .k-daily').filter({hasText:'8:00 AM'}).filter({hasText:'9:00 PM'}).waitFor()
    for(const mode of ['light','dark']){
      if(mode==='dark')await btn(p,'Dark mode').click()
      const panel=p.locator('.k-control')
@@ -106,6 +111,7 @@ try{
      if(process.env.CK_PREVIEWS)await panel.screenshot({path:process.env.CK_PREVIEWS+'/Kitchen-'+width+'-'+mode+'.jpg'})
      console.log(width,mode,'passed')
    }
+   await Promise.all([shop,p].map(page=>page.context().unrouteAll({behavior:'wait'})))
    await shop.context().close()
    await p.context().close()
  }

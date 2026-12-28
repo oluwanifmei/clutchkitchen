@@ -42,7 +42,7 @@
 @media(max-width:680px){
   .k-editor,.k-toolbar{padding:17px 14px}
   .k-day{align-items:stretch;flex-direction:column}
-  .k-day>div input{flex:1}
+
   .k-actions{width:100%}
   #root .k-control .k-actions button{flex:auto;padding:9px;font-size:12px}
   .k-cap{font-size:26px}
@@ -55,3 +55,22 @@
   @keyframes k-arrive{from{opacity:0;translate:0 6px}}
   @keyframes k-pulse{50%{scale:1.18}}
 }
+
+.k-daily{display:flex;flex-wrap:wrap;align-items:center;gap:5px 9px;flex-basis:100%;font-variant-numeric:tabular-nums}
+.k-daily span{white-space:nowrap;gap:5px}
+.k-daily b{font-size:11px;letter-spacing:.09em;text-transform:uppercase}
+.k-day{flex-wrap:wrap}
+.k-control .k-shift{flex-wrap:wrap;gap:8px 18px}
+.k-shift small{flex:1 0 100%;color:var(--ks-muted)}
+.k-clock,.k-digits{display:flex;align-items:center;gap:3px}
+.k-clock{color:var(--ks-ink);font-size:13px;font-weight:800}
+.k-clock>span{width:48px}
+.k-digits{border:1px solid var(--ks-line);border-radius:12px;margin-right:4px}
+#root .k-clock select,#root .k-clock button{font:700 15px "DM Sans Variable",sans-serif;min-width:0;width:44px;min-height:44px;padding:0;border:0;border-radius:11px;background:transparent;color:var(--ks-ink);text-align:center;cursor:pointer}
+#root .k-clock select{width:42px;appearance:auto;font-size:16px}
+#root .k-clock option{color:var(--ks-ink);background:var(--ks-bg)}
+#root .k-clock button{font-size:13px;color:var(--ks-muted)}
+#root .k-clock button[aria-pressed=true]{background:#ffca31;color:#003f40}
+#root .k-clock button:last-child[aria-pressed=true]{background:#005958;color:white;box-shadow:inset 0 0 0 1px #65b3aa}
+#root .k-clock :focus-visible{outline:2px solid #df7925;outline-offset:1px}
+@media(max-width:680px){.k-control .k-shift{display:grid}.k-clock>span{flex:1;width:auto}}

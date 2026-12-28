@@ -10,7 +10,7 @@ test('Ibadan hours include opening and exclude closing, independent of host time
   assert.equal(at('07:00').accepting,true)
   assert.equal(at('19:59').accepting,true)
   assert.equal(at('20:00').accepting,false)
-  assert.equal(at('22:00').detail,'Opens tomorrow 8:00am')
+  assert.equal(at('22:00').detail,'Opens tomorrow 8:00 AM')
 })
 test('pause wins over both automatic and manual acceptance',()=>{
   for(const automatic of [true,false]){
@@ -21,7 +21,7 @@ test('pause wins over both automatic and manual acceptance',()=>{
 test('Sunday overnight and closed weekdays',()=>{
   const data={...daily,days:[null,null,null,null,null,null,['20:00','03:00']]}
   assert.equal(at('01:59',data).accepting,true)
-  assert.equal(at('02:00',data).detail,'Opens Sun 8:00pm')
+  assert.equal(at('02:00',data).detail,'Opens Sun 8:00 PM')
 })
 test('reject broken schedules, overlapping overnight hours and invalid estimates',()=>{
   for(const patch of [{minutes:-1},{minutes:241},{minutes:2.5},{minutes:'10'},{days:[]},
@@ -29,4 +29,8 @@ test('reject broken schedules, overlapping overnight hours and invalid estimates
     {days:Array(7).fill(['08:00','24:00'])},{days:[['23:00','10:00'],...daily.days.slice(1)]}]){
     assert.equal(validKitchen({...daily,...patch}),false)
   }
+})
+
+test('customer hours distinguish midnight from noon',()=>{
+  assert.equal(at('12:00',{...daily,days:Array(7).fill(['00:00','12:00'])}).hours,'Every day 12:00 AM – 12:00 PM')
 })

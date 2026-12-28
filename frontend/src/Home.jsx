@@ -27,7 +27,10 @@ function Seal(){
 
 function Spotlight({available,controls}){
   const [pick,setPick]=useState(null)
-  const picks=Array.from(new Set(available.map(p=>p.category))).map(category=>available.find(p=>p.category===category))
+  const featuredWrap=available.find(p=>p.category==='Shawarma'&&p.image==='/5.jpg')
+  const picks=Array.from(new Set(available.map(p=>p.category))).map(category=>
+    category==='Shawarma'&&featuredWrap?featuredWrap:available.find(p=>p.category===category)
+  )
   const dish=available.find(p=>p.id===pick)||picks.find(p=>p.category==='Shawarma')||picks[0]
   const others=available.filter(p=>p.id!==dish?.id)
   function surprise(){

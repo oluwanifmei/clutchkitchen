@@ -3,7 +3,7 @@ import {database} from './db.js'
 const names=['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
 const validTime=t=>typeof t==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t)
 const minute=t=>Number(t.slice(0,2))*60+Number(t.slice(3))
-const format=t=>((Number(t.slice(0,2))+11)%12+1)+t.slice(2)+(minute(t)<720?'am':'pm')
+const format=t=>((Number(t.slice(0,2))+11)%12+1)+t.slice(2)+(minute(t)<720?' AM':' PM')
 
 export function validKitchen(data){
   if(!data||typeof data.paused!=='boolean'||typeof data.automatic!=='boolean'||
@@ -46,7 +46,7 @@ export function availability(data,now=new Date()){
     }
   }
   const daily=days[0]&&days.every(d=>d&&d.join()===days[0].join())
-  const hours=!automatic?'':daily?'Every day '+format(days[0][0])+'–'+format(days[0][1])+(days[0][1]<days[0][0]?' (+1 day)':'') : days.map((d,i)=>names[i]+' '+(d?format(d[0])+'–'+format(d[1])+(d[1]<d[0]?' (+1 day)':''):'closed')).join(' · ')
+  const hours=!automatic?'':daily?'Every day '+format(days[0][0])+ ' – ' +format(days[0][1])+(days[0][1]<days[0][0]?' (+1 day)':'') : days.map((d,i)=>names[i]+' '+(d?format(d[0])+ ' – ' +format(d[1])+(d[1]<d[0]?' (+1 day)':''):'closed')).join(' · ')
   return {accepting:open&&!paused,paused,minutes,hours,
     label:paused?'Orders paused':open?'Taking orders':'Kitchen closed',
     detail:paused?'Please check back soon':detail}
