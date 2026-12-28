@@ -60,7 +60,7 @@ try{
  const {readBankDetails}=await import('../lib/payments.js')
  const bank=await readBankDetails()
  assert(bank.ready,'Configure bank details before testing')
- for(const width of (process.argv.includes('--desktop')?[1440]:[390,1440])){
+ for(const width of (process.argv.includes('--desktop')?[1440]:process.argv.includes('--tablet')?[820]:[390,820,1440])){
  console.log('Testing',width)
  if(process.argv.includes('--history')){
    const p=await page(width,'/orders')
@@ -128,7 +128,11 @@ try{
  const a=await page(width,'/admin')
  await fill(a,owner)
  await btn(a,'Sign in').click()
- const tab=name=>width<=620?a.locator('.mobile-sections').selectOption({label:name}):a.locator('.tabs button').filter({hasText:name}).click()
+ const tab=async name=>{
+   await a.locator('.mobile-sections:visible, .tabs:visible').first().waitFor()
+   if(await a.locator('.mobile-sections').isVisible())return a.locator('.mobile-sections').selectOption({label:name})
+   return a.locator('.tabs button').filter({hasText:name}).click()
+ }
  await tab('Business info')
  const newFee=width===390?1550:1650
  await a.locator('[name=Bodija]').fill(String(newFee))

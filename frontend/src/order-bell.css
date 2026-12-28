@@ -1,0 +1,29 @@
+.admin :is(.ck-bell,.ck-arrival){
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 16px;
+  background:#004747;color:#fff;border:1px solid #43817b;border-radius:18px;
+  font-size:14px;line-height:1.45;margin-bottom:18px
+}
+.admin :is(.ck-bell,.ck-arrival)>div{flex:1 1 195px}
+.admin :is(.ck-bell,.ck-arrival) strong{display:block;color:#fff}
+.admin :is(.ck-bell,.ck-arrival) span{color:#dcf3ee;font-size:13px}
+.admin :is(.ck-bell,.ck-arrival) button{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  border-radius:22px;background:#ffbf12;color:#003635;border:1px solid transparent;
+  min-height:44px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer
+}
+.admin :is(.ck-bell,.ck-arrival) button+button{background:transparent;color:white;border-color:#8dbbb4}
+.admin :is(.ck-bell,.ck-arrival) button:focus-visible{outline:3px solid white;outline-offset:2px}
+.admin .ck-arrival{
+  position:fixed;z-index:1000;right:16px;bottom:max(16px,env(safe-area-inset-bottom));
+  width:min(370px,calc(100vw - 32px));box-shadow:0 14px 45px #001b1b59;
+  border-top:4px solid #ffbf12;margin:0;gap:12px
+}
+.ck-arrival>svg{color:#ffbf12}
+.admin .ck-arrival>div{flex-basis:calc(100% - 40px)}
+.admin .ck-arrival button{flex:auto}
+@media(prefers-reduced-motion:no-preference){
+  .ck-arrival{animation:ck-arrive .32s ease-out}
+  .ck-arrival>svg{animation:ck-ring .55s ease-in-out 3;transform-origin:top}
+}
+@keyframes ck-arrive{from{opacity:0;transform:translateY(16px)}}
+@keyframes ck-ring{25%{transform:rotate(-16deg)}75%{transform:rotate(16deg)}}

@@ -3,6 +3,7 @@ import {Clapperboard} from 'lucide-react'
 import {OfferManager} from './Offers'
 import {KitchenControls} from './Kitchen'
 import ThemeSwitch from './ThemeSwitch'
+import OrderBell from './OrderBell'
 import WhatsAppDraft from './WhatsAppDraft'
 import ImagePicker,{imageSrc} from './ImagePicker'
 import {PreviewInbox,usePreviews} from './PreviewOrders'
@@ -184,6 +185,7 @@ export default function Admin(){
       <div className="ad-top"><div><small>OWNER DASHBOARD</small><h1>{tabs[page]}</h1></div><div className="owner-controls"><ThemeSwitch/><PasswordSettings request={request}/><button onClick={()=>signOut().catch(()=>setError('Could not sign out. Please retry.'))}>Sign out</button></div></div>
       {error&&error.startsWith('Could not sign out')&&<div role="alert">{error}</div>}
       <div className={'ad-mode'+(stale?' offline':'')} role="status"><span>{stale?'Connection interrupted':'Auto-refresh · 15 sec'}</span>{stale?'Showing the last update while we reconnect.':page===3||page===7||page===6?'Saved changes appear on the storefront.':new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'Africa/Lagos'})}</div>
+      <OrderBell key={user.email} orders={orders} view={()=>go(1)}/>
       {(page===0||page===7)&&db.kitchen&&<KitchenControls key={page} kitchen={db.kitchen} request={request} stale={stale}
         expanded={page===7} onChange={kitchen=>setDB(old=>({...old,kitchen}))}/>}
       {page===0&&<section className="shift-card" aria-label="Kitchen activity">
