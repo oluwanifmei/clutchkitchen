@@ -24,6 +24,8 @@ if(process.env.RENDER&&process.env.SERVE_STOREFRONT==='true'&&!process.env.FRONT
   process.env.FRONTEND_URL=process.env.RENDER_EXTERNAL_URL||''
 }
 const app=express()
+// Only Render's immediate ingress is trusted. Ignore earlier forwarded entries.
+if(process.env.RENDER==='true')app.set('trust proxy',1)
 const writes=rateLimit({windowMs:60000,limit:15})
 const largeJson=express.json({limit:'6mb'})
 app.disable('x-powered-by')
