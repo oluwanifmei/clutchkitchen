@@ -314,7 +314,7 @@ function Editor({type,row:o,save,busy}){
   if(type==='feedback')return <>
     <h2>{o.buyer} · {'★'.repeat(o.rating)}{'☆'.repeat(5-o.rating)} ({o.rating}/5)</h2>
     <p><b>Topic:</b> {o.topic}{o.order_reference?<> · <b>Order:</b> {o.order_reference}</>:null}</p>
-    <blockquote style={{margin:'12px 0',padding:'12px 14px',borderLeft:'4px solid #f9bc09',background:'#fbf8ef',borderRadius:8}}>
+    <blockquote className="review-quote">
       “{o.message}”
     </blockquote>
     <form onSubmit={e=>{

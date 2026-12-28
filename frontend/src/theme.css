@@ -101,3 +101,32 @@ html[data-theme=dark] body{background:var(--night);color:var(--paper)}
 [data-theme=dark] #root .admin :is(.ad-empty,.tools,.rank,.order-label,.ad-mode,.box label,dialog label){color:var(--soft)}
 [data-theme=dark] #root .admin :is(.kitchen-ticket,.box h2,dialog h2,.deal-record,.deal-editor,.deal-heading){color:var(--paper)}
 [data-theme=dark] #root .admin :is(select option,.mobile-sections){color:var(--paper);background:var(--card)}
+
+/* Keep message surfaces and their foregrounds paired across themes. */
+#root .admin .review-quote{
+  margin:12px 0;padding:14px 16px;border-left:4px solid #f9bc09;border-radius:10px;
+  background:#fbf8ef;color:#003f40;line-height:1.6;overflow-wrap:anywhere
+}
+#root .admin :is(.verify,.decision-note,.rank b){color:#003f40}
+#root .checkout .order-lines .grand{color:#003f40}
+[data-theme=dark] #root :is(.admin .review-quote,.admin .verify,.admin .decision-note,.admin .rank b,
+  .tracking .order-lines .grand,.tracking .payment-panel p:not(.pay-clock),.tracking .resolution-info p,
+  .tracking .preview-guide,.tracking .taste-invite p){
+  background:var(--raised);color:var(--paper)
+}
+[data-theme=dark] #root .tracking .order-lines .grand b{color:var(--sun)}
+[data-theme=dark] #root .tracking :is(.payment-panel .flow-label,.payment-panel [role=status]){color:var(--mint)}
+[data-theme=dark] #root .tracking .proof-form small{color:var(--soft)}
+[data-theme=dark] #root .tracking .timeline li:not(.done)>div{color:#003f40}
+[data-theme=dark] #root .checkout .panel p[role=alert]{background:#502d29;color:#ffe1d5}
+
+#root .checkout .methods button[aria-pressed=true] small{color:#ecfffa}
+#root .image-picker{color:#003f40}
+[data-theme=dark] #root :is(.image-picker,.admin .ad-empty,.custom .portion){
+  background:var(--raised);color:var(--paper);border-color:var(--edge)
+}
+[data-theme=dark] #root .image-picker small{color:var(--soft)}
+[data-theme=dark] #root .image-picker [role=alert]{color:#ffc5af}
+[data-theme=dark] #root #quote :is(.event-success b,dialog [role=status]:not(:empty)){
+  background:#ffedb7;color:#003f40
+}
