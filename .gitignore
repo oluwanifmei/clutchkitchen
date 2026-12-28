@@ -19,6 +19,7 @@ supabase/.temp/
 Thumbs.db
 
 # Private recovery files
+*.dpapi
 *.ckb
 *.key
 ClutchKitchenBackups/

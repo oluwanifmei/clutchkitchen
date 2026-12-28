@@ -16,7 +16,9 @@ const keyPath=path.join(process.env.LOCALAPPDATA||os.homedir(),'ClutchKitchen','
 const tables='categories products admins customers customer_accounts catering_packages settings orders order_items catering_requests customer_favourites delivery_addresses feedback kitchen_offers kitchen_images kitchen_stories'.split(' ')
 const skipped=['account_sessions','ck_media_cleanup','ck_media_access']
 const digest=b=>createHash('sha256').update(b).digest('hex')
-const [mode='backup',input]=process.argv.slice(2)
+const [mode='backup',arg]=process.argv.slice(2)
+const scheduled=arg==='--key-stdin' && mode!=='export'
+const input=scheduled?undefined:arg
 let key,stage='initialization'
 
 const source=t=>t==='settings'?'select key,value from public.settings':'select * from public.'+t
@@ -138,19 +140,23 @@ try{
   if(!['verify','backup','export'].includes(mode))throw Error()
   if(mode==='backup'){
     fs.mkdirSync(home,{recursive:true,mode:0o700})
-    if(!fs.existsSync(keyPath)){
-      if(fs.readdirSync(home).length)throw Error()
+    if(!scheduled&&!fs.existsSync(keyPath)){
+      stage='missing recovery key'
+      if(fs.readdirSync(home).some(name=>name!=='daily.log'))throw Error()
       fs.mkdirSync(path.dirname(keyPath),{recursive:true,mode:0o700})
       fs.writeFileSync(keyPath,randomBytes(32),{flag:'wx',mode:0o600})
     }
   }
-  key=fs.readFileSync(keyPath)
+  stage='reading recovery key'
+  key=fs.readFileSync(scheduled?0:keyPath)
+  assert.equal(key.length,32)
   const id=mode==='backup'?new Date().toISOString().replaceAll(':','-'):input||fs.readdirSync(home).filter(n=>n.endsWith('Z')).sort().at(-1)
   assert(/^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d\.\d{3}Z$/.test(id))
   const dir=path.join(home,id)
   if(mode==='backup'){
     const pending=dir+'.partial'
     fs.mkdirSync(pending,{mode:0o700})
+    stage='connecting to database'
     await backup(pending)
     await verify(pending)
     fs.renameSync(pending,dir)

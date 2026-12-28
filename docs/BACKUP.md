@@ -1,6 +1,12 @@
 # Clutch Kitchen backup and recovery
 
-Run from the repository root on a trusted workstation with Node, the backend dev dependencies and private backend/.env.local. Render does not store backups. No automatic scheduler is enabled. Run after important edits and at least daily while taking orders, preferably outside order hours.
+Run from the repository root on a trusted workstation with Node, the backend dev dependencies and private backend/.env.local. Render does not store backups.
+
+## Daily Windows backup
+
+After a successful manual backup, configure CK_BACKUP_MIRROR to a private synced folder outside the repository. Run `powershell.exe -NoProfile -File .\backend\scripts\install-backup.ps1` from the repository root to install or update the Windows task. Reinstall if you move the repository or Node. The task runs at 23:00 UTC (midnight Ibadan), with missed-start catch-up and three retries 30 minutes apart. Keep the PC signed in, online and awake. Closing a browser is fine. Windows stores a per-user encrypted copy of the existing key in the user profile (.clutch-backup.dpapi). It cannot substitute for an offline copy of recovery.key when replacing a PC.
+
+In Task Scheduler, select **Clutch Kitchen Daily Backup** and choose **Run** to test. Look for result 0 and a fresh completion entry in `%USERPROFILE%\ClutchKitchenBackups\daily.log`. Each run checks the database and referenced media, compares encrypted mirror files and repeats recovery offline. Verify OneDrive sync separately from another device. Check disk space regularly. If a run fails, check network, free space and OneDrive, then run the manual backup for diagnostics. Never delete the last good archive. Disable the scheduled task before rotating keys or restoring data.
 
 - npm run backup creates an encrypted local snapshot and performs an in-memory recovery drill. It needs the database connection and the Supabase project URL. Pause uploads, deletions and catalogue edits until it finishes. The database snapshot is consistent, but object storage is separate.
 - npm run backup:verify repeats the isolated drill offline. Append -- followed by a timestamp folder name to select an older archive.
